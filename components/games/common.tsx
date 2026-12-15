@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/Modal";
+import { trackGame } from "@/lib/retention";
 
 export type GameProps = { onExit: () => void };
 
@@ -10,6 +11,7 @@ export type GameProps = { onExit: () => void };
 export function finishGame(game: string, score: number) {
   const st = useStore.getState();
   st.recordGame(game, score);
+  trackGame(score);
   const coins = Math.max(0, Math.floor(score / 10));
   if (coins > 0) st.addCoins(coins, "게임 보상!");
   return coins;
