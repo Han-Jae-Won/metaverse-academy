@@ -10,6 +10,7 @@ import { ShopPanel } from "./ShopPanel";
 import { PlazaPanel } from "./PlazaPanel";
 import { ProgressBar } from "./Modal";
 import { ChatBox } from "./ChatBox";
+import { Minimap } from "./Minimap";
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
   { id: "wave", icon: "👋", key: "1" },
@@ -96,6 +97,7 @@ export function Hud() {
       )}
 
       <ChatBox />
+      <Minimap />
 
       {toast && (
         <div className="fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full bg-slate-900/90 px-5 py-2 font-semibold text-white shadow-xl">

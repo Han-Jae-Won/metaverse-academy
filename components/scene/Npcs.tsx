@@ -16,6 +16,9 @@ const NPCS: { name: string; color: string; hat: HatId; line: string }[] = [
   { name: "도윤", color: "#a78bfa", hat: "none", line: "풍선 게임 최고점 갱신!" },
 ];
 
+/** Live NPC positions for the minimap. */
+export const npcPositions = new Map<string, { x: number; z: number; color: string }>();
+
 const WAYPOINTS: [number, number][] = [...BUILDINGS.map(doorPoint), [5, 5], [-5, 5], [-5, -5], [5, -5]];
 
 export function Npcs() {
@@ -59,6 +62,7 @@ function Npc({ index, name, color, hat, line }: (typeof NPCS)[number] & { index:
         speed.current += (0.6 - speed.current) * Math.min(1, dt * 8);
       }
     }
+    npcPositions.set(name, { x: pos.current[0], z: pos.current[1], color });
     if (g.current) {
       g.current.position.set(pos.current[0], 0, pos.current[1]);
       g.current.rotation.y = heading.current;

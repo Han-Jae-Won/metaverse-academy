@@ -33,6 +33,7 @@ export function PlazaPanel() {
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
             <li>E: 건물 입장</li>
             <li>Enter: 채팅</li>
+            <li>M: 미니맵 열기/접기 (지도 누르면 이동)</li>
             <li>1 👋 2 🦘 3 🌀 4 👏: 동작</li>
             <li>Esc: 창 닫기</li>
           </ul>

@@ -1,0 +1,165 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
+import { npcPositions } from "@/components/scene/Npcs";
+import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
+import { useStore } from "@/lib/store";
+
+const SIZE = 180; // css px
+const EXTENT = WORLD_RADIUS + 6; // world units from centre to edge
+
+/** Top-down map of the campus. Click a spot to walk there; M toggles it. */
+export function Minimap() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [open, setOpen] = useState(true);
+  const panel = useStore((s) => s.panel);
+  const bodyColor = useStore((s) => s.bodyColor);
+  const others = usePeers((s) => Object.keys(s.peers).length);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if (e.code === "KeyM" && !useStore.getState().panel) setOpen((o) => !o);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!open || panel) return;
+    const cv = ref.current;
+    if (!cv) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = SIZE * dpr;
+    cv.height = SIZE * dpr;
+    const g = cv.getContext("2d")!;
+    g.scale(dpr, dpr);
+    const s = SIZE / 2 / EXTENT;
+    const X = (x: number) => SIZE / 2 + x * s;
+    const Z = (z: number) => SIZE / 2 + z * s;
+
+    let raf = 0;
+    const draw = () => {
+      g.clearRect(0, 0, SIZE, SIZE);
+      // ground
+      g.fillStyle = "#86efac";
+      g.beginPath();
+      g.arc(SIZE / 2, SIZE / 2, WORLD_RADIUS * s, 0, Math.PI * 2);
+      g.fill();
+      // paths
+      g.strokeStyle = "#f5f5f4";
+      g.lineWidth = 2.4 * s;
+      for (const b of BUILDINGS) {
+        const [dx, dz] = doorPoint(b);
+        g.beginPath();
+        g.moveTo(X(0), Z(0));
+        g.lineTo(X(dx), Z(dz));
+        g.stroke();
+      }
+      // plaza + fountain
+      g.fillStyle = "#e7e5e4";
+      g.beginPath();
+      g.arc(X(0), Z(0), 8 * s, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#38bdf8";
+      g.beginPath();
+      g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
+      g.fill();
+      // notice board
+      g.fillStyle = "#a16207";
+      g.fillRect(X(NOTICE_BOARD[0]) - 2, Z(NOTICE_BOARD[1]) - 2, 4, 4);
+      // buildings
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      for (const b of BUILDINGS) {
+        const [w, , d] = b.size;
+        g.fillStyle = b.roof;
+        g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s, d * s);
+        g.font = "14px sans-serif";
+        g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
+      }
+      // NPCs
+      for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
+      // other students
+      for (const p of peerPositions.values()) dot(p.x, p.z, 4, "#6366f1", "#ffffff");
+      // walk target
+      if (moveTarget.current) {
+        g.strokeStyle = "#facc15";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(X(moveTarget.current[0]), Z(moveTarget.current[1]), 4, 0, Math.PI * 2);
+        g.stroke();
+      }
+      // me: arrow pointing where I face
+      const mx = X(myPos.x),
+        mz = Z(myPos.z);
+      const fx = Math.sin(myPos.h),
+        fz = Math.cos(myPos.h);
+      g.fillStyle = bodyColor;
+      g.strokeStyle = "#0f172a";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(mx + fx * 8, mz + fz * 8);
+      g.lineTo(mx - fx * 4 + fz * 5, mz - fz * 4 - fx * 5);
+      g.lineTo(mx - fx * 4 - fz * 5, mz - fz * 4 + fx * 5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      raf = requestAnimationFrame(draw);
+    };
+    function dot(x: number, z: number, r: number, fill: string, stroke: string) {
+      g.fillStyle = fill;
+      g.strokeStyle = stroke;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(X(x), Z(z), r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [open, panel, bodyColor]);
+
+  if (panel) return null;
+
+  return (
+    <div className="fixed right-3 top-16 z-20 flex flex-col items-end gap-1">
+      {open ? (
+        <div className="rounded-2xl bg-white/85 p-2 shadow-lg backdrop-blur">
+          <canvas
+            ref={ref}
+            style={{ width: SIZE, height: SIZE }}
+            className="cursor-pointer rounded-full"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              const s = SIZE / 2 / EXTENT;
+              const x = (e.clientX - r.left - SIZE / 2) / s;
+              const z = (e.clientY - r.top - SIZE / 2) / s;
+              if (Math.hypot(x, z) <= WORLD_RADIUS) moveTarget.current = [x, z];
+            }}
+            aria-label="미니맵: 누르면 그곳으로 이동"
+          />
+          <div className="mt-1 flex items-center justify-between px-1 text-[11px] text-slate-600">
+            <span>
+              <span className="inline-block h-2 w-2 rounded-full bg-indigo-500" /> 친구{others > 0 ? ` ${others}` : ""}
+            </span>
+            <span>누르면 이동</span>
+            <button onClick={() => setOpen(false)} className="font-semibold text-slate-500 hover:text-slate-800">
+              접기 M
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="rounded-full bg-white/85 px-4 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
+        >
+          🗺️ 지도 <span className="text-xs text-slate-400">M</span>
+        </button>
+      )}
+    </div>
+  );
+}
