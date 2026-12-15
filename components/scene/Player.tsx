@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Vector3, type Group } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
+import { myPos, usePeers } from "@/lib/multiplayer";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -36,6 +37,16 @@ export function Player() {
   const color = useStore((s) => s.bodyColor);
   const hat = useStore((s) => s.hat);
   const emote = useStore((s) => s.emote);
+  const myBubble = usePeers((s) => {
+    const last = s.chat.findLast((c) => c.from === s.myId);
+    return last && Date.now() - last.at < 6000 ? last : null;
+  });
+  const [, force] = useState(0);
+  useEffect(() => {
+    if (!myBubble) return;
+    const t = setTimeout(() => force((n) => n + 1), 6000 - (Date.now() - myBubble.at));
+    return () => clearTimeout(t);
+  }, [myBubble]);
 
   useEffect(() => {
     // Test hook: /campus?debug=1 exposes the store and player position for automated checks.
@@ -54,7 +65,7 @@ export function Player() {
       if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
         moveTarget.current = null;
       }
-      if ((e.code === "KeyE" || e.code === "Enter") && st.nearby) st.setPanel(st.nearby);
+      if (e.code === "KeyE" && st.nearby) st.setPanel(st.nearby);
       const emotes = { Digit1: "wave", Digit2: "jump", Digit3: "spin", Digit4: "clap" } as const;
       if (e.code in emotes) st.playEmote(emotes[e.code as keyof typeof emotes]);
     };
@@ -111,6 +122,11 @@ export function Player() {
       speed.current += (0 - speed.current) * Math.min(1, dt * 10);
     }
 
+    myPos.x = pos.current[0];
+    myPos.z = pos.current[1];
+    myPos.h = heading.current;
+    myPos.m = speed.current;
+
     if (group.current) {
       group.current.position.set(pos.current[0], 0, pos.current[1]);
       group.current.rotation.y = heading.current;
@@ -136,10 +152,22 @@ export function Player() {
     <group ref={group}>
       <Avatar color={color} hat={hat} emote={emote} speedRef={speed} />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-        <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
-          {name || "학생"}
+        <div className="flex flex-col items-center gap-1">
+          {myBubble && <ChatBubble text={myBubble.text} />}
+          <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
+            {name || "학생"}
+          </div>
         </div>
       </Html>
     </group>
+  );
+}
+
+export function ChatBubble({ text }: { text: string }) {
+  return (
+    <div className="relative w-max max-w-[220px] rounded-2xl bg-white px-3 py-1.5 text-center text-sm font-medium break-keep text-slate-800 shadow-md">
+      {text}
+      <div className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-white" />
+    </div>
   );
 }

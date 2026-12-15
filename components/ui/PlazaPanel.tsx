@@ -31,7 +31,8 @@ export function PlazaPanel() {
             <li>⌨️ WASD / 방향키: 이동</li>
             <li>⇧ Shift: 달리기</li>
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
-            <li>E / Enter: 건물 입장</li>
+            <li>E: 건물 입장</li>
+            <li>Enter: 채팅</li>
             <li>1 👋 2 🦘 3 🌀 4 👏: 동작</li>
             <li>Esc: 창 닫기</li>
           </ul>

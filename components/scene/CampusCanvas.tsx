@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { World } from "./World";
 import { Player } from "./Player";
+import { RemotePlayers } from "./RemotePlayers";
 
 export default function CampusCanvas() {
   return (
@@ -24,6 +25,7 @@ export default function CampusCanvas() {
       />
       <World />
       <Player />
+      <RemotePlayers />
     </Canvas>
   );
 }

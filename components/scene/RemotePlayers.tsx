@@ -1,0 +1,86 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
+import type { Group } from "three";
+import { peerPositions, usePeers } from "@/lib/multiplayer";
+import type { Emote } from "@/lib/store";
+import { Avatar } from "./Avatar";
+import { ChatBubble } from "./Player";
+
+const BUBBLE_MS = 6000;
+const EMOTE_MS = 1600;
+
+export function RemotePlayers() {
+  const ids = usePeers((s) => Object.keys(s.peers).join(","));
+  return (
+    <>
+      {ids
+        .split(",")
+        .filter(Boolean)
+        .map((id) => (
+          <RemotePlayer key={id} id={id} />
+        ))}
+    </>
+  );
+}
+
+function RemotePlayer({ id }: { id: string }) {
+  const peer = usePeers((s) => s.peers[id]);
+  const g = useRef<Group>(null);
+  const speed = useRef(0);
+  const cur = useRef<{ x: number; z: number; h: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Re-render when a bubble or emote should disappear.
+  useEffect(() => {
+    if (!peer) return;
+    const ends = [peer.bubbleAt + BUBBLE_MS, peer.emoteAt + EMOTE_MS].filter((t) => t > Date.now());
+    if (!ends.length) return;
+    const t = setTimeout(() => setNow(Date.now()), Math.min(...ends) - Date.now() + 20);
+    return () => clearTimeout(t);
+  }, [peer, now]);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    const target = peerPositions.get(id);
+    if (!target || !g.current) return;
+    if (!cur.current) cur.current = { x: target.x, z: target.z, h: target.h };
+    const c = cur.current;
+    const k = Math.min(1, dt * 10);
+    // Teleport if far behind (e.g. tab was in background).
+    if (Math.hypot(target.x - c.x, target.z - c.z) > 8) {
+      c.x = target.x;
+      c.z = target.z;
+    } else {
+      c.x += (target.x - c.x) * k;
+      c.z += (target.z - c.z) * k;
+    }
+    let dh = target.h - c.h;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    c.h += dh * k;
+    speed.current += (target.m - speed.current) * k;
+    g.current.position.set(c.x, 0, c.z);
+    g.current.rotation.y = c.h;
+  });
+
+  if (!peer) return null;
+  const t = Date.now();
+  const emote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
+  const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
+
+  return (
+    <group ref={g} position={[0, -100, 0]}>
+      <Avatar color={peer.color} hat={peer.hat} emote={emote} speedRef={speed} />
+      <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
+        <div className="flex flex-col items-center gap-1">
+          {bubble && <ChatBubble text={bubble} />}
+          <div className="whitespace-nowrap rounded-full bg-indigo-600/80 px-3 py-1 text-sm font-semibold text-white">
+            {peer.name || "학생"}
+          </div>
+        </div>
+      </Html>
+    </group>
+  );
+}

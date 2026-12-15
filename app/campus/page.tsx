@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { Hud } from "@/components/ui/Hud";
+import { connect, disconnect, sendEmote, updateProfile } from "@/lib/multiplayer";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
   ssr: false,
@@ -24,6 +25,22 @@ export default function CampusPage() {
     if (useStore.persist.hasHydrated()) check();
     else return useStore.persist.onFinishHydration(check);
   }, [router]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const s = useStore.getState();
+    connect({ name: s.name, color: s.bodyColor, hat: s.hat });
+    const unsub = useStore.subscribe((st, prev) => {
+      if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat) {
+        updateProfile({ name: st.name, color: st.bodyColor, hat: st.hat });
+      }
+      if (st.emote && st.emote !== prev.emote) sendEmote(st.emote);
+    });
+    return () => {
+      unsub();
+      disconnect();
+    };
+  }, [ready]);
 
   if (!ready) return null;
   return (
