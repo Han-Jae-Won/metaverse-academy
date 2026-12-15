@@ -18,6 +18,7 @@ import { HALLS, hallCourseIds } from "@/lib/halls";
 import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 import { useGraphics } from "@/lib/graphics";
+import { useTrip } from "@/components/scene/Trip";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { AnimalPanel, ZooBookPanel } from "./ZooPanels";
 import { BreathPanel, JournalPanel, SoundPanel } from "./MeditationPanels";
@@ -125,6 +126,8 @@ export function Hud() {
         )}
       </div>
 
+      <TripBanner />
+
       {/* top-right: travel + help (icons only on phones) */}
       <div className="fixed right-2 top-2 z-20 flex flex-nowrap gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
         <DailyButton />
@@ -218,5 +221,18 @@ function QualityButton() {
       {high ? "✨" : "🔋"}
       <span className="hidden sm:inline">{high ? " 고화질" : " 가볍게"}</span>
     </button>
+  );
+}
+
+const TRIP_LABEL = { plane: "✈️ 비행기", train: "🚆 기차", car: "🚗 자동차" } as const;
+
+/** "Flying to …" banner while riding to a landmark. */
+function TripBanner() {
+  const active = useTrip((s) => s.active);
+  if (!active) return null;
+  return (
+    <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 animate-pulse whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-2 text-sm font-semibold text-white shadow-xl sm:top-20">
+      {TRIP_LABEL[active.mode]}로 {active.name}에 가는 중…
+    </div>
   );
 }

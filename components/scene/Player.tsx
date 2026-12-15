@@ -11,6 +11,7 @@ import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
+import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -29,6 +30,7 @@ const CAM_FAR_BACK = 30;
 const CAM_FAR_UP = 16;
 
 const farOffset = new Vector3();
+const tmpV = new Vector3();
 const lookAt = new Vector3();
 
 function isTyping() {
@@ -112,6 +114,37 @@ export function Player() {
       const [fx, fz] = l ? viewDir(l) : [0, 1];
       heading.current = Math.atan2(-fx, -fz); // face the landmark
     }
+    // Riding a plane, train or car to a landmark
+    const t = trip.current;
+    if (t) {
+      const u = (performance.now() - t.t0) / t.dur;
+      if (u >= 1) {
+        endTrip();
+        teleportRequest.current = t.to;
+      } else {
+        const p = tripPoint(t, Math.max(0, u));
+        pos.current = [p.x, p.z];
+        heading.current = p.yaw;
+        myPos.x = p.x;
+        myPos.z = p.z;
+        myPos.h = p.yaw;
+        myPos.m = 0;
+        if (group.current) group.current.visible = false;
+        // chase camera behind and above the vehicle
+        const back = t.mode === "plane" ? 20 : t.mode === "train" ? 17 : 12;
+        const up = t.mode === "plane" ? 7 : t.mode === "train" ? 8 : 6.5;
+        const fx = Math.sin(p.yaw),
+          fz = Math.cos(p.yaw);
+        camTarget.current.lerp(tmpV.set(p.x, p.y, p.z), Math.min(1, dt * 5));
+        camOffset.current.lerp(tmpV.set(-fx * back, up, -fz * back), Math.min(1, dt * 2.5));
+        camLook.current.lerp(tmpV.set(fx * 8, 1.5, fz * 8), Math.min(1, dt * 3));
+        camera.position.copy(camTarget.current).add(camOffset.current);
+        camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
+        st.setNearby(null);
+        return;
+      }
+    }
+    if (group.current && !group.current.visible) group.current.visible = true;
     let dx = 0,
       dz = 0;
     if (!st.panel) {
@@ -205,6 +238,8 @@ export function Player() {
   });
 
   return (
+    <>
+    <TripVehicle color={color} />
     <group ref={group}>
       <Avatar color={color} hat={hat} emote={emote} speedRef={speed} />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
@@ -216,6 +251,7 @@ export function Player() {
         </div>
       </Html>
     </group>
+    </>
   );
 }
 

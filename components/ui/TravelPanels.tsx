@@ -9,7 +9,8 @@ import {
   viewPoint,
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
-import { teleportRequest } from "@/components/scene/Player";
+import { startTrip } from "@/components/scene/Trip";
+import { myPos } from "@/lib/multiplayer";
 import { Button, Modal } from "./Modal";
 
 /** Quick travel menu: jump straight to a landmark. */
@@ -62,7 +63,7 @@ export function TravelPanel() {
                     <button
                       key={l.id}
                       onClick={() => {
-                        teleportRequest.current = viewPoint(l);
+                        startTrip([myPos.x, myPos.z], viewPoint(l), l.name);
                         setPanel(null);
                       }}
                       className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
