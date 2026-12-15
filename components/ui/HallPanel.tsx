@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { CourseId, QuizQuestion } from "@/lib/courses";
 import { courseList, useContent } from "@/lib/content-client";
+import { HALLS } from "@/lib/halls";
 import { progressOf, useStore, type Certificate } from "@/lib/store";
 import { shuffle } from "@/lib/games";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 
 export function HallPanel() {
+  const hallId = useStore((s) => s.hallId);
   const content = useContent((s) => s.content);
   const COURSES = content.courses;
   const { finalPassRatio: PASS_FINAL_RATIO, finalQuestionCount } = content.settings;
@@ -71,8 +73,8 @@ export function HallPanel() {
       <p className="mb-4 text-slate-600">
         강의를 모두 마친 과정은 여기서 기말 시험을 볼 수 있어요. {passPct}점 이상 받으면 수료증을 받아요.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {courseList(content).map((c) => {
+      <div className="grid gap-3">
+        {courseList(content).filter((c) => c.id === HALLS[hallId].courseId).map((c) => {
           const p = progressOf(c.id, completed);
           const best = finals[c.id];
           const cert = certs[c.id];

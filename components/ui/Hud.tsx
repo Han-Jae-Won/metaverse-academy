@@ -10,6 +10,10 @@ import { ShopPanel } from "./ShopPanel";
 import { PlazaPanel } from "./PlazaPanel";
 import { ProgressBar } from "./Modal";
 import { ChatBox } from "./ChatBox";
+import { PortalPanel } from "./PortalPanel";
+import { LandmarkPanel, TravelPanel } from "./TravelPanels";
+import { LANDMARKS } from "@/lib/landmarks";
+import { HALLS } from "@/lib/halls";
 import { Minimap } from "./Minimap";
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
@@ -29,21 +33,27 @@ export function Hud() {
   const panel = useStore((s) => s.panel);
   const toast = useStore((s) => s.toast);
   const setPanel = useStore((s) => s.setPanel);
+  const hallId = useStore((s) => s.hallId);
   const playEmote = useStore((s) => s.playEmote);
 
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
-  const nearbyLabel = nearby === "plaza" ? "📋 안내판" : nearBuilding ? `${nearBuilding.emoji} ${nearBuilding.label}` : "";
+  const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
+  const nearbyLabel =
+    nearby === "plaza" ? "📋 안내판" : nearBuilding ? `${nearBuilding.emoji} ${nearBuilding.label}` : nearLandmark ? `${nearLandmark.emoji} ${nearLandmark.name}` : "";
 
   return (
     <>
       {/* top-left: profile + progress */}
       <div className="pointer-events-none fixed left-3 top-3 z-20 w-56 rounded-2xl bg-white/85 p-3 shadow-lg backdrop-blur">
+        <div className="mb-1 text-xs font-bold text-indigo-600">
+          {HALLS[hallId].emoji} {HALLS[hallId].name}
+        </div>
         <div className="flex items-center justify-between">
           <span className="font-bold text-slate-800">{name || "학생"}</span>
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
         </div>
         <div className="mt-2 space-y-2">
-          {courseList(content).map((c) => {
+          {courseList(content).filter((c) => c.id === HALLS[hallId].courseId).map((c) => {
             const p = progressOf(c.id, completed);
             return (
               <div key={c.id}>
@@ -60,13 +70,21 @@ export function Hud() {
         </div>
       </div>
 
-      {/* top-right: help */}
-      <button
-        onClick={() => setPanel("plaza")}
-        className="fixed right-3 top-3 z-20 rounded-full bg-white/85 px-4 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
-      >
-        ❓ 도움말
-      </button>
+      {/* top-right: travel + help */}
+      <div className="fixed right-3 top-3 z-20 flex gap-2">
+        <button
+          onClick={() => setPanel("travel")}
+          className="rounded-full bg-amber-400/95 px-4 py-2 font-semibold text-amber-950 shadow-lg backdrop-blur hover:bg-amber-300"
+        >
+          ✈️ 명소 가기
+        </button>
+        <button
+          onClick={() => setPanel("plaza")}
+          className="rounded-full bg-white/85 px-4 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
+        >
+          ❓ 도움말
+        </button>
+      </div>
 
       {/* bottom-centre: enter prompt */}
       {nearby && !panel && (
@@ -75,7 +93,7 @@ export function Hud() {
             onClick={() => setPanel(nearby)}
             className="animate-bounce rounded-2xl bg-slate-900/85 px-6 py-3 text-lg font-bold text-white shadow-xl hover:bg-slate-900"
           >
-            {nearbyLabel} {nearby === "plaza" ? "읽기" : "들어가기"} <span className="ml-1 rounded bg-white/20 px-2 text-sm">E</span>
+            {nearbyLabel} {nearby === "plaza" ? "읽기" : nearby === "portal" ? "이동하기" : nearLandmark ? "구경하기" : "들어가기"} <span className="ml-1 rounded bg-white/20 px-2 text-sm">E</span>
           </button>
         </div>
       )}
@@ -106,8 +124,10 @@ export function Hud() {
         </div>
       )}
 
-      {panel === "english" && <CoursePanel courseId="english" />}
-      {panel === "python" && <CoursePanel courseId="python" />}
+      {panel === "course" && <CoursePanel courseId={HALLS[hallId].courseId} />}
+      {panel === "portal" && <PortalPanel />}
+      {panel === "travel" && <TravelPanel />}
+      {panel?.startsWith("landmark:") && <LandmarkPanel id={panel.slice(9)} />}
       {panel === "hall" && <HallPanel />}
       {panel === "games" && <GamesPanel />}
       {panel === "shop" && <ShopPanel />}

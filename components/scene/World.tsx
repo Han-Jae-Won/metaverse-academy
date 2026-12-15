@@ -8,25 +8,29 @@ import { useStore } from "@/lib/store";
 import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
+import { Landmarks } from "./Landmarks";
+import { LANDMARKS, viewPoint } from "@/lib/landmarks";
+import type { Hall } from "@/lib/halls";
 
-export function World() {
+export function World({ hall }: { hall: Hall }) {
   return (
     <>
-      <Ground />
+      <Ground ground={hall.theme.ground} plaza={hall.theme.plaza} />
       <Paths />
       <Fountain />
       {BUILDINGS.map((b) => (
         <Building key={b.id} b={b} />
       ))}
       <NoticeBoard />
-      <Trees />
       <Lamps />
-      <Npcs />
+      <Trees leaves={hall.theme.leaves} />
+      <Npcs hall={hall} />
+      <Landmarks />
     </>
   );
 }
 
-function Ground() {
+function Ground({ ground, plaza }: { ground: string; plaza: string }) {
   return (
     <>
       <mesh
@@ -39,12 +43,12 @@ function Ground() {
         }}
       >
         <circleGeometry args={[WORLD_RADIUS + 14, 64]} />
-        <meshStandardMaterial color="#86efac" roughness={1} />
+        <meshStandardMaterial color={ground} roughness={1} />
       </mesh>
       {/* plaza */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow raycast={() => null}>
         <circleGeometry args={[8, 48]} />
-        <meshStandardMaterial color="#e7e5e4" roughness={0.9} />
+        <meshStandardMaterial color={plaza} roughness={0.9} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} raycast={() => null}>
         <ringGeometry args={[7.6, 8, 48]} />
@@ -190,7 +194,7 @@ function NoticeBoard() {
         <planeGeometry args={[2.0, 1.0]} />
         <meshStandardMaterial color="#fef9c3" />
       </mesh>
-      <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} style={{ pointerEvents: "none" }}>
+      <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
         <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-amber-900">
           📋 안내판
           <br />
@@ -201,7 +205,7 @@ function NoticeBoard() {
   );
 }
 
-function Trees() {
+function Trees({ leaves: leafTone }: { leaves: [number, number] }) {
   const trunks = useRef<InstancedMesh>(null);
   const leaves = useRef<InstancedMesh>(null);
   const items = useMemo(() => {
@@ -218,6 +222,9 @@ function Trees() {
         const insideBox = Math.abs(x - b.pos[0]) < b.size[0] / 2 + 2.5 && Math.abs(z - b.pos[1]) < b.size[2] / 2 + 2.5;
         const nearPath = distToSegment(x, z, 0, 0, dx, dz) < 2.6;
         return !insideBox && !nearPath;
+      }) && LANDMARKS.every((l) => {
+        const [vx, vz] = viewPoint(l);
+        return Math.hypot(x - l.pos[0], z - l.pos[1]) > 9 && Math.hypot(x - vx, z - vz) > 4;
       });
       const blocksSpawnView = z > 8 && z < 34 && Math.abs(x) < 12;
       if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6 });
@@ -237,7 +244,7 @@ function Trees() {
         o.position.set(t.x, 2.1 * t.s, t.z);
         o.updateMatrix();
         leaves.current?.setMatrixAt(i, o.matrix);
-        leaves.current?.setColorAt(i, new Color().setHSL(0.3 + rnd() * 0.08, 0.55, 0.32 + rnd() * 0.1));
+        leaves.current?.setColorAt(i, new Color().setHSL(leafTone[0] + rnd() * 0.08, leafTone[1], 0.32 + rnd() * 0.1));
       });
       if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
       if (leaves.current) {

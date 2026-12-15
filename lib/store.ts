@@ -4,11 +4,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CourseId } from "./courses";
 import type { HatId } from "./shop";
+import type { HallId } from "./halls";
 import { useContent } from "./content-client";
 
 export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
 
-export type PanelId = "english" | "python" | "games" | "shop" | "hall" | "plaza" | null;
+export type PanelId = "course" | "games" | "shop" | "hall" | "plaza" | "portal" | "travel" | `landmark:${string}` | null;
 export type Emote = "wave" | "jump" | "spin" | "clap" | null;
 
 type Persisted = {
@@ -20,10 +21,13 @@ type Persisted = {
   completedLessons: Record<string, true>;
   finalScores: Partial<Record<CourseId, number>>; // best score (0..1)
   certificates: Partial<Record<CourseId, Certificate>>;
-  bestScores: { words: number; bugs: number };
+  bestScores: Record<string, number>;
+  lastHall: HallId | null;
+  stamps: string[];
 };
 
 type Ui = {
+  hallId: HallId;
   panel: PanelId;
   nearby: PanelId;
   emote: Emote;
@@ -38,7 +42,9 @@ type Actions = {
   buy: (id: string, price: number) => boolean;
   completeLesson: (lessonId: string) => void;
   recordFinal: (courseId: CourseId, ratio: number) => void;
-  recordGame: (game: "words" | "bugs", score: number) => void;
+  recordGame: (game: string, score: number) => void;
+  setLastHall: (h: HallId) => void;
+  stamp: (landmarkId: string, reward: number) => boolean;
   setPanel: (p: PanelId) => void;
   setNearby: (p: PanelId) => void;
   playEmote: (e: Emote) => void;
@@ -55,7 +61,9 @@ const initial: Persisted = {
   completedLessons: {},
   finalScores: {},
   certificates: {},
-  bestScores: { words: 0, bugs: 0 },
+  bestScores: {},
+  lastHall: null,
+  stamps: [],
 };
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,6 +73,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
   persist(
     (set, get) => ({
       ...initial,
+      hallId: "conversation",
       panel: null,
       nearby: null,
       emote: null,
@@ -106,7 +115,14 @@ export const useStore = create<Persisted & Ui & Actions>()(
       },
       recordGame: (game, score) => {
         const b = get().bestScores;
-        if (score > b[game]) set({ bestScores: { ...b, [game]: score } });
+        if (score > (b[game] ?? 0)) set({ bestScores: { ...b, [game]: score } });
+      },
+      setLastHall: (lastHall) => set({ lastHall }),
+      stamp: (id, reward) => {
+        if (get().stamps.includes(id)) return false;
+        set({ stamps: [...get().stamps, id] });
+        get().addCoins(reward, "여권 도장 획득! 🛂");
+        return true;
       },
       setPanel: (panel) => set({ panel }),
       setNearby: (nearby) => {
@@ -136,6 +152,8 @@ export const useStore = create<Persisted & Ui & Actions>()(
         finalScores: s.finalScores,
         certificates: s.certificates,
         bestScores: s.bestScores,
+        lastHall: s.lastHall,
+        stamps: s.stamps,
       }),
     },
   ),

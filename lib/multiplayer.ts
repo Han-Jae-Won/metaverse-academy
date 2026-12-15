@@ -72,11 +72,11 @@ export function cleanText(s: string) {
 
 type Transport = { send: (m: Msg) => void; close: () => void };
 
-function supabaseTransport(id: string, onMsg: (m: Msg) => void, onPresence: (ids: Set<string>) => void, onStatus: (ok: boolean) => void, profile: () => PeerProfile): Transport {
+function supabaseTransport(room: string, id: string, onMsg: (m: Msg) => void, onPresence: (ids: Set<string>) => void, onStatus: (ok: boolean) => void, profile: () => PeerProfile): Transport {
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     realtime: { params: { eventsPerSecond: 30 } },
   });
-  const ch: RealtimeChannel = sb.channel("metaverse-academy:campus", {
+  const ch: RealtimeChannel = sb.channel(`metaverse-academy:${room}`, {
     config: { broadcast: { self: false }, presence: { key: id } },
   });
   ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload as Msg));
@@ -94,8 +94,8 @@ function supabaseTransport(id: string, onMsg: (m: Msg) => void, onPresence: (ids
   };
 }
 
-function localTransport(onMsg: (m: Msg) => void, onStatus: (ok: boolean) => void): Transport {
-  const bc = new BroadcastChannel("metaverse-academy-campus");
+function localTransport(room: string, onMsg: (m: Msg) => void, onStatus: (ok: boolean) => void): Transport {
+  const bc = new BroadcastChannel(`metaverse-academy-${room}`);
   bc.onmessage = (e) => onMsg(e.data as Msg);
   onStatus(true);
   return { send: (m) => bc.postMessage(m), close: () => bc.close() };
@@ -109,7 +109,7 @@ export function isSupabaseConfigured() {
   return !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export function connect(profile: PeerProfile) {
+export function connect(profile: PeerProfile, room: string) {
   if (transport) return;
   myProfile = profile;
   const id = clientId();
@@ -172,7 +172,7 @@ export function connect(profile: PeerProfile) {
   };
 
   transport =
-    mode === "supabase" ? supabaseTransport(id, onMsg, onPresence, onStatus, () => myProfile) : localTransport(onMsg, onStatus);
+    mode === "supabase" ? supabaseTransport(room, id, onMsg, onPresence, onStatus, () => myProfile) : localTransport(room, onMsg, onStatus);
 
   // Movement: send at POS_HZ while moving, plus a slow heartbeat while idle.
   let last = "";

@@ -6,6 +6,7 @@ import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
+import { LANDMARKS } from "@/lib/landmarks";
 
 const SIZE = 180; // css px
 const EXTENT = WORLD_RADIUS + 6; // world units from centre to edge
@@ -81,6 +82,9 @@ export function Minimap() {
         g.font = "14px sans-serif";
         g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
       }
+      // landmarks
+      g.font = "13px sans-serif";
+      for (const l of LANDMARKS) g.fillText(l.emoji, X(l.pos[0]), Z(l.pos[1]));
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
       // other students

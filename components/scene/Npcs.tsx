@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import type { Hall } from "@/lib/halls";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import type { Group } from "three";
@@ -8,30 +9,28 @@ import type { HatId } from "@/lib/shop";
 import { Avatar } from "./Avatar";
 import { BUILDINGS, doorPoint, resolveCollision } from "./layout";
 
-/** Simulated classmates that stroll between buildings so the campus feels alive. */
-const NPCS: { name: string; color: string; hat: HatId; line: string }[] = [
-  { name: "지우", color: "#f87171", hat: "cap", line: "영어 3강 퀴즈 어려워 😵" },
-  { name: "Leo", color: "#34d399", hat: "beanie", line: "Hello! Nice to meet you!" },
-  { name: "하린", color: "#fbbf24", hat: "grad", line: "파이썬 수료증 받았다 🎓" },
-  { name: "도윤", color: "#a78bfa", hat: "none", line: "풍선 게임 최고점 갱신!" },
-];
+type NpcDef = { name: string; color: string; hat: HatId; line: string };
 
 /** Live NPC positions for the minimap. */
+let WAYPOINTS: [number, number][] = [];
+
 export const npcPositions = new Map<string, { x: number; z: number; color: string }>();
 
-const WAYPOINTS: [number, number][] = [...BUILDINGS.map(doorPoint), [5, 5], [-5, 5], [-5, -5], [5, -5]];
 
-export function Npcs() {
+/** Simulated classmates that stroll between buildings so the campus feels alive. */
+export function Npcs({ hall }: { hall: Hall }) {
+  // Each hall is its own page load, so the layout is fixed by the time we render.
+  WAYPOINTS = [...BUILDINGS.map(doorPoint), [5, 5], [-5, 5], [-5, -5], [5, -5]];
   return (
     <>
-      {NPCS.map((n, i) => (
+      {hall.npcs.map((n, i) => (
         <Npc key={n.name} index={i} {...n} />
       ))}
     </>
   );
 }
 
-function Npc({ index, name, color, hat, line }: (typeof NPCS)[number] & { index: number }) {
+function Npc({ index, name, color, hat, line }: NpcDef & { index: number }) {
   const g = useRef<Group>(null);
   const speed = useRef(0);
   const pos = useRef<[number, number]>(WAYPOINTS[(index * 3) % WAYPOINTS.length]);

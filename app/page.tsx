@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { FREE_COLORS } from "@/lib/shop";
+import { HALL_LIST, type HallId } from "@/lib/halls";
 
 export default function Home() {
   const router = useRouter();
-  const savedName = useStore((s) => s.name);
   const savedColor = useStore((s) => s.bodyColor);
   const setProfile = useStore((s) => s.setProfile);
   const [name, setName] = useState("");
@@ -23,11 +23,12 @@ export default function Home() {
     else return useStore.persist.onFinishHydration(load);
   }, []);
 
-  const enter = () => {
+  const lastHall = useStore((s) => s.lastHall);
+  const enter = (hall: HallId) => {
     const n = name.trim().slice(0, 12);
     if (!n) return;
     setProfile(n, color);
-    router.push("/campus");
+    router.push(`/campus/${hall}`);
   };
 
   return (
@@ -47,7 +48,7 @@ export default function Home() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && enter()}
+          onKeyDown={(e) => e.key === "Enter" && enter(lastHall ?? "conversation")}
           maxLength={12}
           placeholder="예: 김민지"
           className="mt-1 w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-lg outline-none focus:border-sky-400"
@@ -67,13 +68,26 @@ export default function Home() {
           ))}
         </div>
 
-        <button
-          onClick={enter}
-          disabled={!name.trim()}
-          className="mt-6 w-full rounded-2xl bg-sky-500 py-4 text-lg font-bold text-white shadow-lg transition hover:bg-sky-600 disabled:opacity-40"
-        >
-          {savedName ? "캠퍼스로 돌아가기 →" : "입학하기 →"}
-        </button>
+        <div className="mt-6 text-sm font-semibold text-slate-700">어느 관으로 들어갈까요?</div>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          {HALL_LIST.map((h) => (
+            <button
+              key={h.id}
+              onClick={() => enter(h.id)}
+              disabled={!name.trim()}
+              className={`rounded-2xl p-4 text-left text-white shadow-lg transition hover:scale-[1.03] disabled:opacity-40 disabled:hover:scale-100 ${
+                h.id === "conversation" ? "bg-gradient-to-br from-sky-400 to-blue-600" : "bg-gradient-to-br from-amber-400 to-orange-600"
+              }`}
+            >
+              <div className="text-3xl">{h.emoji}</div>
+              <div className="mt-1 text-xl font-extrabold">
+                {h.name} {lastHall === h.id && <span className="align-middle text-xs font-semibold">· 최근</span>}
+              </div>
+              <div className="mt-1 text-xs leading-snug text-white/90">{h.tagline}</div>
+              <div className="mt-2 text-sm font-bold">입장 →</div>
+            </button>
+          ))}
+        </div>
         <p className="mt-3 text-center text-xs text-slate-500">회원가입 없이 이 기기에 진도가 저장돼요.</p>
       </div>
     </main>

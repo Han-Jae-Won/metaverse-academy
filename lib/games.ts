@@ -110,3 +110,84 @@ export function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
+
+/* ---------- 회화관 ---------- */
+
+/** Sentence puzzle + listening game material. */
+export const SENTENCES: { en: string; ko: string }[] = [
+  { en: "Nice to meet you", ko: "만나서 반가워요" },
+  { en: "My name is Minji", ko: "제 이름은 민지예요" },
+  { en: "I like playing soccer", ko: "저는 축구하는 걸 좋아해요" },
+  { en: "She goes to school by bus", ko: "그녀는 버스로 학교에 가요" },
+  { en: "Do you speak English", ko: "영어 할 줄 아세요?" },
+  { en: "I watched a movie yesterday", ko: "나는 어제 영화를 봤어요" },
+  { en: "Where is the subway station", ko: "지하철역이 어디예요?" },
+  { en: "How much is this", ko: "이거 얼마예요?" },
+  { en: "I would like a coffee please", ko: "커피 한 잔 주세요" },
+  { en: "Could you take a picture for us", ko: "저희 사진 좀 찍어 주실래요?" },
+  { en: "What time is it now", ko: "지금 몇 시예요?" },
+  { en: "I am from Seoul Korea", ko: "저는 한국 서울에서 왔어요" },
+  { en: "He does not like spicy food", ko: "그는 매운 음식을 좋아하지 않아요" },
+  { en: "We went to the beach last summer", ko: "우리는 지난 여름 바닷가에 갔어요" },
+  { en: "Can I have the bill please", ko: "계산서 주시겠어요?" },
+];
+
+/* ---------- 코딩관 ---------- */
+
+export type OutputPuzzle = { code: string; choices: string[]; answer: number };
+
+/** "What does this print?" */
+export const OUTPUT_PUZZLES: OutputPuzzle[] = [
+  { code: 'print(3 + 4 * 2)', choices: ["14", "11", "10"], answer: 1 },
+  { code: 'print("ab" * 3)', choices: ["ab3", "ababab", "오류"], answer: 1 },
+  { code: "x = 5\nx = x + 2\nprint(x)", choices: ["5", "7", "52"], answer: 1 },
+  { code: "print(len([1, 2, 3]))", choices: ["3", "2", "6"], answer: 0 },
+  { code: "nums = [4, 8, 15]\nprint(nums[-1])", choices: ["4", "15", "오류"], answer: 1 },
+  { code: "print(10 // 3)", choices: ["3.33", "3", "1"], answer: 1 },
+  { code: "print(10 % 4)", choices: ["2", "2.5", "6"], answer: 0 },
+  { code: "s = 0\nfor i in range(4):\n    s += i\nprint(s)", choices: ["10", "6", "4"], answer: 1 },
+  { code: 'name = "Ada"\nprint("Hi " + name)', choices: ["Hi Ada", "Hi name", "HiAda"], answer: 0 },
+  { code: "print(7 > 3 and 2 > 5)", choices: ["True", "False", "오류"], answer: 1 },
+  { code: 'word = "python"\nprint(word[0])', choices: ["p", "y", "python"], answer: 0 },
+  { code: "def f(n):\n    return n * n\nprint(f(3) + 1)", choices: ["10", "7", "9"], answer: 0 },
+  { code: "x = 3\nif x > 5:\n    print('big')\nelse:\n    print('small')", choices: ["big", "small", "아무것도 안 나옴"], answer: 1 },
+  { code: 'print(str(1) + str(2))', choices: ["3", "12", "오류"], answer: 1 },
+];
+
+/** Parsons problems: lines in the right order (indentation is part of each line). */
+export const PARSONS: { title: string; lines: string[] }[] = [
+  { title: "1부터 3까지 출력", lines: ["for i in range(1, 4):", "    print(i)"] },
+  { title: "짝수면 '짝수' 출력", lines: ["n = 8", "if n % 2 == 0:", "    print('짝수')"] },
+  { title: "리스트 합계 구하기", lines: ["total = 0", "for x in [3, 5, 7]:", "    total += x", "print(total)"] },
+  { title: "인사 함수 만들고 부르기", lines: ["def hello(name):", "    return '안녕 ' + name", "msg = hello('지우')", "print(msg)"] },
+  { title: "카운트다운", lines: ["n = 3", "while n > 0:", "    print(n)", "    n -= 1", "print('발사!')"] },
+  { title: "점수 등급 매기기", lines: ["score = 85", "if score >= 90:", "    print('A')", "else:", "    print('B')"] },
+];
+
+/** Code typing practice. */
+export const TYPING_LINES: string[] = [
+  'print("Hello, World!")',
+  "for i in range(10):",
+  "total = total + i",
+  "if score >= 70:",
+  'name = input("이름: ")',
+  "def add(a, b):",
+  "return a + b",
+  "fruits = ['apple', 'banana']",
+  "while count > 0:",
+  "print(len(fruits))",
+  "x = int(text) * 2",
+  "else:",
+  "numbers.append(5)",
+  "import random",
+  "answer = random.randint(1, 10)",
+];
+
+/** Robot maze levels. S = start, G = goal, # = wall, . = floor. */
+export const ROBOT_LEVELS: { name: string; map: string[]; best: number }[] = [
+  { name: "첫 걸음", map: ["S...G"], best: 4 },
+  { name: "모퉁이 돌기", map: ["S..#", "##.#", "##.G"], best: 5 },
+  { name: "지그재그", map: ["S.#...", "#.#.#.", "#...#G"], best: 11 },
+  { name: "벽 피하기", map: ["S....", "####.", "G....", ".####", "....."], best: 10 },
+  { name: "미로 탈출", map: ["S...#...", "###.#.#.", "#...#.#.", "#.###.#.", "#.....#G"], best: 23 },
+];

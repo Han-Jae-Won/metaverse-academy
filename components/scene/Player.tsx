@@ -7,10 +7,13 @@ import { Vector3, type Group } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, usePeers } from "@/lib/multiplayer";
+import { LANDMARKS, viewPoint } from "@/lib/landmarks";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
+/** Set to jump the player somewhere (quick travel); consumed on the next frame. */
+export const teleportRequest: { current: [number, number] | null } = { current: null };
 
 export const NOTICE_BOARD: [number, number] = [3.5, 8];
 export const SPAWN: [number, number] = [0, 13];
@@ -18,6 +21,8 @@ export const SPAWN: [number, number] = [0, 13];
 const WALK = 5.5;
 const RUN = 10;
 const CAM_OFFSET = new Vector3(0, 13, 15);
+/** Pulled back near landmarks so the whole monument fits on screen. */
+const CAM_OFFSET_FAR = new Vector3(0, 16, 30);
 
 function isTyping() {
   const el = document.activeElement;
@@ -32,6 +37,7 @@ export function Player() {
   const heading = useRef(Math.PI); // facing -z
   const { camera } = useThree();
   const camTarget = useRef(new Vector3());
+  const camOffset = useRef(CAM_OFFSET.clone());
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -87,6 +93,12 @@ export function Player() {
     const dt = Math.min(rawDt, 0.1);
     const st = useStore.getState();
     const k = keys.current;
+    if (teleportRequest.current) {
+      pos.current = [...teleportRequest.current];
+      teleportRequest.current = null;
+      moveTarget.current = null;
+      heading.current = Math.PI; // face north, toward the landmark
+    }
     let dx = 0,
       dz = 0;
     if (!st.panel) {
@@ -135,8 +147,10 @@ export function Player() {
     // Follow camera
     const p = new Vector3(pos.current[0], 0, pos.current[1]);
     camTarget.current.lerp(p, Math.min(1, dt * 6));
-    camera.position.copy(camTarget.current).add(CAM_OFFSET);
-    camera.lookAt(camTarget.current.x, 1.5, camTarget.current.z);
+    const far = !!st.nearby?.startsWith("landmark:");
+    camOffset.current.lerp(far ? CAM_OFFSET_FAR : CAM_OFFSET, Math.min(1, dt * 3));
+    camera.position.copy(camTarget.current).add(camOffset.current);
+    camera.lookAt(camTarget.current.x, far ? 6 : 1.5, camTarget.current.z - (far ? 6 : 0));
 
     // Which place are we standing next to?
     let near: PanelId = null;
@@ -144,6 +158,11 @@ export function Player() {
       const [x, z] = doorPoint(b);
       if (Math.hypot(x - pos.current[0], z - pos.current[1]) < INTERACT_DISTANCE) near = b.id;
     }
+    if (!near)
+      for (const l of LANDMARKS) {
+        const [vx, vz] = viewPoint(l);
+        if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 3.5) near = `landmark:${l.id}`;
+      }
     if (!near && Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] - pos.current[1]) < 2.6) near = "plaza";
     st.setNearby(near);
   });
