@@ -1,9 +1,10 @@
-import type { PanelId } from "@/lib/store";
-import { otherHall, type Hall } from "@/lib/halls";
+import type { Hall, Lot } from "@/lib/halls";
 import { LANDMARKS, LANDMARK_RADIUS } from "@/lib/landmarks";
+import { ANIMALS, PEN_RADIUS } from "@/lib/animals";
 
 export type BuildingDef = {
-  id: Exclude<PanelId, null | "plaza">;
+  /** Panel the door opens. */
+  id: string;
   label: string;
   emoji: string;
   color: string;
@@ -14,20 +15,27 @@ export type BuildingDef = {
   door: [number, number];
 };
 
+const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
+  west: { pos: [-18, -10], size: [10, 6.5, 9], door: [1, 0] },
+  east: { pos: [18, -10], size: [9, 5.5, 8], door: [-1, 0] },
+  north: { pos: [0, -26], size: [12, 8, 8], door: [0, 1] },
+  southeast: { pos: [18, 12], size: [7, 4.5, 7], door: [-1, 0] },
+  southwest: { pos: [-18, 12], size: [6, 4, 6], door: [1, 0] },
+};
+
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
+/** Round obstacles of the current hall (animal pens). */
+export const PENS: { id: string; pos: [number, number]; r: number }[] = [];
 
 export function setHallLayout(hall: Hall) {
-  const other = otherHall(hall.id);
-  const cb = hall.courseBuilding;
   BUILDINGS.length = 0;
-  BUILDINGS.push(
-    { id: "course", label: cb.label, emoji: cb.emoji, color: cb.color, roof: cb.roof, pos: [-18, -10], size: [10, 6.5, 9], door: [1, 0] },
-    { id: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", pos: [18, -10], size: [9, 5, 8], door: [-1, 0] },
-    { id: "shop", label: "상점", emoji: "🛍️", color: "#fbcfe8", roof: "#db2777", pos: [18, 12], size: [7, 4.5, 7], door: [-1, 0] },
-    { id: "hall", label: "수료증 홀", emoji: "🎓", color: "#bbf7d0", roof: "#15803d", pos: [0, -26], size: [12, 8, 8], door: [0, 1] },
-    { id: "portal", label: `${other.name} 가는 문`, emoji: other.emoji, color: "#e0e7ff", roof: "#4338ca", pos: [-18, 12], size: [6, 4, 6], door: [1, 0] },
-  );
+  for (const b of hall.buildings) {
+    BUILDINGS.push({ id: b.panel, label: b.label, emoji: b.emoji, color: b.color, roof: b.roof, ...LOTS[b.lot] });
+  }
+  PENS.length = 0;
+  if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
+  if (hall.kind === "meditation") PENS.push({ id: "pond", pos: [0, 26], r: 5.6 });
 }
 
 export function doorPoint(b: BuildingDef): [number, number] {
@@ -69,6 +77,16 @@ export function resolveCollision(x: number, z: number, r = 0.5): [number, number
     if (d < lr && d > 0.0001) {
       x = l.pos[0] + (dx / d) * lr;
       z = l.pos[1] + (dz / d) * lr;
+    }
+  }
+  for (const p of PENS) {
+    const dx = x - p.pos[0],
+      dz = z - p.pos[1];
+    const d = Math.hypot(dx, dz);
+    const pr = p.r + r;
+    if (d < pr && d > 0.0001) {
+      x = p.pos[0] + (dx / d) * pr;
+      z = p.pos[1] + (dz / d) * pr;
     }
   }
   const fd = Math.hypot(x, z);

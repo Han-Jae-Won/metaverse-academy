@@ -1,14 +1,13 @@
 "use client";
 
 import { courseList, useContent } from "@/lib/content-client";
-import { HALLS, otherHall } from "@/lib/halls";
+import { HALLS } from "@/lib/halls";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 
 export function PlazaPanel() {
   const hallId = useStore((s) => s.hallId);
   const hall = HALLS[hallId];
-  const other = otherHall(hallId);
   const content = useContent((s) => s.content);
   const completed = useStore((s) => s.completedLessons);
   const certs = useStore((s) => s.certificates);
@@ -19,16 +18,21 @@ export function PlazaPanel() {
     <Modal title={`📋 ${hall.name} 안내판`}>
       <div className="space-y-5 text-slate-700">
         <section>
-          <h3 className="mb-2 font-bold">이렇게 공부해요</h3>
-          <ol className="list-inside list-decimal space-y-1">
-            <li>{hall.courseBuilding.emoji} {hall.courseBuilding.label}에 들어가 강의를 듣고 퀴즈를 풀어요.</li>
-            <li>모든 강의를 마치면 🎓 수료증 홀에서 기말 시험({Math.round(content.settings.finalPassRatio * 100)}점 이상)을 봐요.</li>
-            <li>합격하면 수료증을 받아요! 이미지로 저장할 수 있어요.</li>
-          </ol>
+          <h3 className="mb-2 font-bold">{hall.emoji} {hall.name}에서는</h3>
+          {hall.kind === "course" && (
+            <ol className="list-inside list-decimal space-y-1">
+              <li>{hall.buildings[0].emoji} {hall.buildings[0].label}에 들어가 강의를 듣고 퀴즈를 풀어요.</li>
+              <li>모든 강의를 마치면 🎓 수료증 홀에서 기말 시험({Math.round(content.settings.finalPassRatio * 100)}점 이상)을 봐요.</li>
+              <li>합격하면 수료증을 받아요! 이미지로 저장할 수 있어요.</li>
+            </ol>
+          )}
+          {hall.kind === "zoo" && <p>울타리 앞 노란 원에 서면 동물을 구경할 수 있어요. 영어 이름을 듣고 📖 도감에 등록하면 코인을 받아요. 10마리를 모두 모으면 보너스가 있어요!</p>}
+          {hall.kind === "meditation" && <p>🌬️ 호흡 명상실에서 천천히 숨 쉬기, 🎐 소리 명상실에서 빗소리·파도 소리 듣기, 📝 감사 일기 정자에서 오늘 고마운 일 적기. 하루 한 번씩 코인을 받아요.</p>}
+          {hall.kind === "feed" && <p>건물마다 인터넷에서 바로 가져온 최신 정보가 있어요. 정보는 몇 분마다 새로 고쳐져요.</p>}
         </section>
         <section>
           <h3 className="mb-2 font-bold">쉬는 시간엔</h3>
-          <p>🎮 게임존에서 미니게임 5가지를 하고, 모은 코인으로 🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. ✈️ 명소 가기로 세계 명소를 구경하고 여권 도장도 모아 보세요. {other.emoji} {other.name}은 캠퍼스 왼쪽 아래 문으로 갈 수 있어요.</p>
+          <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. ✈️ 명소 가기로 세계 명소를 구경하고 여권 도장도 모아 보세요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
         </section>
         <section className="rounded-2xl bg-slate-50 p-4">
           <h3 className="mb-2 font-bold">조작법</h3>

@@ -11,7 +11,11 @@ const SERIAL_CODE: Partial<Record<CourseId, string>> = { english: "EN", "english
 
 export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
 
-export type PanelId = "course" | "daily" | "games" | "shop" | "hall" | "plaza" | "portal" | "travel" | `landmark:${string}` | null;
+/**
+ * Which window is open, or which spot you stand next to. Buildings use their panel name
+ * ("course", "games", "breath", "feed:news-top"), plus "plaza", "travel", "landmark:<id>", "animal:<id>".
+ */
+export type PanelId = string | null;
 export type Emote = "wave" | "jump" | "spin" | "clap" | null;
 
 type Persisted = {
@@ -26,7 +30,14 @@ type Persisted = {
   bestScores: Record<string, number>;
   lastHall: HallId | null;
   stamps: string[];
+  /** Animals recorded in the zoo guide. */
+  animals: string[];
+  /** Days (YYYY-MM-DD) with a finished meditation, and total minutes. */
+  meditation: { days: string[]; minutes: number };
+  journal: JournalEntry[];
 };
+
+export type JournalEntry = { date: string; items: string[] };
 
 type Ui = {
   hallId: HallId;
@@ -47,6 +58,9 @@ type Actions = {
   recordGame: (game: string, score: number) => void;
   setLastHall: (h: HallId) => void;
   stamp: (landmarkId: string, reward: number) => boolean;
+  collectAnimal: (id: string, reward: number, total: number, bonus: number) => boolean;
+  logMeditation: (minutes: number) => void;
+  addJournal: (items: string[]) => void;
   setPanel: (p: PanelId) => void;
   setNearby: (p: PanelId) => void;
   playEmote: (e: Emote) => void;
@@ -66,7 +80,29 @@ const initial: Persisted = {
   bestScores: {},
   lastHall: null,
   stamps: [],
+  animals: [],
+  meditation: { days: [], minutes: 0 },
+  journal: [],
 };
+
+export function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Consecutive days up to today (or yesterday) found in a sorted-or-not list of YYYY-MM-DD. */
+export function streak(days: string[]): number {
+  const set = new Set(days);
+  const d = new Date();
+  if (!set.has(today())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (;;) {
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!set.has(key)) return n;
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+}
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let emoteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -120,6 +156,31 @@ export const useStore = create<Persisted & Ui & Actions>()(
         if (score > (b[game] ?? 0)) set({ bestScores: { ...b, [game]: score } });
       },
       setLastHall: (lastHall) => set({ lastHall }),
+      collectAnimal: (id, reward, total, bonus) => {
+        const s = get();
+        if (s.animals.includes(id)) return false;
+        const animals = [...s.animals, id];
+        set({ animals });
+        s.addCoins(reward, "도감 등록! 📖");
+        if (animals.length === total) setTimeout(() => get().addCoins(bonus, "동물 도감 완성! 🏆"), 1200);
+        return true;
+      },
+      logMeditation: (minutes) => {
+        const s = get();
+        const t = today();
+        const first = !s.meditation.days.includes(t);
+        set({ meditation: { days: first ? [...s.meditation.days, t] : s.meditation.days, minutes: s.meditation.minutes + minutes } });
+        if (first) s.addCoins(10, "오늘의 명상 완료 🧘");
+        else s.showToast("🧘 잘했어요. 마음이 편안해졌나요?");
+      },
+      addJournal: (items) => {
+        const s = get();
+        const t = today();
+        const first = !s.journal.some((j) => j.date === t);
+        set({ journal: [{ date: t, items }, ...s.journal].slice(0, 60) });
+        if (first) s.addCoins(5, "감사 일기 작성 📝");
+        else s.showToast("📝 일기를 저장했어요");
+      },
       stamp: (id, reward) => {
         if (get().stamps.includes(id)) return false;
         set({ stamps: [...get().stamps, id] });
@@ -156,6 +217,9 @@ export const useStore = create<Persisted & Ui & Actions>()(
         bestScores: s.bestScores,
         lastHall: s.lastHall,
         stamps: s.stamps,
+        animals: s.animals,
+        meditation: s.meditation,
+        journal: s.journal,
       }),
     },
   ),

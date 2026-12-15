@@ -33,14 +33,14 @@ export default function Home() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-sky-300 via-sky-200 to-emerald-200 p-4">
-      <div className="w-full max-w-md rounded-3xl bg-white/90 p-8 shadow-2xl backdrop-blur">
+      <div className="w-full max-w-2xl rounded-3xl bg-white/90 p-8 shadow-2xl backdrop-blur">
         <div className="text-center">
           <div className="text-6xl">🏫</div>
           <h1 className="mt-2 text-3xl font-extrabold text-slate-800">메타버스 학원</h1>
           <p className="mt-2 text-slate-600">
-            3D 캠퍼스를 걸어 다니며 <b>영어</b>와 <b>파이썬</b>을 배우고,
+            3D 캠퍼스를 걸어 다니며 <b>영어</b>와 <b>파이썬</b>을 배우고 수료증을 받아요.
             <br />
-            미니게임으로 쉬어 가요. 수료증도 받을 수 있어요!
+            동물원, 명상관, 뉴스관에서 쉬어 가도 좋아요!
           </p>
         </div>
 
@@ -69,15 +69,13 @@ export default function Home() {
         </div>
 
         <div className="mt-6 text-sm font-semibold text-slate-700">어느 관으로 들어갈까요?</div>
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {HALL_LIST.map((h) => (
             <button
               key={h.id}
               onClick={() => enter(h.id)}
               disabled={!name.trim()}
-              className={`rounded-2xl p-4 text-left text-white shadow-lg transition hover:scale-[1.03] disabled:opacity-40 disabled:hover:scale-100 ${
-                h.id === "conversation" ? "bg-gradient-to-br from-sky-400 to-blue-600" : "bg-gradient-to-br from-amber-400 to-orange-600"
-              }`}
+              className={`rounded-2xl bg-gradient-to-br ${h.card} p-4 text-left text-white shadow-lg transition hover:scale-[1.03] disabled:opacity-40 disabled:hover:scale-100`}
             >
               <div className="text-3xl">{h.emoji}</div>
               <div className="mt-1 text-xl font-extrabold">
