@@ -28,6 +28,8 @@ export type Hall = {
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   courseId?: CourseId;
+  /** More courses taught in the same hall, after the main one. */
+  moreCourses?: CourseId[];
   buildings: BuildingSpec[];
   theme: { ground: string; sky: string; plaza: string; leaves: [number, number]; sun: [number, number, number] };
   games: GameId[];
@@ -47,6 +49,7 @@ export const HALLS: Record<HallId, Hall> = {
     kind: "course",
     card: "from-sky-400 to-blue-600",
     courseId: "english",
+    moreCourses: ["english-talk"],
     buildings: [
       { panel: "course", label: "영어 강의동", emoji: "🇬🇧", color: "#93c5fd", roof: "#1d4ed8", lot: "west" },
       { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
@@ -71,6 +74,7 @@ export const HALLS: Record<HallId, Hall> = {
     kind: "course",
     card: "from-amber-400 to-orange-600",
     courseId: "python",
+    moreCourses: ["python-play"],
     buildings: [
       { panel: "course", label: "파이썬 강의동", emoji: "🐍", color: "#fde68a", roof: "#ca8a04", lot: "west" },
       { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
@@ -193,6 +197,11 @@ export const HALLS: Record<HallId, Hall> = {
     ],
   },
 };
+
+/** Every course taught in a hall: the main one first. Empty for halls without courses. */
+export function hallCourseIds(hall: Hall): CourseId[] {
+  return hall.courseId ? [hall.courseId, ...(hall.moreCourses ?? [])] : [];
+}
 
 export const HALL_LIST: Hall[] = HALL_IDS.map((id) => HALLS[id]);
 

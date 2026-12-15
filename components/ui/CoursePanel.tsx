@@ -2,14 +2,57 @@
 
 import { speakEn } from "@/lib/speech";
 import { useState } from "react";
-import type { CourseId, Lesson } from "@/lib/courses";
+import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 import { PythonRunner } from "./PythonRunner";
 
-export function CoursePanel({ courseId }: { courseId: CourseId }) {
+/** The course building: pick one of the hall's courses (if it has several), then its lessons. */
+export function CoursePanel({ courseIds }: { courseIds: CourseId[] }) {
+  const [picked, setPicked] = useState<CourseId | null>(courseIds.length === 1 ? courseIds[0] : null);
+  if (picked) return <CourseView courseId={picked} onBack={courseIds.length > 1 ? () => setPicked(null) : undefined} />;
+  return <CoursePicker courseIds={courseIds} onPick={setPicked} />;
+}
+
+function CoursePicker({ courseIds, onPick }: { courseIds: CourseId[]; onPick: (id: CourseId) => void }) {
+  const courses = useContent((s) => s.content.courses);
+  const completed = useStore((s) => s.completedLessons);
+  const certs = useStore((s) => s.certificates);
+  return (
+    <Modal title="📚 어떤 과정을 들을까요?">
+      <p className="mb-4 text-slate-600">이 강의동에서는 {courseIds.length}개 과정을 들을 수 있어요. 순서는 자유예요.</p>
+      <div className="grid gap-3">
+        {courseIds.map((id) => {
+          const c = courses[id];
+          if (!c) return null;
+          const p = progressOf(id, completed);
+          return (
+            <button
+              key={id}
+              onClick={() => onPick(id)}
+              className="rounded-2xl border-2 border-slate-100 p-4 text-left transition hover:border-sky-300 hover:bg-sky-50"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-lg font-bold text-slate-800">
+                  {c.emoji} {c.title}
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-slate-500">{certs[id] ? "🎓 수료" : `${c.lessons.length}강 · ${Math.round(p * 100)}%`}</span>
+              </div>
+              <p className="mt-1 text-sm text-slate-600">{c.description}</p>
+              <div className="mt-3">
+                <ProgressBar value={p} color={courseKind(id) === "english" ? "bg-sky-500" : "bg-amber-500"} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
+function CourseView({ courseId, onBack }: { courseId: CourseId; onBack?: () => void }) {
   const course = useContent((s) => s.content.courses[courseId]);
   const passPct = useContent((s) => Math.round(s.content.settings.finalPassRatio * 100));
   const completed = useStore((s) => s.completedLessons);
@@ -41,7 +84,7 @@ export function CoursePanel({ courseId }: { courseId: CourseId }) {
           <span>진도율</span>
           <span>{Math.round(progress * 100)}%</span>
         </div>
-        <ProgressBar value={progress} color={courseId === "english" ? "bg-sky-500" : "bg-amber-500"} />
+        <ProgressBar value={progress} color={courseKind(courseId) === "english" ? "bg-sky-500" : "bg-amber-500"} />
       </div>
       <ol className="mt-4 space-y-2">
         {course.lessons.map((l) => (
@@ -68,6 +111,13 @@ export function CoursePanel({ courseId }: { courseId: CourseId }) {
           <>모든 강의를 완료하고 수료증 홀에서 기말 시험({passPct}점 이상)을 통과하면 수료증을 받아요.</>
         )}
       </div>
+      {onBack && (
+        <div className="mt-4">
+          <Button variant="ghost" onClick={onBack}>
+            ← 다른 과정 보기
+          </Button>
+        </div>
+      )}
     </Modal>
   );
 }
@@ -146,6 +196,17 @@ function LessonView({
           <p key={i}>{p}</p>
         ))}
       </div>
+
+      {lesson.keyPoints && lesson.keyPoints.length > 0 && (
+        <div className="rounded-2xl border-2 border-violet-100 bg-violet-50 p-4">
+          <h3 className="mb-2 font-bold text-violet-900">📌 핵심 정리</h3>
+          <ul className="list-disc space-y-1 pl-5 text-slate-700">
+            {lesson.keyPoints.map((k) => (
+              <li key={k}>{k}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {lesson.examples && (
         <div className="rounded-2xl bg-sky-50 p-4">

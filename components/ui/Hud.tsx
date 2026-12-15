@@ -13,7 +13,8 @@ import { ChatBox } from "./ChatBox";
 import { PortalPanel } from "./PortalPanel";
 import { LandmarkPanel, TravelPanel } from "./TravelPanels";
 import { LANDMARKS } from "@/lib/landmarks";
-import { HALLS } from "@/lib/halls";
+import { HALLS, hallCourseIds } from "@/lib/halls";
+import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { AnimalPanel, ZooBookPanel } from "./ZooPanels";
@@ -89,7 +90,7 @@ export function Hud() {
             </div>
           )}
           {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
-          {courseList(content).filter((c) => c.id === hall.courseId).map((c) => {
+          {courseList(content).filter((c) => hallCourseIds(hall).includes(c.id)).map((c) => {
             const p = progressOf(c.id, completed);
             return (
               <div key={c.id}>
@@ -99,7 +100,7 @@ export function Hud() {
                   </span>
                   <span>{certs[c.id] ? "🎓 수료" : `${Math.round(p * 100)}%`}</span>
                 </div>
-                <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-500" : c.id === "english" ? "bg-sky-500" : "bg-amber-500"} />
+                <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-500" : courseKind(c.id) === "english" ? "bg-sky-500" : "bg-amber-500"} />
               </div>
             );
           })}
@@ -161,7 +162,7 @@ export function Hud() {
         </div>
       )}
 
-      {panel === "course" && hall.courseId && <CoursePanel courseId={hall.courseId} />}
+      {panel === "course" && hall.courseId && <CoursePanel courseIds={hallCourseIds(hall)} />}
       {panel?.startsWith("animal:") && <AnimalPanel id={panel.slice(7)} />}
       {panel === "zoobook" && <ZooBookPanel />}
       {panel === "breath" && <BreathPanel />}
