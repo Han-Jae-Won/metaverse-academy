@@ -9,6 +9,8 @@ import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type Build
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
+import { MeditationGarden, Zoo } from "./Zoo";
+import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks";
 import type { Hall } from "@/lib/halls";
 
@@ -24,9 +26,11 @@ export function World({ hall }: { hall: Hall }) {
       ))}
       <NoticeBoard />
       <Lamps />
-      <Trees leaves={hall.theme.leaves} />
+      <Trees leaves={hall.theme.leaves} zoo={hall.kind === "zoo"} pond={hall.kind === "meditation"} />
       <Npcs hall={hall} />
       <Landmarks />
+      {hall.kind === "zoo" && <Zoo />}
+      {hall.kind === "meditation" && <MeditationGarden />}
     </>
   );
 }
@@ -216,7 +220,7 @@ function NoticeBoard() {
   );
 }
 
-function Trees({ leaves: leafTone }: { leaves: [number, number] }) {
+function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
   const trunks = useRef<InstancedMesh>(null);
   const leaves = useRef<InstancedMesh>(null);
   const items = useMemo(() => {
@@ -242,6 +246,14 @@ function Trees({ leaves: leafTone }: { leaves: [number, number] }) {
         return Math.hypot(x - l.pos[0], z - l.pos[1]) > 9 && Math.hypot(x - vx, z - vz) > 4 && sight;
       });
       const blocksSpawnView = z > 8 && z < 34 && Math.abs(x) < 12;
+      const inPen =
+        zoo &&
+        ANIMALS.some((a) => {
+          const [vx, vz] = penViewPoint(a);
+          return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 2.5 || Math.hypot(x - vx, z - vz) < 3;
+        });
+      const inPond = pond && Math.hypot(x, z - 26) < 7;
+      if (inPen || inPond) continue;
       if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6 });
     }
     return out;

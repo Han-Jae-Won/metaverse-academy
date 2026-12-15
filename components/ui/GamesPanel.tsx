@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType } from "react";
 import { useStore } from "@/lib/store";
-import { HALLS, otherHall, type GameId } from "@/lib/halls";
+import { HALLS, type GameId } from "@/lib/halls";
 import type { GameProps } from "@/components/games/common";
 import WordGame from "@/components/games/WordGame";
 import SentenceGame from "@/components/games/SentenceGame";
@@ -36,7 +36,6 @@ export function GamesPanel() {
   const best = useStore((s) => s.bestScores);
   const [game, setGame] = useState<GameId | null>(null);
   const hall = HALLS[hallId];
-  const other = otherHall(hallId);
 
   if (game) {
     const g = GAMES[game];
@@ -68,7 +67,7 @@ export function GamesPanel() {
         })}
       </div>
       <p className="mt-4 text-center text-sm text-slate-500">
-        {other.emoji} {other.name}에도 게임 5개가 더 있어요. 캠퍼스 왼쪽 아래의 문으로 갈 수 있어요.
+        다른 관에도 게임이 더 있어요. 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.
       </p>
     </Modal>
   );

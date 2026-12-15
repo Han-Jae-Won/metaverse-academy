@@ -1,21 +1,42 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding";
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
+
+/** Where a building stands on the campus. Every hall uses the same five lots around the plaza. */
+export type Lot = "west" | "east" | "north" | "southeast" | "southwest";
+
+export type BuildingSpec = {
+  /** Panel opened at the door, e.g. "course", "games", "breath", "feed:news-top". */
+  panel: string;
+  label: string;
+  emoji: string;
+  color: string;
+  roof: string;
+  lot: Lot;
+};
 
 export type Hall = {
   id: HallId;
   name: string;
   emoji: string;
   tagline: string;
-  courseId: CourseId;
-  courseBuilding: { label: string; emoji: string; color: string; roof: string };
-  theme: { ground: string; sky: string; plaza: string; leaves: [number, number] };
+  kind: "course" | "zoo" | "meditation" | "feed";
+  /** Card colours on the entrance page (Tailwind gradient stops). */
+  card: string;
+  courseId?: CourseId;
+  buildings: BuildingSpec[];
+  theme: { ground: string; sky: string; plaza: string; leaves: [number, number]; sun: [number, number, number] };
   games: GameId[];
   npcs: { name: string; color: string; hat: HatId; line: string }[];
 };
+
+const SHOP: BuildingSpec = { panel: "shop", label: "상점", emoji: "🛍️", color: "#fbcfe8", roof: "#db2777", lot: "southeast" };
+const PORTAL: BuildingSpec = { panel: "portal", label: "다른 관 가는 문", emoji: "🚪", color: "#e0e7ff", roof: "#4338ca", lot: "southwest" };
+const DAY_SUN: [number, number, number] = [40, 30, 20];
 
 export const HALLS: Record<HallId, Hall> = {
   conversation: {
@@ -23,9 +44,17 @@ export const HALLS: Record<HallId, Hall> = {
     name: "회화관",
     emoji: "🗣️",
     tagline: "인사부터 여행 영어까지, 말하고 듣는 영어",
+    kind: "course",
+    card: "from-sky-400 to-blue-600",
     courseId: "english",
-    courseBuilding: { label: "영어 강의동", emoji: "🇬🇧", color: "#93c5fd", roof: "#1d4ed8" },
-    theme: { ground: "#86efac", sky: "#bae6fd", plaza: "#e7e5e4", leaves: [0.3, 0.55] },
+    buildings: [
+      { panel: "course", label: "영어 강의동", emoji: "🇬🇧", color: "#93c5fd", roof: "#1d4ed8", lot: "west" },
+      { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
+      { panel: "hall", label: "수료증 홀", emoji: "🎓", color: "#bbf7d0", roof: "#15803d", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#86efac", sky: "#bae6fd", plaza: "#e7e5e4", leaves: [0.3, 0.55], sun: DAY_SUN },
     games: ["words", "sentence", "spelling", "listening", "match"],
     npcs: [
       { name: "지우", color: "#f87171", hat: "cap", line: "영어 3강 퀴즈 어려워 😵" },
@@ -39,9 +68,17 @@ export const HALLS: Record<HallId, Hall> = {
     name: "코딩관",
     emoji: "💻",
     tagline: "브라우저에서 바로 실행하며 배우는 파이썬",
+    kind: "course",
+    card: "from-amber-400 to-orange-600",
     courseId: "python",
-    courseBuilding: { label: "파이썬 강의동", emoji: "🐍", color: "#fde68a", roof: "#ca8a04" },
-    theme: { ground: "#a5d8c3", sky: "#c7d2fe", plaza: "#e2e8f0", leaves: [0.42, 0.45] },
+    buildings: [
+      { panel: "course", label: "파이썬 강의동", emoji: "🐍", color: "#fde68a", roof: "#ca8a04", lot: "west" },
+      { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
+      { panel: "hall", label: "수료증 홀", emoji: "🎓", color: "#bbf7d0", roof: "#15803d", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a5d8c3", sky: "#c7d2fe", plaza: "#e2e8f0", leaves: [0.42, 0.45], sun: DAY_SUN },
     games: ["bugs", "output", "parsons", "typing", "robot"],
     npcs: [
       { name: "도윤", color: "#60a5fa", hat: "cap", line: "print(\"Hello\") 😎" },
@@ -50,14 +87,115 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "Ada", color: "#34d399", hat: "none", line: "버그는 친구야 🐞" },
     ],
   },
+  zoo: {
+    id: "zoo",
+    name: "동물원",
+    emoji: "🦁",
+    tagline: "동물을 구경하며 영어 이름을 듣고 도감을 채워요",
+    kind: "zoo",
+    card: "from-lime-400 to-green-600",
+    buildings: [
+      { panel: "zoobook", label: "동물 도감 센터", emoji: "📖", color: "#fef3c7", roof: "#b45309", lot: "west" },
+      { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#9ccc65", sky: "#b3e5fc", plaza: "#e8dcc4", leaves: [0.25, 0.6], sun: DAY_SUN },
+    games: ["listening", "match", "words", "spelling", "robot"],
+    npcs: [
+      { name: "사육사 민", color: "#16a34a", hat: "cap", line: "판다는 하루에 대나무를 12시간 먹어요 🐼" },
+      { name: "Mia", color: "#f97316", hat: "none", line: "Look! A giraffe! 🦒" },
+      { name: "준서", color: "#60a5fa", hat: "beanie", line: "도감 7마리 모았다!" },
+    ],
+  },
+  meditation: {
+    id: "meditation",
+    name: "명상관",
+    emoji: "🧘",
+    tagline: "숨 고르기, 자연의 소리, 감사 일기로 마음 쉬기",
+    kind: "meditation",
+    card: "from-violet-400 to-indigo-600",
+    buildings: [
+      { panel: "breath", label: "호흡 명상실", emoji: "🌬️", color: "#ede9fe", roof: "#7c3aed", lot: "west" },
+      { panel: "sound", label: "소리 명상실", emoji: "🎐", color: "#e0f2fe", roof: "#0369a1", lot: "east" },
+      { panel: "journal", label: "감사 일기 정자", emoji: "📝", color: "#fef9c3", roof: "#78350f", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a7c4a0", sky: "#e9d5ff", plaza: "#f5f5f4", leaves: [0.93, 0.55], sun: [-30, 12, -40] },
+    games: [],
+    npcs: [
+      { name: "하늘", color: "#c4b5fd", hat: "none", line: "숨을 천천히 들이마셔 보세요 🌿" },
+      { name: "Noah", color: "#93c5fd", hat: "beanie", line: "Breathe in... breathe out..." },
+    ],
+  },
+  info: {
+    id: "info",
+    name: "정보관",
+    emoji: "ℹ️",
+    tagline: "세계 날씨, 환율, 역사 속 오늘을 한눈에",
+    kind: "feed",
+    card: "from-cyan-400 to-teal-600",
+    buildings: [
+      { panel: "feed:weather", label: "세계 날씨", emoji: "🌤️", color: "#cffafe", roof: "#0e7490", lot: "west" },
+      { panel: "feed:money", label: "환율 정보", emoji: "💱", color: "#dcfce7", roof: "#15803d", lot: "east" },
+      { panel: "feed:onthisday", label: "역사 속 오늘", emoji: "📜", color: "#fef3c7", roof: "#92400e", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#99d5c9", sky: "#cffafe", plaza: "#e2e8f0", leaves: [0.36, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "안내원 수아", color: "#06b6d4", hat: "cap", line: "오늘 런던은 비가 와요 ☔" },
+      { name: "Tom", color: "#f59e0b", hat: "none", line: "What's the weather like today?" },
+    ],
+  },
+  trend: {
+    id: "trend",
+    name: "트렌드관",
+    emoji: "📈",
+    tagline: "지금 사람들이 가장 많이 찾는 것들",
+    kind: "feed",
+    card: "from-pink-400 to-rose-600",
+    buildings: [
+      { panel: "feed:trend-kr", label: "한국 인기 검색어", emoji: "🇰🇷", color: "#ffe4e6", roof: "#be123c", lot: "west" },
+      { panel: "feed:trend-us", label: "세계 인기 검색어", emoji: "🌎", color: "#e0e7ff", roof: "#3730a3", lot: "east" },
+      { panel: "feed:trend-tech", label: "테크 트렌드", emoji: "💡", color: "#fef9c3", roof: "#a16207", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b5e0a0", sky: "#fce7f3", plaza: "#f1f5f9", leaves: [0.3, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "유나", color: "#ec4899", hat: "beanie", line: "요즘 이게 유행이래! 🔥" },
+      { name: "Ryan", color: "#6366f1", hat: "cap", line: "It's trending right now!" },
+    ],
+  },
+  news: {
+    id: "news",
+    name: "뉴스관",
+    emoji: "📰",
+    tagline: "국내·세계 주요 뉴스와 영어 뉴스 헤드라인",
+    kind: "feed",
+    card: "from-slate-500 to-slate-800",
+    buildings: [
+      { panel: "feed:news-top", label: "주요 뉴스", emoji: "📰", color: "#f1f5f9", roof: "#334155", lot: "west" },
+      { panel: "feed:news-world", label: "세계 뉴스", emoji: "🌍", color: "#dbeafe", roof: "#1e40af", lot: "east" },
+      { panel: "feed:news-en", label: "영어 뉴스", emoji: "🇬🇧", color: "#fee2e2", roof: "#b91c1c", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#9fd3a8", sky: "#dbeafe", plaza: "#e5e7eb", leaves: [0.32, 0.45], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "기자 현우", color: "#475569", hat: "cap", line: "속보입니다! 📢" },
+      { name: "Grace", color: "#ef4444", hat: "none", line: "Did you read today's headlines?" },
+    ],
+  },
 };
 
-export const HALL_LIST: Hall[] = [HALLS.conversation, HALLS.coding];
+export const HALL_LIST: Hall[] = HALL_IDS.map((id) => HALLS[id]);
 
 export function isHallId(x: unknown): x is HallId {
-  return x === "conversation" || x === "coding";
-}
-
-export function otherHall(id: HallId): Hall {
-  return id === "conversation" ? HALLS.coding : HALLS.conversation;
+  return typeof x === "string" && (HALL_IDS as string[]).includes(x);
 }

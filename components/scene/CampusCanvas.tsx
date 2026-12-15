@@ -13,7 +13,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
     <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 300, position: [0, 9, 25] }}>
       <color attach="background" args={[t.sky]} />
       <fog attach="fog" args={[t.sky, 60, 150]} />
-      <Sky sunPosition={[40, 30, 20]} turbidity={4} rayleigh={0.6} />
+      <Sky sunPosition={t.sun} turbidity={4} rayleigh={0.6} />
       <hemisphereLight args={["#ffffff", t.ground, 0.7]} />
       <directionalLight
         position={[25, 35, 15]}

@@ -8,6 +8,8 @@ import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
+import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
+import { PENS } from "./layout";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -26,6 +28,7 @@ const CAM_FAR_BACK = 30;
 const CAM_FAR_UP = 16;
 
 const farOffset = new Vector3();
+const lookAt = new Vector3();
 
 function isTyping() {
   const el = document.activeElement;
@@ -41,6 +44,7 @@ export function Player() {
   const { camera } = useThree();
   const camTarget = useRef(new Vector3());
   const camOffset = useRef(CAM_OFFSET.clone());
+  const camLook = useRef(new Vector3(0, 1.5, 0));
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -156,11 +160,23 @@ export function Player() {
     const p = new Vector3(pos.current[0], 0, pos.current[1]);
     camTarget.current.lerp(p, Math.min(1, dt * 6));
     const lm = st.nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === st.nearby) : undefined;
-    const [fx, fz] = lm ? viewDir(lm) : [0, 1];
-    farOffset.set(fx * CAM_FAR_BACK, CAM_FAR_UP, fz * CAM_FAR_BACK);
-    camOffset.current.lerp(lm ? farOffset : CAM_OFFSET, Math.min(1, dt * 3));
+    const an = !lm && st.nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === st.nearby) : undefined;
+    if (lm) {
+      const [fx, fz] = viewDir(lm);
+      farOffset.set(fx * CAM_FAR_BACK, CAM_FAR_UP, fz * CAM_FAR_BACK);
+      lookAt.set(-fx * 6, 6, -fz * 6);
+    } else if (an) {
+      const [fx, fz] = penViewDir(an);
+      farOffset.set(fx * 11, 8, fz * 11);
+      lookAt.set(-fx * 3, 1.2, -fz * 3);
+    } else {
+      farOffset.copy(CAM_OFFSET);
+      lookAt.set(0, 1.5, 0);
+    }
+    camOffset.current.lerp(farOffset, Math.min(1, dt * 3));
+    camLook.current.lerp(lookAt, Math.min(1, dt * 3));
     camera.position.copy(camTarget.current).add(camOffset.current);
-    camera.lookAt(camTarget.current.x - (lm ? fx * 6 : 0), lm ? 6 : 1.5, camTarget.current.z - (lm ? fz * 6 : 0));
+    camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
 
     // Which place are we standing next to?
     let near: PanelId = null;
@@ -172,6 +188,12 @@ export function Player() {
       for (const l of LANDMARKS) {
         const [vx, vz] = viewPoint(l);
         if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 3.5) near = `landmark:${l.id}`;
+      }
+    if (!near && PENS.length)
+      for (const a of ANIMALS) {
+        if (!PENS.some((p) => p.id === a.id)) continue;
+        const [vx, vz] = penViewPoint(a);
+        if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 2.2) near = `animal:${a.id}`;
       }
     if (!near && Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] - pos.current[1]) < 2.6) near = "plaza";
     st.setNearby(near);

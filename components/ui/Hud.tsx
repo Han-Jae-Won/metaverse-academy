@@ -16,6 +16,11 @@ import { LANDMARKS } from "@/lib/landmarks";
 import { HALLS } from "@/lib/halls";
 import { Minimap } from "./Minimap";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
+import { AnimalPanel, ZooBookPanel } from "./ZooPanels";
+import { BreathPanel, JournalPanel, SoundPanel } from "./MeditationPanels";
+import { FeedPanel } from "./FeedPanel";
+import { ANIMALS } from "@/lib/animals";
+import { streak } from "@/lib/store";
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
   { id: "wave", icon: "👋", key: "1" },
@@ -39,8 +44,20 @@ export function Hud() {
 
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
   const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
+  const nearAnimal = nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === nearby) : undefined;
   const nearbyLabel =
-    nearby === "plaza" ? "📋 안내판" : nearBuilding ? `${nearBuilding.emoji} ${nearBuilding.label}` : nearLandmark ? `${nearLandmark.emoji} ${nearLandmark.name}` : "";
+    nearby === "plaza"
+      ? "📋 안내판"
+      : nearBuilding
+        ? `${nearBuilding.emoji} ${nearBuilding.label}`
+        : nearLandmark
+          ? `${nearLandmark.emoji} ${nearLandmark.name}`
+          : nearAnimal
+            ? `${nearAnimal.emoji} ${nearAnimal.name}`
+            : "";
+  const hall = HALLS[hallId];
+  const animals = useStore((s) => s.animals);
+  const meditation = useStore((s) => s.meditation);
 
   return (
     <>
@@ -55,7 +72,24 @@ export function Hud() {
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
         </div>
         <div className="mt-2 space-y-2">
-          {courseList(content).filter((c) => c.id === HALLS[hallId].courseId).map((c) => {
+          {hall.kind === "zoo" && (
+            <div>
+              <div className="flex justify-between text-xs font-semibold text-slate-600">
+                <span>📖 동물 도감</span>
+                <span>
+                  {animals.length} / {ANIMALS.length}
+                </span>
+              </div>
+              <ProgressBar value={animals.length / ANIMALS.length} color="bg-emerald-500" />
+            </div>
+          )}
+          {hall.kind === "meditation" && (
+            <div className="text-xs font-semibold text-slate-600">
+              🔥 명상 연속 {streak(meditation.days)}일 · 🧘 모두 {meditation.minutes}분
+            </div>
+          )}
+          {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
+          {courseList(content).filter((c) => c.id === hall.courseId).map((c) => {
             const p = progressOf(c.id, completed);
             return (
               <div key={c.id}>
@@ -96,7 +130,7 @@ export function Hud() {
             onClick={() => setPanel(nearby)}
             className="animate-bounce rounded-2xl bg-slate-900/85 px-6 py-3 text-lg font-bold text-white shadow-xl hover:bg-slate-900"
           >
-            {nearbyLabel} {nearby === "plaza" ? "읽기" : nearby === "portal" ? "이동하기" : nearLandmark ? "구경하기" : "들어가기"} <span className="ml-1 rounded bg-white/20 px-2 text-sm">E</span>
+            {nearbyLabel} {nearby === "plaza" ? "읽기" : nearby === "portal" ? "이동하기" : nearLandmark || nearAnimal ? "구경하기" : "들어가기"} <span className="ml-1 rounded bg-white/20 px-2 text-sm">E</span>
           </button>
         </div>
       )}
@@ -127,7 +161,13 @@ export function Hud() {
         </div>
       )}
 
-      {panel === "course" && <CoursePanel courseId={HALLS[hallId].courseId} />}
+      {panel === "course" && hall.courseId && <CoursePanel courseId={hall.courseId} />}
+      {panel?.startsWith("animal:") && <AnimalPanel id={panel.slice(7)} />}
+      {panel === "zoobook" && <ZooBookPanel />}
+      {panel === "breath" && <BreathPanel />}
+      {panel === "sound" && <SoundPanel />}
+      {panel === "journal" && <JournalPanel />}
+      {panel?.startsWith("feed:") && <FeedPanel key={panel} id={panel.slice(5)} fallbackTitle={nearBuilding?.label ?? hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />}
       {panel === "portal" && <PortalPanel />}
       {panel === "travel" && <TravelPanel />}
       {panel?.startsWith("landmark:") && <LandmarkPanel id={panel.slice(9)} />}

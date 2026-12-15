@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { BUILDINGS, FOUNTAIN_RADIUS, PENS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
@@ -81,6 +82,18 @@ export function Minimap() {
         g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s, d * s);
         g.font = "14px sans-serif";
         g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
+      }
+      // pens and pond
+      for (const p of PENS) {
+        g.fillStyle = p.id === "pond" ? "#60a5fa" : "#d9b26f";
+        g.beginPath();
+        g.arc(X(p.pos[0]), Z(p.pos[1]), p.r * s, 0, Math.PI * 2);
+        g.fill();
+        const a = ANIMALS.find((x) => x.id === p.id);
+        if (a) {
+          g.font = "10px sans-serif";
+          g.fillText(a.emoji, X(p.pos[0]), Z(p.pos[1]));
+        }
       }
       // landmarks
       g.font = "13px sans-serif";
