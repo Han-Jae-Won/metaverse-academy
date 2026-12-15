@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+import { runPython, sameOutput } from "@/lib/pyodide";
+import { Button } from "./Modal";
+
+/** A small code editor + console. With `expected`, the run is graded against the expected output. */
+export function PythonRunner({
+  initial,
+  expected,
+  onPass,
+}: {
+  initial: string;
+  expected?: string;
+  onPass?: () => void;
+}) {
+  const [code, setCode] = useState(initial);
+  const [out, setOut] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [verdict, setVerdict] = useState<"pass" | "fail" | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setVerdict(null);
+    setOut(null);
+    setErr(null);
+    try {
+      const r = await runPython(code);
+      setOut(r.output);
+      setErr(r.error);
+      if (expected !== undefined) {
+        const ok = !r.error && sameOutput(r.output, expected);
+        setVerdict(ok ? "pass" : "fail");
+        if (ok) onPass?.();
+      }
+    } catch (e) {
+      setErr(String((e as Error).message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900">
+      <textarea
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const t = e.currentTarget;
+            const s = t.selectionStart;
+            const v = code.slice(0, s) + "    " + code.slice(t.selectionEnd);
+            setCode(v);
+            requestAnimationFrame(() => (t.selectionStart = t.selectionEnd = s + 4));
+          }
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run();
+        }}
+        spellCheck={false}
+        rows={Math.max(4, code.split("\n").length + 1)}
+        className="w-full resize-y bg-slate-900 p-4 font-mono text-sm leading-6 text-emerald-200 outline-none"
+      />
+      <div className="flex items-center justify-between gap-2 border-t border-slate-700 bg-slate-800 px-3 py-2">
+        <span className="text-xs text-slate-400">Ctrl+Enter로 실행 · 처음 실행은 몇 초 걸려요</span>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={() => setCode(initial)} className="!py-1 text-sm">
+            되돌리기
+          </Button>
+          <Button variant="success" onClick={run} disabled={busy} className="!py-1 text-sm">
+            {busy ? "실행 중..." : "▶ 실행"}
+          </Button>
+        </div>
+      </div>
+      {(out !== null || err) && (
+        <pre className="max-h-48 overflow-auto whitespace-pre-wrap border-t border-slate-700 bg-black p-4 font-mono text-sm text-slate-100">
+          {out}
+          {err && <span className="text-rose-400">{(out ? "\n" : "") + err}</span>}
+        </pre>
+      )}
+      {verdict && (
+        <div className={`px-4 py-2 text-sm font-semibold ${verdict === "pass" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+          {verdict === "pass" ? "✅ 정답! 실습 통과" : `❌ 기대한 출력: ${expected}`}
+        </div>
+      )}
+    </div>
+  );
+}

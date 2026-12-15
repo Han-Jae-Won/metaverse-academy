@@ -1,0 +1,145 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { COURSES, PASS_FINAL_RATIO, type CourseId } from "./courses";
+import { REWARDS, type HatId } from "./shop";
+
+export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
+
+export type PanelId = "english" | "python" | "games" | "shop" | "hall" | "plaza" | null;
+export type Emote = "wave" | "jump" | "spin" | "clap" | null;
+
+type Persisted = {
+  name: string;
+  bodyColor: string;
+  hat: HatId;
+  coins: number;
+  owned: string[]; // shop item ids
+  completedLessons: Record<string, true>;
+  finalScores: Partial<Record<CourseId, number>>; // best score (0..1)
+  certificates: Partial<Record<CourseId, Certificate>>;
+  bestScores: { words: number; bugs: number };
+};
+
+type Ui = {
+  panel: PanelId;
+  nearby: PanelId;
+  emote: Emote;
+  toast: string | null;
+};
+
+type Actions = {
+  setProfile: (name: string, bodyColor: string) => void;
+  setHat: (hat: HatId) => void;
+  setBodyColor: (c: string) => void;
+  addCoins: (n: number, reason?: string) => void;
+  buy: (id: string, price: number) => boolean;
+  completeLesson: (lessonId: string) => void;
+  recordFinal: (courseId: CourseId, ratio: number) => void;
+  recordGame: (game: "words" | "bugs", score: number) => void;
+  setPanel: (p: PanelId) => void;
+  setNearby: (p: PanelId) => void;
+  playEmote: (e: Emote) => void;
+  showToast: (msg: string) => void;
+  resetAll: () => void;
+};
+
+const initial: Persisted = {
+  name: "",
+  bodyColor: "#60a5fa",
+  hat: "none",
+  coins: 0,
+  owned: [],
+  completedLessons: {},
+  finalScores: {},
+  certificates: {},
+  bestScores: { words: 0, bugs: 0 },
+};
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+let emoteTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const useStore = create<Persisted & Ui & Actions>()(
+  persist(
+    (set, get) => ({
+      ...initial,
+      panel: null,
+      nearby: null,
+      emote: null,
+      toast: null,
+
+      setProfile: (name, bodyColor) => set({ name, bodyColor }),
+      setHat: (hat) => set({ hat }),
+      setBodyColor: (bodyColor) => set({ bodyColor }),
+      addCoins: (n, reason) => {
+        set({ coins: get().coins + n });
+        if (reason) get().showToast(`🪙 +${n} ${reason}`);
+      },
+      buy: (id, price) => {
+        const s = get();
+        if (s.owned.includes(id) || s.coins < price) return false;
+        set({ coins: s.coins - price, owned: [...s.owned, id] });
+        return true;
+      },
+      completeLesson: (lessonId) => {
+        if (get().completedLessons[lessonId]) return;
+        set({ completedLessons: { ...get().completedLessons, [lessonId]: true } });
+        get().addCoins(REWARDS.lessonComplete, "강의 완료!");
+      },
+      recordFinal: (courseId, ratio) => {
+        const s = get();
+        const best = Math.max(ratio, s.finalScores[courseId] ?? 0);
+        set({ finalScores: { ...s.finalScores, [courseId]: best } });
+        if (ratio >= PASS_FINAL_RATIO && !s.certificates[courseId] && progressOf(courseId, s.completedLessons) === 1) {
+          const serial = `MA-${courseId === "english" ? "EN" : "PY"}-${Date.now().toString(36).toUpperCase()}`;
+          set({
+            certificates: {
+              ...get().certificates,
+              [courseId]: { courseId, issuedAt: new Date().toISOString(), serial, score: Math.round(ratio * 100) },
+            },
+          });
+          get().addCoins(REWARDS.courseComplete, "수료 축하해요! 🎓");
+        }
+      },
+      recordGame: (game, score) => {
+        const b = get().bestScores;
+        if (score > b[game]) set({ bestScores: { ...b, [game]: score } });
+      },
+      setPanel: (panel) => set({ panel }),
+      setNearby: (nearby) => {
+        if (get().nearby !== nearby) set({ nearby });
+      },
+      playEmote: (emote) => {
+        clearTimeout(emoteTimer);
+        set({ emote });
+        emoteTimer = setTimeout(() => set({ emote: null }), 1600);
+      },
+      showToast: (toast) => {
+        clearTimeout(toastTimer);
+        set({ toast });
+        toastTimer = setTimeout(() => set({ toast: null }), 2500);
+      },
+      resetAll: () => set({ ...initial }),
+    }),
+    {
+      name: "metaverse-academy-v1",
+      partialize: (s) => ({
+        name: s.name,
+        bodyColor: s.bodyColor,
+        hat: s.hat,
+        coins: s.coins,
+        owned: s.owned,
+        completedLessons: s.completedLessons,
+        finalScores: s.finalScores,
+        certificates: s.certificates,
+        bestScores: s.bestScores,
+      }),
+    },
+  ),
+);
+
+export function progressOf(courseId: CourseId, completed: Record<string, true>): number {
+  const lessons = COURSES[courseId].lessons;
+  return lessons.filter((l) => completed[l.id]).length / lessons.length;
+}
