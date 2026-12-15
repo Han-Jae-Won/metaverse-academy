@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, useStore, type Emote } from "@/lib/store";
 import { BUILDINGS } from "@/components/scene/layout";
@@ -16,6 +17,7 @@ import { LANDMARKS } from "@/lib/landmarks";
 import { HALLS, hallCourseIds } from "@/lib/halls";
 import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
+import { useGraphics } from "@/lib/graphics";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { AnimalPanel, ZooBookPanel } from "./ZooPanels";
 import { BreathPanel, JournalPanel, SoundPanel } from "./MeditationPanels";
@@ -57,16 +59,30 @@ export function Hud() {
             ? `${nearAnimal.emoji} ${nearAnimal.name}`
             : "";
   const hall = HALLS[hallId];
+  const [cardOpen, setCardOpen] = useState(true);
+  useEffect(() => {
+    if (window.innerWidth < 640) setCardOpen(false);
+  }, []);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
 
   return (
     <>
-      {/* top-left: profile + progress */}
-      <div className="pointer-events-none fixed left-3 top-3 z-20 w-56 rounded-2xl bg-white/85 p-3 shadow-lg backdrop-blur">
-        <div className="mb-1 text-xs font-bold text-indigo-600">
-          {HALLS[hallId].emoji} {HALLS[hallId].name}
-        </div>
+      {/* top-left: profile + progress (folds into a small chip on phones) */}
+      <div className="fixed left-2 top-2 z-20 w-auto rounded-2xl bg-white/85 p-2 shadow-lg backdrop-blur sm:left-3 sm:top-3 sm:w-56 sm:p-3">
+        <button
+          onClick={() => setCardOpen(!cardOpen)}
+          className="flex w-full items-center justify-between gap-2 text-xs font-bold text-indigo-600"
+          aria-expanded={cardOpen}
+        >
+          <span className="whitespace-nowrap">
+            {HALLS[hallId].emoji} {HALLS[hallId].name}
+          </span>
+          {!cardOpen && <span className="whitespace-nowrap font-extrabold text-amber-600">🪙 {coins}</span>}
+          <span className="text-slate-400">{cardOpen ? "▴" : "▾"}</span>
+        </button>
+        {cardOpen && (
+        <div className="mt-1 w-48 sm:w-auto">
         <LevelBadge />
         <div className="flex items-center justify-between">
           <span className="font-bold text-slate-800">{name || "학생"}</span>
@@ -105,23 +121,28 @@ export function Hud() {
             );
           })}
         </div>
+        </div>
+        )}
       </div>
 
-      {/* top-right: travel + help */}
-      <div className="fixed right-3 top-3 z-20 flex gap-2">
+      {/* top-right: travel + help (icons only on phones) */}
+      <div className="fixed right-2 top-2 z-20 flex flex-nowrap gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
         <DailyButton />
         <button
           onClick={() => setPanel("travel")}
-          className="rounded-full bg-amber-400/95 px-4 py-2 font-semibold text-amber-950 shadow-lg backdrop-blur hover:bg-amber-300"
+          className="whitespace-nowrap rounded-full bg-amber-400/95 px-3 py-2 font-semibold text-amber-950 shadow-lg backdrop-blur hover:bg-amber-300 sm:px-4"
+          aria-label="명소 가기"
         >
-          ✈️ 명소 가기
+          ✈️<span className="hidden sm:inline"> 명소 가기</span>
         </button>
         <button
           onClick={() => setPanel("plaza")}
-          className="rounded-full bg-white/85 px-4 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
+          className="whitespace-nowrap rounded-full bg-white/85 px-3 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-4"
+          aria-label="도움말"
         >
-          ❓ 도움말
+          ❓<span className="hidden sm:inline"> 도움말</span>
         </button>
+        <QualityButton />
       </div>
 
       {/* bottom-centre: enter prompt */}
@@ -179,5 +200,23 @@ export function Hud() {
       {panel === "daily" && <DailyPanel />}
       <RetentionLayer />
     </>
+  );
+}
+
+/** Switch between realistic graphics and a lighter mode for phones. */
+function QualityButton() {
+  const quality = useGraphics((s) => s.quality);
+  const setQuality = useGraphics((s) => s.setQuality);
+  const high = quality === "high";
+  return (
+    <button
+      onClick={() => setQuality(high ? "low" : "high")}
+      title={high ? "고화질: 그림자·빛 효과 켜짐 (누르면 가볍게)" : "가볍게: 휴대폰용 (누르면 고화질)"}
+      className="whitespace-nowrap rounded-full bg-white/85 px-3 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
+      aria-label={high ? "고화질" : "가볍게"}
+    >
+      {high ? "✨" : "🔋"}
+      <span className="hidden sm:inline">{high ? " 고화질" : " 가볍게"}</span>
+    </button>
   );
 }

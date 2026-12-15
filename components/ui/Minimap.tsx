@@ -17,6 +17,10 @@ const EXTENT = 62;
 export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(true);
+  // phones start with the map folded so it does not cover the view
+  useEffect(() => {
+    if (window.innerWidth < 640) setOpen(false);
+  }, []);
   const panel = useStore((s) => s.panel);
   const bodyColor = useStore((s) => s.bodyColor);
   const others = usePeers((s) => Object.keys(s.peers).length);
@@ -153,7 +157,7 @@ export function Minimap() {
   if (panel) return null;
 
   return (
-    <div className="fixed right-3 top-16 z-20 flex flex-col items-end gap-1">
+    <div className="fixed right-2 top-14 z-20 flex flex-col items-end gap-1 sm:right-3 sm:top-16">
       {open ? (
         <div className="rounded-2xl bg-white/85 p-2 shadow-lg backdrop-blur">
           <canvas
@@ -182,9 +186,9 @@ export function Minimap() {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="rounded-full bg-white/85 px-4 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white"
+          className="whitespace-nowrap rounded-full bg-white/85 px-3 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-4"
         >
-          🗺️ 지도 <span className="text-xs text-slate-400">M</span>
+          🗺️ 지도 <span className="hidden text-xs text-slate-400 sm:inline">M</span>
         </button>
       )}
     </div>

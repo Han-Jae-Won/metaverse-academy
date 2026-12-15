@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Color, Object3D, type InstancedMesh, type Mesh } from "three";
+import { Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh, type Mesh } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { weather, weathered } from "./materials";
 import { useStore } from "@/lib/store";
 import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
@@ -35,7 +37,15 @@ export function World({ hall }: { hall: Hall }) {
   );
 }
 
+/** Pull a bright theme colour toward a natural one, so grass looks like grass but each hall keeps its tint. */
+function natural(theme: string, real: string, k: number) {
+  return new Color(theme).lerp(new Color(real), k);
+}
+
 function Ground({ ground, plaza }: { ground: string; plaza: string }) {
+  // grass with darker and drier patches
+  const groundMat = useMemo(() => weathered({ roughness: 1 }, { scale: 7, strength: 0.28, tint: "#6b5b2e" }), []);
+  const plazaMat = useMemo(() => weathered({ roughness: 0.85 }, { scale: 0.6, strength: 0.2, tint: "#6b6257" }), []);
   return (
     <>
       <mesh
@@ -48,12 +58,12 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
         }}
       >
         <circleGeometry args={[WORLD_RADIUS + 45, 96]} />
-        <meshStandardMaterial color={ground} roughness={1} />
+        <primitive object={groundMat} attach="material" color={natural(ground, "#5a7f36", 0.65)} />
       </mesh>
       {/* plaza */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow raycast={() => null}>
         <circleGeometry args={[8, 48]} />
-        <meshStandardMaterial color={plaza} roughness={0.9} />
+        <primitive object={plazaMat} attach="material" color={natural(plaza, "#b8ad9c", 0.5)} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} raycast={() => null}>
         <ringGeometry args={[7.6, 8, 48]} />
@@ -64,13 +74,17 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
 }
 
 /** Ring road linking the ten outer landmarks. */
+const plinthMat = weathered({ color: "#a8a29e", roughness: 0.95 }, { scale: 0.4, strength: 0.25, tint: "#57534e" });
+const roadMat = weathered({ color: "#d9c9a3", roughness: 1 }, { scale: 1.2, strength: 0.25, tint: "#8a7350" });
+const pathMat = weathered({ color: "#e7e5e4", roughness: 0.9 }, { scale: 0.7, strength: 0.18, tint: "#78716c" });
+
 function TourRoad() {
   return (
     <>
       {[TOUR_ROAD_RADIUS, 80, 100, 120].map((r) => (
         <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 0]} receiveShadow raycast={() => null}>
           <ringGeometry args={[r - 1.3, r + 1.3, 160]} />
-          <meshStandardMaterial color="#e7d8b5" roughness={1} />
+          <primitive object={roadMat} attach="material" />
         </mesh>
       ))}
     </>
@@ -98,7 +112,7 @@ function Paths() {
           raycast={() => null}
         >
           <planeGeometry args={[2.4, s.len]} />
-          <meshStandardMaterial color="#f5f5f4" roughness={0.9} />
+          <primitive object={pathMat} attach="material" />
         </mesh>
       ))}
     </>
@@ -141,6 +155,8 @@ function Building({ b }: { b: BuildingDef }) {
   const nearby = useStore((s) => s.nearby === b.id);
   const ring = useRef<Mesh>(null);
   const doorRot = Math.atan2(b.door[0], b.door[1]);
+  const wallMat = useMemo(() => weathered({ color: b.color, roughness: 0.85 }, { scale: 1.1, strength: 0.14, tint: "#4b4038", grime: 1 }), [b.color]);
+  const roofMat = useMemo(() => weathered({ color: b.roof, roughness: 0.75 }, { scale: 0.5, strength: 0.2, tint: "#3f2f25" }), [b.roof]);
   useFrame(({ clock }) => {
     if (ring.current) {
       const s = 1 + Math.sin(clock.elapsedTime * 3) * 0.08;
@@ -153,12 +169,17 @@ function Building({ b }: { b: BuildingDef }) {
       <group position={[b.pos[0], 0, b.pos[1]]}>
         <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[w, h, d]} />
-          <meshStandardMaterial color={b.color} roughness={0.8} />
+          <primitive object={wallMat} attach="material" />
         </mesh>
         {/* roof */}
         <mesh position={[0, h + 1.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[Math.max(w, d) * 0.78, 2.2, 4]} />
-          <meshStandardMaterial color={b.roof} roughness={0.7} />
+          <primitive object={roofMat} attach="material" />
+        </mesh>
+        {/* stone plinth */}
+        <mesh position={[0, 0.2, 0]} receiveShadow castShadow>
+          <boxGeometry args={[w + 0.5, 0.4, d + 0.5]} />
+          <primitive object={plinthMat} attach="material" />
         </mesh>
         {/* front face: door + windows, rotated toward the plaza */}
         <group rotation={[0, doorRot, 0]}>
@@ -226,10 +247,9 @@ function NoticeBoard() {
 
 function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
   const trunks = useRef<InstancedMesh>(null);
-  const leaves = useRef<InstancedMesh>(null);
   const items = useMemo(() => {
     const rnd = seeded(42);
-    const out: { x: number; z: number; s: number }[] = [];
+    const out: { x: number; z: number; s: number; pine: boolean; rot: number }[] = [];
     let guard = 0;
     while (out.length < 420 && guard++ < 12000) {
       const a = rnd() * Math.PI * 2;
@@ -258,46 +278,81 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
         });
       const inPond = pond && Math.hypot(x, z - 26) < 7;
       if (inPen || inPond) continue;
-      if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6 });
+      if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6, pine: rnd() < 0.55, rot: rnd() * Math.PI * 2 });
     }
     return out;
   }, []);
 
+  const pines = useMemo(() => items.filter((t) => t.pine), [items]);
+  const broad = useMemo(() => items.filter((t) => !t.pine), [items]);
+  const pineLeaves = useRef<InstancedMesh>(null);
+  const broadLeaves = useRef<InstancedMesh>(null);
+
   useEffect(() => {
-    {
-      const o = new Object3D();
-      const rnd = seeded(7);
-      items.forEach((t, i) => {
-        o.position.set(t.x, 0.6 * t.s, t.z);
+    const o = new Object3D();
+    const rnd = seeded(7);
+    items.forEach((t, i) => {
+      o.position.set(t.x, 0.6 * t.s * (t.pine ? 1 : 1.3), t.z);
+      o.rotation.set(0, t.rot, 0);
+      o.scale.set(t.s, t.s * (t.pine ? 1 : 1.3), t.s);
+      o.updateMatrix();
+      trunks.current?.setMatrixAt(i, o.matrix);
+    });
+    const place = (list: typeof items, mesh: InstancedMesh | null, light: number) => {
+      list.forEach((t, i) => {
+        o.position.set(t.x, 0, t.z);
+        o.rotation.set(0, t.rot, 0);
         o.scale.setScalar(t.s);
         o.updateMatrix();
-        trunks.current?.setMatrixAt(i, o.matrix);
-        o.position.set(t.x, 2.1 * t.s, t.z);
-        o.updateMatrix();
-        leaves.current?.setMatrixAt(i, o.matrix);
-        leaves.current?.setColorAt(i, new Color().setHSL(leafTone[0] + rnd() * 0.08, leafTone[1], 0.32 + rnd() * 0.1));
+        mesh?.setMatrixAt(i, o.matrix);
+        mesh?.setColorAt(i, new Color().setHSL(leafTone[0] + rnd() * 0.07 - 0.02, leafTone[1] * (0.75 + rnd() * 0.3), light + rnd() * 0.08));
       });
-      if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
-      if (leaves.current) {
-        leaves.current.instanceMatrix.needsUpdate = true;
-        if (leaves.current.instanceColor) leaves.current.instanceColor.needsUpdate = true;
+      if (mesh) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
-    }
-  }, [items]);
+    };
+    place(pines, pineLeaves.current, 0.2);
+    place(broad, broadLeaves.current, 0.27);
+    if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
+  }, [items, pines, broad, leafTone]);
 
   return (
     <>
-      <instancedMesh ref={trunks} args={[undefined, undefined, items.length]} castShadow raycast={() => null}>
-        <cylinderGeometry args={[0.18, 0.25, 1.2, 6]} />
-        <meshStandardMaterial color="#92400e" />
-      </instancedMesh>
-      <instancedMesh ref={leaves} args={[undefined, undefined, items.length]} castShadow raycast={() => null}>
-        <coneGeometry args={[1.1, 2.6, 7]} />
-        <meshStandardMaterial color="#ffffff" />
-      </instancedMesh>
+      <instancedMesh ref={trunks} args={[trunkGeo, barkMat, items.length]} castShadow raycast={() => null} />
+      <instancedMesh ref={pineLeaves} args={[pineGeo, leafMat, pines.length]} castShadow receiveShadow raycast={() => null} />
+      <instancedMesh ref={broadLeaves} args={[broadGeo, leafMat, broad.length]} castShadow receiveShadow raycast={() => null} />
     </>
   );
 }
+
+// Tree shapes: a layered conifer and a round broadleaf crown, each one merged mesh.
+const trunkGeo = new CylinderGeometry(0.14, 0.26, 1.2, 7);
+const pineGeo = (() => {
+  const layers: BufferGeometry[] = [
+    [1.25, 1.5, 1.55],
+    [0.98, 1.35, 2.35],
+    [0.7, 1.2, 3.1],
+    [0.42, 1.0, 3.75],
+  ].map(([r, h, y]) => new ConeGeometry(r, h, 9).translate(0, y, 0));
+  return mergeGeometries(layers)!;
+})();
+const broadGeo = (() => {
+  const blobs: BufferGeometry[] = [
+    [0, 2.5, 0, 1.15],
+    [0.65, 2.15, 0.25, 0.85],
+    [-0.6, 2.2, -0.2, 0.9],
+    [0.1, 2.0, -0.7, 0.8],
+    [-0.2, 3.05, 0.2, 0.75],
+  ].map(([x, y, z, r]) => new IcosahedronGeometry(r, 1).translate(x, y, z));
+  return mergeGeometries(blobs)!;
+})();
+const barkMat = weathered({ color: "#5b3a24", roughness: 1 }, { scale: 0.15, strength: 0.35, tint: "#2b1d14" });
+const leafMat = weather(new MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, flatShading: true }), {
+  scale: 0.35,
+  strength: 0.25,
+  tint: "#1f3a1a",
+});
 
 function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
   const vx = bx - ax,

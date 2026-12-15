@@ -238,9 +238,10 @@ export function DailyButton() {
   return (
     <button
       onClick={() => s.setPanel("daily")}
-      className="relative rounded-full bg-indigo-500/95 px-4 py-2 font-semibold text-white shadow-lg backdrop-blur hover:bg-indigo-400"
+      className="relative whitespace-nowrap rounded-full bg-indigo-500/95 px-3 py-2 font-semibold text-white shadow-lg backdrop-blur hover:bg-indigo-400 sm:px-4"
+      aria-label="오늘의 할 일"
     >
-      🎯 오늘의 할 일
+      🎯<span className="hidden sm:inline"> 오늘의 할 일</span>
       {n > 0 && (
         <span className="absolute -right-1 -top-1 flex h-5 min-w-5 animate-bounce items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-bold">{n}</span>
       )}

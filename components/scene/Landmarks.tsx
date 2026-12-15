@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { weather } from "./materials";
 import { MeshStandardMaterial, type Group, type Mesh } from "three";
 import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
@@ -12,7 +13,12 @@ import { buildModel, modelTop } from "./shapeKit";
 const SHOW_MODEL = 95;
 const SHOW_LABEL = 48;
 
-const scriptMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04 });
+const scriptMaterial = weather(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.03, envMapIntensity: 0.9 }), {
+  scale: 1.6,
+  strength: 0.16,
+  tint: "#4a4036",
+  grime: 0.8,
+});
 
 /** World landmarks: four near the campus, ten on the tour road, and a hundred more in continent wedges beyond. */
 export function Landmarks() {
