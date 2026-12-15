@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { COURSE_LIST, COURSES, PASS_FINAL_RATIO, type CourseId, type QuizQuestion } from "@/lib/courses";
+import type { CourseId, QuizQuestion } from "@/lib/courses";
+import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, useStore, type Certificate } from "@/lib/store";
 import { shuffle } from "@/lib/games";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 
 export function HallPanel() {
+  const content = useContent((s) => s.content);
+  const COURSES = content.courses;
+  const { finalPassRatio: PASS_FINAL_RATIO, finalQuestionCount } = content.settings;
+  const passPct = Math.round(PASS_FINAL_RATIO * 100);
   const completed = useStore((s) => s.completedLessons);
   const finals = useStore((s) => s.finalScores);
   const certs = useStore((s) => s.certificates);
@@ -22,7 +27,7 @@ export function HallPanel() {
       <Modal title={`📝 ${COURSES[id].title} 기말 시험`}>
         <Quiz
           key={id}
-          title="기말 시험 (7문제 이상 맞히면 합격)"
+          title={`기말 시험 (${passPct}점 이상 합격)`}
           questions={questions}
           onFinish={(c) => {
             const ratio = c / questions.length;
@@ -60,14 +65,14 @@ export function HallPanel() {
           <div className="mt-1 text-lg font-bold">
             {COURSES[result.courseId].title} 기말 시험 {Math.round(result.ratio * 100)}점
           </div>
-          <div>{result.ratio >= PASS_FINAL_RATIO ? "합격! 수료증이 발급되었어요." : "70점 이상이면 합격이에요. 다시 도전해 보세요!"}</div>
+          <div>{result.ratio >= PASS_FINAL_RATIO ? "합격! 수료증이 발급되었어요." : `${passPct}점 이상이면 합격이에요. 다시 도전해 보세요!`}</div>
         </div>
       )}
       <p className="mb-4 text-slate-600">
-        강의를 모두 마친 과정은 여기서 기말 시험을 볼 수 있어요. 10문제 중 7문제 이상 맞히면 수료증을 받아요.
+        강의를 모두 마친 과정은 여기서 기말 시험을 볼 수 있어요. {passPct}점 이상 받으면 수료증을 받아요.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {COURSE_LIST.map((c) => {
+        {courseList(content).map((c) => {
           const p = progressOf(c.id, completed);
           const best = finals[c.id];
           const cert = certs[c.id];
@@ -93,7 +98,7 @@ export function HallPanel() {
                     🎓 수료증 보기
                   </Button>
                 ) : (
-                  <Button className="w-full" disabled={p < 1} onClick={() => setExam({ id: c.id, questions: shuffle(c.finalExam) })}>
+                  <Button className="w-full" disabled={p < 1} onClick={() => setExam({ id: c.id, questions: shuffle(c.finalExam).slice(0, finalQuestionCount > 0 ? finalQuestionCount : undefined) })}>
                     {p < 1 ? "강의를 먼저 마쳐요" : "기말 시험 보기"}
                   </Button>
                 )}
@@ -109,7 +114,7 @@ export function HallPanel() {
 function CertificateView({ cert }: { cert: Certificate }) {
   const name = useStore((s) => s.name);
   const ref = useRef<HTMLCanvasElement>(null);
-  const course = COURSES[cert.courseId];
+  const course = useContent((s) => s.content.courses[cert.courseId]);
 
   useEffect(() => {
     const cv = ref.current;

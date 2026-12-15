@@ -2,8 +2,9 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { COURSES, PASS_FINAL_RATIO, type CourseId } from "./courses";
-import { REWARDS, type HatId } from "./shop";
+import type { CourseId } from "./courses";
+import type { HatId } from "./shop";
+import { useContent } from "./content-client";
 
 export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
 
@@ -85,13 +86,14 @@ export const useStore = create<Persisted & Ui & Actions>()(
       completeLesson: (lessonId) => {
         if (get().completedLessons[lessonId]) return;
         set({ completedLessons: { ...get().completedLessons, [lessonId]: true } });
-        get().addCoins(REWARDS.lessonComplete, "강의 완료!");
+        get().addCoins(useContent.getState().content.settings.lessonReward, "강의 완료!");
       },
       recordFinal: (courseId, ratio) => {
         const s = get();
         const best = Math.max(ratio, s.finalScores[courseId] ?? 0);
         set({ finalScores: { ...s.finalScores, [courseId]: best } });
-        if (ratio >= PASS_FINAL_RATIO && !s.certificates[courseId] && progressOf(courseId, s.completedLessons) === 1) {
+        const settings = useContent.getState().content.settings;
+        if (ratio >= settings.finalPassRatio && !s.certificates[courseId] && progressOf(courseId, s.completedLessons) === 1) {
           const serial = `MA-${courseId === "english" ? "EN" : "PY"}-${Date.now().toString(36).toUpperCase()}`;
           set({
             certificates: {
@@ -99,7 +101,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
               [courseId]: { courseId, issuedAt: new Date().toISOString(), serial, score: Math.round(ratio * 100) },
             },
           });
-          get().addCoins(REWARDS.courseComplete, "수료 축하해요! 🎓");
+          get().addCoins(settings.courseReward, "수료 축하해요! 🎓");
         }
       },
       recordGame: (game, score) => {
@@ -140,6 +142,6 @@ export const useStore = create<Persisted & Ui & Actions>()(
 );
 
 export function progressOf(courseId: CourseId, completed: Record<string, true>): number {
-  const lessons = COURSES[courseId].lessons;
+  const lessons = useContent.getState().content.courses[courseId].lessons;
   return lessons.filter((l) => completed[l.id]).length / lessons.length;
 }

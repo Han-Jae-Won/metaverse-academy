@@ -1,10 +1,11 @@
 "use client";
 
-import { COURSE_LIST } from "@/lib/courses";
+import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 
 export function PlazaPanel() {
+  const content = useContent((s) => s.content);
   const completed = useStore((s) => s.completedLessons);
   const certs = useStore((s) => s.certificates);
   const resetAll = useStore((s) => s.resetAll);
@@ -17,7 +18,7 @@ export function PlazaPanel() {
           <h3 className="mb-2 font-bold">이렇게 공부해요</h3>
           <ol className="list-inside list-decimal space-y-1">
             <li>🇬🇧 영어관이나 🐍 파이썬관에 들어가 강의를 듣고 퀴즈를 풀어요.</li>
-            <li>모든 강의를 마치면 🎓 수료증 홀에서 기말 시험(70점 이상)을 봐요.</li>
+            <li>모든 강의를 마치면 🎓 수료증 홀에서 기말 시험({Math.round(content.settings.finalPassRatio * 100)}점 이상)을 봐요.</li>
             <li>합격하면 수료증을 받아요! 이미지로 저장할 수 있어요.</li>
           </ol>
         </section>
@@ -41,7 +42,7 @@ export function PlazaPanel() {
         <section>
           <h3 className="mb-2 font-bold">내 진도</h3>
           <div className="space-y-3">
-            {COURSE_LIST.map((c) => {
+            {courseList(content).map((c) => {
               const p = progressOf(c.id, completed);
               return (
                 <div key={c.id}>

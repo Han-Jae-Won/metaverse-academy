@@ -1,6 +1,6 @@
 "use client";
 
-import { COURSE_LIST } from "@/lib/courses";
+import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, useStore, type Emote } from "@/lib/store";
 import { BUILDINGS } from "@/components/scene/layout";
 import { CoursePanel } from "./CoursePanel";
@@ -20,6 +20,7 @@ const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
 ];
 
 export function Hud() {
+  const content = useContent((s) => s.content);
   const name = useStore((s) => s.name);
   const coins = useStore((s) => s.coins);
   const completed = useStore((s) => s.completedLessons);
@@ -42,7 +43,7 @@ export function Hud() {
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
         </div>
         <div className="mt-2 space-y-2">
-          {COURSE_LIST.map((c) => {
+          {courseList(content).map((c) => {
             const p = progressOf(c.id, completed);
             return (
               <div key={c.id}>

@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { COURSES, PASS_LESSON_QUIZ, type CourseId, type Lesson } from "@/lib/courses";
+import type { CourseId, Lesson } from "@/lib/courses";
+import { useContent } from "@/lib/content-client";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 import { PythonRunner } from "./PythonRunner";
 
 export function CoursePanel({ courseId }: { courseId: CourseId }) {
-  const course = COURSES[courseId];
+  const course = useContent((s) => s.content.courses[courseId]);
+  const passPct = useContent((s) => Math.round(s.content.settings.finalPassRatio * 100));
   const completed = useStore((s) => s.completedLessons);
   const setPanel = useStore((s) => s.setPanel);
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -62,7 +64,7 @@ export function CoursePanel({ courseId }: { courseId: CourseId }) {
             </Button>
           </div>
         ) : (
-          <>모든 강의를 완료하고 수료증 홀에서 기말 시험(70점 이상)을 통과하면 수료증을 받아요.</>
+          <>모든 강의를 완료하고 수료증 홀에서 기말 시험({passPct}점 이상)을 통과하면 수료증을 받아요.</>
         )}
       </div>
     </Modal>
@@ -93,7 +95,9 @@ function LessonView({
   const completeLesson = useStore((s) => s.completeLesson);
   const [mode, setMode] = useState<"learn" | "quiz" | "result">("learn");
   const [score, setScore] = useState(0);
-  const isLast = COURSES[courseId].lessons.at(-1)?.id === lesson.id;
+  const content = useContent((s) => s.content);
+  const PASS_LESSON_QUIZ = Math.min(content.settings.lessonPassCount, lesson.quiz.length);
+  const isLast = content.courses[courseId].lessons.at(-1)?.id === lesson.id;
 
   if (mode === "quiz") {
     return (
@@ -118,7 +122,7 @@ function LessonView({
         <p className="text-2xl font-bold text-slate-800">
           {lesson.quiz.length}문제 중 {score}문제 정답
         </p>
-        <p className="text-slate-600">{passed ? "강의 완료! 코인 20개를 받았어요." : `${PASS_LESSON_QUIZ}문제 이상 맞히면 통과예요. 다시 도전해 볼까요?`}</p>
+        <p className="text-slate-600">{passed ? `강의 완료! 코인 ${content.settings.lessonReward}개를 받았어요.` : `${PASS_LESSON_QUIZ}문제 이상 맞히면 통과예요. 다시 도전해 볼까요?`}</p>
         <div className="flex justify-center gap-2">
           <Button variant="ghost" onClick={onBack}>
             강의 목록

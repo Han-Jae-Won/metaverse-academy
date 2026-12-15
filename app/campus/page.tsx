@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { Hud } from "@/components/ui/Hud";
+import { loadContent } from "@/lib/content-client";
 import { connect, disconnect, sendEmote, updateProfile } from "@/lib/multiplayer";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
@@ -28,6 +29,7 @@ export default function CampusPage() {
 
   useEffect(() => {
     if (!ready) return;
+    void loadContent();
     const s = useStore.getState();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat });
     const unsub = useStore.subscribe((st, prev) => {
