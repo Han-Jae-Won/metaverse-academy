@@ -7,6 +7,8 @@ import type { HatId } from "./shop";
 import type { HallId } from "./halls";
 import { useContent } from "./content-client";
 
+const SERIAL_CODE: Partial<Record<CourseId, string>> = { english: "EN", "english-talk": "ET", python: "PY", "python-play": "PP" };
+
 export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
 
 export type PanelId = "course" | "games" | "shop" | "hall" | "plaza" | "portal" | "travel" | `landmark:${string}` | null;
@@ -103,7 +105,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
         set({ finalScores: { ...s.finalScores, [courseId]: best } });
         const settings = useContent.getState().content.settings;
         if (ratio >= settings.finalPassRatio && !s.certificates[courseId] && progressOf(courseId, s.completedLessons) === 1) {
-          const serial = `MA-${courseId === "english" ? "EN" : "PY"}-${Date.now().toString(36).toUpperCase()}`;
+          const serial = `MA-${SERIAL_CODE[courseId] ?? "XX"}-${Date.now().toString(36).toUpperCase()}`;
           set({
             certificates: {
               ...get().certificates,

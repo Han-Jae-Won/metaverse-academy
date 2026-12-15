@@ -4,6 +4,8 @@
  */
 import { english } from "./courses/english";
 import { python } from "./courses/python";
+import { englishTalk } from "./courses/english-talk";
+import { pythonPlay } from "./courses/python-play";
 import type { Course, CourseId, QuizQuestion } from "./courses/types";
 
 export type Settings = {
@@ -24,13 +26,13 @@ export type Content = {
   courses: Record<CourseId, Course>;
 };
 
-export const COURSE_IDS: CourseId[] = ["english", "python"];
+export const COURSE_IDS: CourseId[] = ["english", "english-talk", "python", "python-play"];
 
 export const DEFAULT_CONTENT: Content = {
   version: 1,
   updatedAt: null,
-  settings: { lessonPassCount: 2, finalPassRatio: 0.7, finalQuestionCount: 10, lessonReward: 20, courseReward: 100 },
-  courses: { english, python },
+  settings: { lessonPassCount: 3, finalPassRatio: 0.7, finalQuestionCount: 10, lessonReward: 20, courseReward: 100 },
+  courses: { english, python, "english-talk": englishTalk, "python-play": pythonPlay },
 };
 
 function checkQuestions(where: string, qs: unknown, errors: string[]) {

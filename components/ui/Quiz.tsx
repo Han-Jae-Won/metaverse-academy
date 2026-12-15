@@ -2,11 +2,18 @@
 
 import { useState } from "react";
 import type { QuizQuestion } from "@/lib/courses";
+import { shuffle } from "@/lib/games";
 import { Button, ProgressBar } from "./Modal";
+
+/** Same question with its choices in random order, so the right answer isn't always in the same spot. */
+function mixChoices(q: QuizQuestion): QuizQuestion {
+  const order = shuffle(q.choices.map((_, i) => i));
+  return { ...q, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) };
+}
 
 /** One question at a time with instant feedback. Calls onFinish with the number of correct answers. */
 export function Quiz({
-  questions,
+  questions: source,
   onFinish,
   title,
 }: {
@@ -14,6 +21,7 @@ export function Quiz({
   onFinish: (correct: number) => void;
   title?: string;
 }) {
+  const [questions] = useState(() => source.map(mixChoices));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);

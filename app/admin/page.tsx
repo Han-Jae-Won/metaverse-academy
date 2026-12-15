@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { COURSE_IDS, DEFAULT_CONTENT, normalizeContent, validateContent, type Content } from "@/lib/content";
-import type { Course, CourseId, Lesson, QuizQuestion } from "@/lib/courses";
+import { courseKind, type Course, type CourseId, type Lesson, type QuizQuestion } from "@/lib/courses";
 
 type Mutator = (fn: (draft: Content) => void) => void;
 type Tab = "settings" | CourseId;
@@ -131,7 +131,7 @@ export default function AdminPage() {
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="text-lg font-extrabold text-slate-800">🏫 학원 관리자</h1>
-          <nav className="flex gap-1">
+          <nav className="flex flex-wrap gap-1">
             {(["settings", ...COURSE_IDS] as Tab[]).map((t) => (
               <button
                 key={t}
@@ -292,7 +292,7 @@ function SettingsEditor({ draft, mutate, onReset }: { draft: Content; mutate: Mu
       </Card>
       <Card title="되돌리기">
         <div className="flex items-center justify-between gap-3 text-sm text-slate-600">
-          <span>저장된 수정 내용을 지우고 처음 제공된 강의({DEFAULT_CONTENT.courses.english.lessons.length + DEFAULT_CONTENT.courses.python.lessons.length}강)로 돌아가요.</span>
+          <span>저장된 수정 내용을 지우고 처음 제공된 강의({COURSE_IDS.reduce((n, id) => n + DEFAULT_CONTENT.courses[id].lessons.length, 0)}강)로 돌아가요.</span>
           <button onClick={onReset} className="shrink-0 rounded-lg border border-rose-200 px-3 py-1.5 font-semibold text-rose-600 hover:bg-rose-50">
             기본값으로
           </button>
@@ -306,7 +306,8 @@ function SettingsEditor({ draft, mutate, onReset }: { draft: Content; mutate: Mu
 
 function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mutate: Mutator }) {
   const [open, setOpen] = useState<string | null>(null);
-  const prefix = id === "english" ? "en" : "py";
+  const prefix = { english: "en", "english-talk": "et", python: "py", "python-play": "pp" }[id];
+  const kind = courseKind(id);
   const at = (fn: (c: Course) => void) => mutate((d) => fn(d.courses[id]));
 
   return (
@@ -339,7 +340,7 @@ function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mu
                   id: lid,
                   title: `${c.lessons.length + 1}강. 새 강의`,
                   body: ["여기에 설명을 적어 주세요."],
-                  ...(id === "python" ? { code: 'print("안녕하세요")' } : { examples: [] }),
+                  ...(kind === "python" ? { code: 'print("안녕하세요")' } : { examples: [] }),
                   quiz: [{ q: "새 문제", choices: ["보기 1", "보기 2", "보기 3"], answer: 0 }],
                 }),
               );
@@ -401,6 +402,7 @@ function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mu
 function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson: Lesson; update: (fn: (l: Lesson) => void) => void }) {
   const [examplesText, setExamplesText] = useState(() => (lesson.examples ?? []).map((e) => `${e.en} | ${e.ko}`).join("\n"));
   const [bodyText, setBodyText] = useState(() => lesson.body.join("\n\n"));
+  const [pointsText, setPointsText] = useState(() => (lesson.keyPoints ?? []).join("\n"));
 
   return (
     <div className="space-y-4">
@@ -422,7 +424,22 @@ function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson
           }}
         />
       </Field>
-      {(courseId === "english" || lesson.examples) && (
+      <Field label="핵심 정리" hint="한 줄에 하나씩. 비우면 숨겨져요">
+        <textarea
+          rows={3}
+          className={inputCls}
+          value={pointsText}
+          onChange={(e) => {
+            setPointsText(e.target.value);
+            const pts = e.target.value
+              .split("\n")
+              .map((p) => p.trim())
+              .filter(Boolean);
+            update((l) => void (l.keyPoints = pts.length ? pts : undefined));
+          }}
+        />
+      </Field>
+      {(courseKind(courseId) === "english" || lesson.examples) && (
         <Field label="예문" hint="한 줄에 하나씩: English | 한국어 뜻">
           <textarea
             rows={4}
@@ -440,7 +457,7 @@ function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson
           />
         </Field>
       )}
-      {(courseId === "python" || lesson.code !== undefined) && (
+      {(courseKind(courseId) === "python" || lesson.code !== undefined) && (
         <Field label="예제 코드" hint="학생이 실행해 볼 수 있어요. 비우면 숨겨져요">
           <textarea
             rows={5}
@@ -450,7 +467,7 @@ function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson
           />
         </Field>
       )}
-      {courseId === "python" && (
+      {courseKind(courseId) === "python" && (
         <div className="rounded-xl bg-slate-50 p-3">
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
             <input

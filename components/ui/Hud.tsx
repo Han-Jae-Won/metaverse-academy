@@ -13,7 +13,8 @@ import { ChatBox } from "./ChatBox";
 import { PortalPanel } from "./PortalPanel";
 import { LandmarkPanel, TravelPanel } from "./TravelPanels";
 import { LANDMARKS } from "@/lib/landmarks";
-import { HALLS } from "@/lib/halls";
+import { HALLS, hallCourseIds } from "@/lib/halls";
+import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
@@ -53,7 +54,7 @@ export function Hud() {
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
         </div>
         <div className="mt-2 space-y-2">
-          {courseList(content).filter((c) => c.id === HALLS[hallId].courseId).map((c) => {
+          {courseList(content).filter((c) => hallCourseIds(HALLS[hallId]).includes(c.id)).map((c) => {
             const p = progressOf(c.id, completed);
             return (
               <div key={c.id}>
@@ -63,7 +64,7 @@ export function Hud() {
                   </span>
                   <span>{certs[c.id] ? "🎓 수료" : `${Math.round(p * 100)}%`}</span>
                 </div>
-                <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-500" : c.id === "english" ? "bg-sky-500" : "bg-amber-500"} />
+                <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-500" : courseKind(c.id) === "english" ? "bg-sky-500" : "bg-amber-500"} />
               </div>
             );
           })}
@@ -124,7 +125,7 @@ export function Hud() {
         </div>
       )}
 
-      {panel === "course" && <CoursePanel courseId={HALLS[hallId].courseId} />}
+      {panel === "course" && <CoursePanel courseIds={hallCourseIds(HALLS[hallId])} />}
       {panel === "portal" && <PortalPanel />}
       {panel === "travel" && <TravelPanel />}
       {panel?.startsWith("landmark:") && <LandmarkPanel id={panel.slice(9)} />}

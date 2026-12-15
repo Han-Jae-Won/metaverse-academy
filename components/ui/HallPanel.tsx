@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CourseId, QuizQuestion } from "@/lib/courses";
 import { courseList, useContent } from "@/lib/content-client";
-import { HALLS } from "@/lib/halls";
+import { HALLS, hallCourseIds } from "@/lib/halls";
 import { progressOf, useStore, type Certificate } from "@/lib/store";
 import { shuffle } from "@/lib/games";
 import { Button, Modal, ProgressBar } from "./Modal";
@@ -74,7 +74,7 @@ export function HallPanel() {
         강의를 모두 마친 과정은 여기서 기말 시험을 볼 수 있어요. {passPct}점 이상 받으면 수료증을 받아요.
       </p>
       <div className="grid gap-3">
-        {courseList(content).filter((c) => c.id === HALLS[hallId].courseId).map((c) => {
+        {courseList(content).filter((c) => hallCourseIds(HALLS[hallId]).includes(c.id)).map((c) => {
           const p = progressOf(c.id, completed);
           const best = finals[c.id];
           const cert = certs[c.id];

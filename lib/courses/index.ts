@@ -1,11 +1,14 @@
 import { english } from "./english";
 import { python } from "./python";
+import { englishTalk } from "./english-talk";
+import { pythonPlay } from "./python-play";
 import type { Course, CourseId } from "./types";
 
-export const COURSES: Record<CourseId, Course> = { english, python };
-export const COURSE_LIST: Course[] = [english, python];
+export const COURSES: Record<CourseId, Course> = { english, python, "english-talk": englishTalk, "python-play": pythonPlay };
+export const COURSE_LIST: Course[] = [english, englishTalk, python, pythonPlay];
 
 export const PASS_LESSON_QUIZ = 2; // of 3
 export const PASS_FINAL_RATIO = 0.7;
 
-export type { Course, CourseId, Lesson, QuizQuestion, Practice } from "./types";
+export type { Course, CourseId, CourseKind, Lesson, QuizQuestion, Practice } from "./types";
+export { courseKind } from "./types";

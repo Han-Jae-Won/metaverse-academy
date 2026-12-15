@@ -11,6 +11,8 @@ export type Hall = {
   emoji: string;
   tagline: string;
   courseId: CourseId;
+  /** More courses taught in the same hall, after the main one. */
+  moreCourses?: CourseId[];
   courseBuilding: { label: string; emoji: string; color: string; roof: string };
   theme: { ground: string; sky: string; plaza: string; leaves: [number, number] };
   games: GameId[];
@@ -24,6 +26,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "🗣️",
     tagline: "인사부터 여행 영어까지, 말하고 듣는 영어",
     courseId: "english",
+    moreCourses: ["english-talk"],
     courseBuilding: { label: "영어 강의동", emoji: "🇬🇧", color: "#93c5fd", roof: "#1d4ed8" },
     theme: { ground: "#86efac", sky: "#bae6fd", plaza: "#e7e5e4", leaves: [0.3, 0.55] },
     games: ["words", "sentence", "spelling", "listening", "match"],
@@ -40,6 +43,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "💻",
     tagline: "브라우저에서 바로 실행하며 배우는 파이썬",
     courseId: "python",
+    moreCourses: ["python-play"],
     courseBuilding: { label: "파이썬 강의동", emoji: "🐍", color: "#fde68a", roof: "#ca8a04" },
     theme: { ground: "#a5d8c3", sky: "#c7d2fe", plaza: "#e2e8f0", leaves: [0.42, 0.45] },
     games: ["bugs", "output", "parsons", "typing", "robot"],
@@ -51,6 +55,11 @@ export const HALLS: Record<HallId, Hall> = {
     ],
   },
 };
+
+/** Every course taught in a hall: the main one first. */
+export function hallCourseIds(hall: Hall): CourseId[] {
+  return [hall.courseId, ...(hall.moreCourses ?? [])];
+}
 
 export const HALL_LIST: Hall[] = [HALLS.conversation, HALLS.coding];
 
