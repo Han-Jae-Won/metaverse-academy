@@ -17,18 +17,28 @@ async function listVersions() {
   return blobs.sort((a, b) => +new Date(b.uploadedAt) - +new Date(a.uploadedAt));
 }
 
-async function readLatest(): Promise<Content> {
-  if (!blobConfigured()) return DEFAULT_CONTENT;
+/** The admin's saved copy, or null when nothing was saved. */
+async function readSaved(): Promise<Partial<Content> | null> {
+  if (!blobConfigured()) return null;
   const [latest] = await listVersions();
-  if (!latest) return DEFAULT_CONTENT;
+  if (!latest) return null;
   // Each version is a new immutable file, so CDN caching of the file itself is safe.
   const res = await fetch(latest.url, { cache: "no-store" });
-  if (!res.ok) return DEFAULT_CONTENT;
-  return normalizeContent(await res.json());
+  if (!res.ok) return null;
+  return (await res.json()) as Partial<Content>;
 }
 
-/** Cached across requests; invalidated whenever an admin saves. */
-export const getContent = unstable_cache(readLatest, [TAG], { tags: [TAG], revalidate: 3600 });
+/**
+ * Cached across requests (and deployments); invalidated whenever an admin saves.
+ * Only the saved copy is cached, never the built-in courses, so a new deploy's
+ * default courses show up right away instead of an older build's snapshot.
+ */
+const getSaved = unstable_cache(readSaved, [TAG, "saved-v2"], { tags: [TAG], revalidate: 3600 });
+
+export async function getContent(): Promise<Content> {
+  const saved = await getSaved();
+  return saved ? normalizeContent(saved) : DEFAULT_CONTENT;
+}
 
 export async function saveContent(content: Content) {
   const body = JSON.stringify({ ...content, updatedAt: new Date().toISOString() });
