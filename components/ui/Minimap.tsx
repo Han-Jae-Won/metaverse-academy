@@ -8,6 +8,7 @@ import { npcPositions } from "@/components/scene/Npcs";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { LANDMARKS } from "@/lib/landmarks";
+import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 180; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
@@ -112,6 +113,11 @@ export function Minimap() {
         if (Math.abs(l.pos[0] - cx) > EXTENT + 4 || Math.abs(l.pos[1] - cz) > EXTENT + 4) continue;
         g.fillText(l.emoji, X(l.pos[0]), Z(l.pos[1]));
       }
+      // today's treasures still to find
+      const got = treasureGotToday(useAdventure.getState());
+      treasureSpots().forEach(([tx, tz], i) => {
+        if (!got.includes(i)) dot(tx, tz, 3.5, "#facc15", "#92400e");
+      });
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
       // other students

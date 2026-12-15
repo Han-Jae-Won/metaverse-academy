@@ -14,6 +14,8 @@ import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 import { useGraphics } from "@/lib/graphics";
 import { useTrip } from "@/components/scene/Trip";
+import { usePhoto } from "@/components/scene/PhotoBooth";
+import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { streak } from "@/lib/store";
@@ -108,6 +110,7 @@ export function Hud() {
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
         </div>
         <div className="mt-2 space-y-2">
+          <TreasureLine />
           {hall.kind === "zoo" && (
             <div>
               <div className="flex justify-between text-xs font-semibold text-slate-600">
@@ -145,6 +148,7 @@ export function Hud() {
       </div>
 
       <TripBanner />
+      <PhotoModal />
 
       {/* top-right: travel + help (icons only on phones) */}
       <div className="fixed right-2 top-2 z-20 flex flex-nowrap gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
@@ -259,6 +263,63 @@ function TripBanner() {
   return (
     <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 animate-pulse whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-2 text-sm font-semibold text-white shadow-xl sm:top-20">
       {TRIP_LABEL[active.mode]}로 {active.name}에 가는 중…
+    </div>
+  );
+}
+
+/** Today's treasure hunt progress. */
+function TreasureLine() {
+  const got = useAdventure((s) => treasureGotToday(s).length);
+  return (
+    <div>
+      <div className="flex justify-between text-xs font-semibold text-slate-600">
+        <span title="지도의 노란 점을 찾아가 보세요">💰 오늘의 보물</span>
+        <span>
+          {got} / {TREASURE_COUNT}
+        </span>
+      </div>
+      <ProgressBar value={got / TREASURE_COUNT} color="bg-yellow-400" />
+    </div>
+  );
+}
+
+/** Shows a souvenir photo with save and share buttons. */
+function PhotoModal() {
+  const { url, title } = usePhoto();
+  if (!url) return null;
+  const close = () => usePhoto.setState({ url: null });
+  const share = async () => {
+    try {
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], "metaverse-academy.jpg", { type: "image/jpeg" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title });
+        return;
+      }
+    } catch {}
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "metaverse-academy.jpg";
+    a.click();
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={close}>
+      <div className="w-full max-w-xl rounded-3xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-2 font-bold text-slate-800">📸 기념사진</div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={title} className="w-full rounded-xl shadow" />
+        <div className="mt-3 flex justify-end gap-2">
+          <button onClick={close} className="rounded-full bg-slate-100 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-200">
+            닫기
+          </button>
+          <a href={url} download="metaverse-academy.jpg" className="rounded-full bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-400">
+            💾 저장
+          </a>
+          <button onClick={share} className="rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 hover:bg-amber-300">
+            📤 공유
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

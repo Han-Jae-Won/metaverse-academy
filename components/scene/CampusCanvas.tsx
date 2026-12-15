@@ -9,6 +9,7 @@ import { useGraphics } from "@/lib/graphics";
 import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
+import { PhotoBooth } from "./PhotoBooth";
 
 const Effects = lazy(() => import("./Effects"));
 
@@ -39,6 +40,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       <World hall={hall} />
       <Player />
       <RemotePlayers />
+      <PhotoBooth />
       {high && (
         <Suspense fallback={null}>
           <Effects />

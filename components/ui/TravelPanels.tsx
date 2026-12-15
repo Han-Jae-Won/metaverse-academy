@@ -10,6 +10,9 @@ import {
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { startTrip } from "@/components/scene/Trip";
+import { takePhoto } from "@/components/scene/PhotoBooth";
+import { useAdventure } from "@/lib/adventure";
+import { LandmarkQuiz } from "./LandmarkQuiz";
 import { myPos } from "@/lib/multiplayer";
 import { Button, Modal } from "./Modal";
 
@@ -138,9 +141,19 @@ export function LandmarkPanel({ id }: { id: string }) {
             ))}
           </ul>
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <LandmarkQuiz l={l} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setPanel("travel")}>
             ✈️ 다른 명소
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setPanel(null);
+              takePhoto(`${l.emoji} ${l.name}에서 ${useStore.getState().name || "학생"}`, `${l.flag} ${l.city} · ${new Date().toLocaleDateString("ko-KR")}`);
+            }}
+          >
+            📸 기념사진
           </Button>
           {stamped ? (
             <span className="font-semibold text-emerald-600">
@@ -149,7 +162,10 @@ export function LandmarkPanel({ id }: { id: string }) {
           ) : (
             <Button
               variant="success"
-              onClick={() => stamp(l.id, LANDMARK_REWARD)}
+              onClick={() => {
+                stamp(l.id, LANDMARK_REWARD);
+                useAdventure.getState().checkRegion(l.region);
+              }}
             >
               🛂 여권 도장 받기 (+{LANDMARK_REWARD})
             </Button>

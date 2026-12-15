@@ -12,6 +12,7 @@ import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type Build
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
+import { Treasures } from "./Treasures";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks";
@@ -32,6 +33,7 @@ export function World({ hall }: { hall: Hall }) {
       <Trees leaves={hall.theme.leaves} zoo={hall.kind === "zoo"} pond={hall.kind === "meditation"} />
       <Npcs hall={hall} />
       <Landmarks />
+      <Treasures />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
     </>
