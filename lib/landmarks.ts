@@ -1,18 +1,34 @@
+export type Region = "asia" | "europe" | "africa" | "namerica" | "samerica" | "oceania";
+
+export const REGIONS: { id: Region; name: string; emoji: string }[] = [
+  { id: "asia", name: "아시아", emoji: "🌏" },
+  { id: "europe", name: "유럽", emoji: "🏰" },
+  { id: "africa", name: "아프리카", emoji: "🦁" },
+  { id: "namerica", name: "북아메리카", emoji: "🌎" },
+  { id: "samerica", name: "남아메리카", emoji: "🦜" },
+  { id: "oceania", name: "오세아니아", emoji: "🐨" },
+];
+
 export type Landmark = {
   id: string;
+  region: Region;
   name: string;
   city: string;
   flag: string;
   emoji: string;
   pos: [number, number]; // x, z
+  /** Label height above the ground. */
+  height: number;
   facts: string[];
   phrases: { en: string; ko: string }[];
 };
 
-/** Famous places at the edge of every campus. Visiting each stamps your travel passport. */
+/** Famous places: 4 near the campus, 10 more along the outer world-tour road. Visiting each stamps your travel passport. */
 export const LANDMARKS: Landmark[] = [
   {
     id: "eiffel",
+    region: "europe",
+    height: 22,
     name: "에펠탑",
     city: "프랑스 파리",
     flag: "🇫🇷",
@@ -27,6 +43,8 @@ export const LANDMARKS: Landmark[] = [
   },
   {
     id: "liberty",
+    region: "namerica",
+    height: 15,
     name: "자유의 여신상",
     city: "미국 뉴욕",
     flag: "🇺🇸",
@@ -41,6 +59,8 @@ export const LANDMARKS: Landmark[] = [
   },
   {
     id: "namsan",
+    region: "asia",
+    height: 19,
     name: "남산서울타워",
     city: "대한민국 서울",
     flag: "🇰🇷",
@@ -55,6 +75,8 @@ export const LANDMARKS: Landmark[] = [
   },
   {
     id: "pyramid",
+    region: "africa",
+    height: 9,
     name: "기자 피라미드",
     city: "이집트 기자",
     flag: "🇪🇬",
@@ -67,12 +89,188 @@ export const LANDMARKS: Landmark[] = [
       { en: "It's so hot today!", ko: "오늘 정말 덥네요!" },
     ],
   },
+  // ── 세계 일주 길 (outer ring, r≈58), grouped by region ──
+  {
+    id: "bigben",
+    region: "europe",
+    height: 17,
+    name: "빅벤",
+    city: "영국 런던",
+    flag: "🇬🇧",
+    emoji: "🕰️",
+    pos: [0, -58],
+    facts: ["빅벤은 원래 시계탑 안의 큰 종 이름이에요.", "탑의 정식 이름은 '엘리자베스 타워'예요."],
+    phrases: [
+      { en: "What time is it now?", ko: "지금 몇 시예요?" },
+      { en: "Where is the nearest tube station?", ko: "가장 가까운 지하철역이 어디예요?" },
+      { en: "Can I get a cup of tea, please?", ko: "차 한 잔 주시겠어요?" },
+    ],
+  },
+  {
+    id: "greatwall",
+    region: "asia",
+    height: 8,
+    name: "만리장성",
+    city: "중국 베이징",
+    flag: "🇨🇳",
+    emoji: "🧱",
+    pos: [34, -47],
+    facts: ["북쪽 침입을 막으려고 2,000년 넘게 쌓고 고친 성벽이에요.", "모든 구간을 합치면 2만km가 넘어요."],
+    phrases: [
+      { en: "Which section is the least crowded?", ko: "어느 구간이 가장 덜 붐벼요?" },
+      { en: "I need to take a break.", ko: "좀 쉬어야겠어요." },
+      { en: "How far is it to the next tower?", ko: "다음 망루까지 얼마나 멀어요?" },
+    ],
+  },
+  {
+    id: "taj",
+    region: "asia",
+    height: 12,
+    name: "타지마할",
+    city: "인도 아그라",
+    flag: "🇮🇳",
+    emoji: "🕌",
+    pos: [55, -18],
+    facts: ["황제 샤 자한이 세상을 떠난 왕비를 위해 지은 무덤이에요.", "하얀 대리석이라 시간에 따라 색이 달라 보여요."],
+    phrases: [
+      { en: "Do I need to take off my shoes?", ko: "신발을 벗어야 하나요?" },
+      { en: "What time does it open?", ko: "몇 시에 문을 열어요?" },
+      { en: "This is more beautiful than in pictures.", ko: "사진보다 더 아름다워요." },
+    ],
+  },
+  {
+    id: "fuji",
+    region: "asia",
+    height: 13,
+    name: "후지산",
+    city: "일본 시즈오카·야마나시",
+    flag: "🇯🇵",
+    emoji: "🗻",
+    pos: [55, 18],
+    facts: ["높이 3,776m로 일본에서 가장 높은 산이에요.", "지금도 살아 있는 화산이에요."],
+    phrases: [
+      { en: "How long does it take to climb?", ko: "올라가는 데 얼마나 걸려요?" },
+      { en: "Is it cold at the top?", ko: "꼭대기는 추워요?" },
+      { en: "Let's watch the sunrise together.", ko: "같이 해돋이를 봐요." },
+    ],
+  },
+  {
+    id: "opera",
+    region: "oceania",
+    height: 9,
+    name: "시드니 오페라 하우스",
+    city: "호주 시드니",
+    flag: "🇦🇺",
+    emoji: "🎭",
+    pos: [34, 47],
+    facts: ["바다 위 조개껍데기나 돛을 닮은 지붕으로 유명해요.", "지붕을 덮은 타일은 100만 장이 넘어요."],
+    phrases: [
+      { en: "Are there any tickets left for tonight?", ko: "오늘 밤 표가 남아 있나요?" },
+      { en: "Where is my seat?", ko: "제 자리는 어디예요?" },
+      { en: "The show was amazing!", ko: "공연이 정말 멋졌어요!" },
+    ],
+  },
+  {
+    id: "baobab",
+    region: "africa",
+    height: 9,
+    name: "바오밥나무 거리",
+    city: "마다가스카르 모론다바",
+    flag: "🇲🇬",
+    emoji: "🌳",
+    pos: [0, 58],
+    facts: ["키 30m에 이르는 바오밥나무들이 길 양옆에 줄지어 서 있어요.", "어떤 나무는 나이가 800살이 넘어요."],
+    phrases: [
+      { en: "What a beautiful sunset!", ko: "노을이 정말 아름다워요!" },
+      { en: "How old are these trees?", ko: "이 나무들은 몇 살이에요?" },
+      { en: "Can you take me there by car?", ko: "차로 거기까지 데려다주실 수 있어요?" },
+    ],
+  },
+  {
+    id: "christ",
+    region: "samerica",
+    height: 14,
+    name: "구세주 그리스도상",
+    city: "브라질 리우데자네이루",
+    flag: "🇧🇷",
+    emoji: "⛰️",
+    pos: [-34, 47],
+    facts: ["코르코바두 언덕 위에서 두 팔을 벌리고 도시를 내려다봐요.", "팔을 벌린 너비가 약 28m예요."],
+    phrases: [
+      { en: "Is there a train to the top?", ko: "꼭대기까지 가는 기차가 있나요?" },
+      { en: "Can you recommend a good beach?", ko: "좋은 해변 좀 추천해 주시겠어요?" },
+      { en: "The city looks tiny from here!", ko: "여기서 보니 도시가 아주 작아 보여요!" },
+    ],
+  },
+  {
+    id: "machu",
+    region: "samerica",
+    height: 10,
+    name: "마추픽추",
+    city: "페루 쿠스코",
+    flag: "🇵🇪",
+    emoji: "🏔️",
+    pos: [-55, 18],
+    facts: ["해발 2,430m 산꼭대기에 잉카 사람들이 지은 '공중 도시'예요.", "1911년에 세상에 널리 알려졌어요."],
+    phrases: [
+      { en: "I feel a little dizzy.", ko: "머리가 조금 어지러워요." },
+      { en: "Is this the right trail?", ko: "이 길이 맞나요?" },
+      { en: "Look at the llamas!", ko: "저기 라마 좀 봐요!" },
+    ],
+  },
+  {
+    id: "chichen",
+    region: "namerica",
+    height: 9,
+    name: "치첸이트사",
+    city: "멕시코 유카탄",
+    flag: "🇲🇽",
+    emoji: "🛕",
+    pos: [-55, -18],
+    facts: ["마야 문명이 세운 계단식 피라미드 '엘 카스티요'가 있어요.", "네 면의 계단을 모두 더하면 365개, 1년의 날 수와 같아요."],
+    phrases: [
+      { en: "Can we climb the pyramid?", ko: "피라미드에 올라가도 되나요?" },
+      { en: "Where can I buy some water?", ko: "물은 어디서 살 수 있어요?" },
+      { en: "Who built this place?", ko: "이곳은 누가 지었어요?" },
+    ],
+  },
+  {
+    id: "colosseum",
+    region: "europe",
+    height: 8,
+    name: "콜로세움",
+    city: "이탈리아 로마",
+    flag: "🇮🇹",
+    emoji: "🏟️",
+    pos: [-34, -47],
+    facts: ["약 2,000년 전 로마 시대에 지은 원형 경기장이에요.", "5만 명이 넘는 관중이 들어갈 수 있었어요."],
+    phrases: [
+      { en: "Is there a guided tour in English?", ko: "영어로 하는 가이드 투어가 있나요?" },
+      { en: "Where can I get gelato?", ko: "젤라토는 어디서 살 수 있어요?" },
+      { en: "How old is this building?", ko: "이 건물은 얼마나 오래됐어요?" },
+    ],
+  },
 ];
 
 export const LANDMARK_REWARD = 15;
+/** Radius of the world-tour ring road the outer landmarks sit on. */
+export const TOUR_ROAD_RADIUS = 58;
 export const LANDMARK_RADIUS = 5.5; // collision radius of the monument itself
 
-/** Where you stand to look at a landmark: just south of it, so the follow camera sees it ahead. */
+/**
+ * Direction (unit xz vector) from a landmark to where you stand to see it.
+ * Campus landmarks are viewed from the south; world-tour landmarks from outside the ring,
+ * looking back toward the campus, so nothing in the middle blocks the view.
+ */
+export function viewDir(l: Landmark): [number, number] {
+  const r = Math.hypot(l.pos[0], l.pos[1]);
+  if (r < TOUR_ROAD_RADIUS - 8) return [0, 1];
+  return [l.pos[0] / r, l.pos[1] / r];
+}
+
+/** Where you stand to look at a landmark, just outside its footprint. */
 export function viewPoint(l: Landmark): [number, number] {
-  return [l.pos[0], l.pos[1] + LANDMARK_RADIUS + 4];
+  const [dx, dz] = viewDir(l);
+  const d = LANDMARK_RADIUS + 4;
+  return [l.pos[0] + dx * d, l.pos[1] + dz * d];
 }

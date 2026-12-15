@@ -9,7 +9,7 @@ import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type Build
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
-import { LANDMARKS, viewPoint } from "@/lib/landmarks";
+import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks";
 import type { Hall } from "@/lib/halls";
 
 export function World({ hall }: { hall: Hall }) {
@@ -17,6 +17,7 @@ export function World({ hall }: { hall: Hall }) {
     <>
       <Ground ground={hall.theme.ground} plaza={hall.theme.plaza} />
       <Paths />
+      <TourRoad />
       <Fountain />
       {BUILDINGS.map((b) => (
         <Building key={b.id} b={b} />
@@ -42,7 +43,7 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
           moveTarget.current = [e.point.x, e.point.z];
         }}
       >
-        <circleGeometry args={[WORLD_RADIUS + 14, 64]} />
+        <circleGeometry args={[WORLD_RADIUS + 45, 96]} />
         <meshStandardMaterial color={ground} roughness={1} />
       </mesh>
       {/* plaza */}
@@ -55,6 +56,16 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
         <meshStandardMaterial color="#a8a29e" />
       </mesh>
     </>
+  );
+}
+
+/** Ring road linking the ten outer landmarks. */
+function TourRoad() {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 0]} receiveShadow raycast={() => null}>
+      <ringGeometry args={[TOUR_ROAD_RADIUS - 1.3, TOUR_ROAD_RADIUS + 1.3, 128]} />
+      <meshStandardMaterial color="#e7d8b5" roughness={1} />
+    </mesh>
   );
 }
 
@@ -212,9 +223,10 @@ function Trees({ leaves: leafTone }: { leaves: [number, number] }) {
     const rnd = seeded(42);
     const out: { x: number; z: number; s: number }[] = [];
     let guard = 0;
-    while (out.length < 70 && guard++ < 2000) {
+    while (out.length < 150 && guard++ < 5000) {
       const a = rnd() * Math.PI * 2;
       const r = 15 + rnd() * (WORLD_RADIUS + 8 - 15);
+      if (Math.abs(r - TOUR_ROAD_RADIUS) < 3) continue;
       const x = Math.cos(a) * r,
         z = Math.sin(a) * r;
       const clear = BUILDINGS.every((b) => {
@@ -224,7 +236,10 @@ function Trees({ leaves: leafTone }: { leaves: [number, number] }) {
         return !insideBox && !nearPath;
       }) && LANDMARKS.every((l) => {
         const [vx, vz] = viewPoint(l);
-        return Math.hypot(x - l.pos[0], z - l.pos[1]) > 9 && Math.hypot(x - vx, z - vz) > 4;
+        const [fx, fz] = viewDir(l);
+        // keep the camera's line of sight (behind the viewpoint) clear too
+        const sight = distToSegment(x, z, vx, vz, vx + fx * 30, vz + fz * 30) > 3.5;
+        return Math.hypot(x - l.pos[0], z - l.pos[1]) > 9 && Math.hypot(x - vx, z - vz) > 4 && sight;
       });
       const blocksSpawnView = z > 8 && z < 34 && Math.abs(x) < 12;
       if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6 });

@@ -7,7 +7,7 @@ import { Vector3, type Group } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, usePeers } from "@/lib/multiplayer";
-import { LANDMARKS, viewPoint } from "@/lib/landmarks";
+import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -22,7 +22,10 @@ const WALK = 5.5;
 const RUN = 10;
 const CAM_OFFSET = new Vector3(0, 13, 15);
 /** Pulled back near landmarks so the whole monument fits on screen. */
-const CAM_OFFSET_FAR = new Vector3(0, 16, 30);
+const CAM_FAR_BACK = 30;
+const CAM_FAR_UP = 16;
+
+const farOffset = new Vector3();
 
 function isTyping() {
   const el = document.activeElement;
@@ -97,7 +100,12 @@ export function Player() {
       pos.current = [...teleportRequest.current];
       teleportRequest.current = null;
       moveTarget.current = null;
-      heading.current = Math.PI; // face north, toward the landmark
+      const l = LANDMARKS.find((x) => {
+        const [vx, vz] = viewPoint(x);
+        return Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 0.5;
+      });
+      const [fx, fz] = l ? viewDir(l) : [0, 1];
+      heading.current = Math.atan2(-fx, -fz); // face the landmark
     }
     let dx = 0,
       dz = 0;
@@ -147,10 +155,12 @@ export function Player() {
     // Follow camera
     const p = new Vector3(pos.current[0], 0, pos.current[1]);
     camTarget.current.lerp(p, Math.min(1, dt * 6));
-    const far = !!st.nearby?.startsWith("landmark:");
-    camOffset.current.lerp(far ? CAM_OFFSET_FAR : CAM_OFFSET, Math.min(1, dt * 3));
+    const lm = st.nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === st.nearby) : undefined;
+    const [fx, fz] = lm ? viewDir(lm) : [0, 1];
+    farOffset.set(fx * CAM_FAR_BACK, CAM_FAR_UP, fz * CAM_FAR_BACK);
+    camOffset.current.lerp(lm ? farOffset : CAM_OFFSET, Math.min(1, dt * 3));
     camera.position.copy(camTarget.current).add(camOffset.current);
-    camera.lookAt(camTarget.current.x, far ? 6 : 1.5, camTarget.current.z - (far ? 6 : 0));
+    camera.lookAt(camTarget.current.x - (lm ? fx * 6 : 0), lm ? 6 : 1.5, camTarget.current.z - (lm ? fz * 6 : 0));
 
     // Which place are we standing next to?
     let near: PanelId = null;

@@ -7,7 +7,7 @@ import type { Mesh } from "three";
 import { LANDMARKS, viewPoint, type Landmark } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 
-/** Stylised world landmarks around the north edge of the campus. */
+/** Stylised world landmarks: four near the campus and ten on the outer world-tour road. */
 export function Landmarks() {
   return (
     <>
@@ -26,15 +26,12 @@ function LandmarkSite({ l }: { l: Landmark }) {
   useFrame(({ clock }) => {
     if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
   });
-  const height = { eiffel: 22, liberty: 15, namsan: 19, pyramid: 9 }[l.id] ?? 12;
+  const Model = MODELS[l.id];
   return (
     <group>
       <group position={[l.pos[0], 0, l.pos[1]]}>
-        {l.id === "eiffel" && <Eiffel />}
-        {l.id === "liberty" && <Liberty />}
-        {l.id === "namsan" && <Namsan />}
-        {l.id === "pyramid" && <Pyramid />}
-        <Html position={[0, height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+        {Model && <Model />}
+        <Html position={[0, l.height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
           <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
             {l.emoji} {l.name} {l.flag} {stamped && "✅"}
           </div>
@@ -221,3 +218,387 @@ function Pyramid() {
     </group>
   );
 }
+
+function Plinth({ r = 6, color = "#d6d3d1" }: { r?: number; color?: string }) {
+  return (
+    <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={() => null}>
+      <circleGeometry args={[r, 32]} />
+      <meshStandardMaterial color={color} />
+    </mesh>
+  );
+}
+
+function BigBen() {
+  const stone = "#c9a96e";
+  return (
+    <group>
+      <Plinth r={5} />
+      <mesh position={[0, 5, 0]} castShadow>
+        <boxGeometry args={[3, 10, 3]} />
+        <meshStandardMaterial color={stone} />
+      </mesh>
+      <mesh position={[0, 11, 0]} castShadow>
+        <boxGeometry args={[3.4, 2, 3.4]} />
+        <meshStandardMaterial color="#b8925a" />
+      </mesh>
+      {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((a) => (
+        <group key={a} rotation={[0, a, 0]}>
+          <mesh position={[0, 11, 1.72]}>
+            <circleGeometry args={[0.85, 24]} />
+            <meshStandardMaterial color="#fefce8" />
+          </mesh>
+          <mesh position={[0, 11.25, 1.74]}>
+            <boxGeometry args={[0.08, 0.6, 0.02]} />
+            <meshStandardMaterial color="#111827" />
+          </mesh>
+          <mesh position={[0.2, 11, 1.74]}>
+            <boxGeometry args={[0.45, 0.07, 0.02]} />
+            <meshStandardMaterial color="#111827" />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 12.6, 0]} castShadow>
+        <boxGeometry args={[2.8, 1.2, 2.8]} />
+        <meshStandardMaterial color={stone} />
+      </mesh>
+      <mesh position={[0, 14.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+        <coneGeometry args={[2, 2.8, 4]} />
+        <meshStandardMaterial color="#365314" />
+      </mesh>
+      <mesh position={[0, 16.4, 0]}>
+        <cylinderGeometry args={[0.04, 0.08, 1, 6]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+function Taj() {
+  const marble = "#f8fafc";
+  return (
+    <group>
+      <Plinth r={6.5} color="#e7e5e4" />
+      <mesh position={[0, 0.5, 0]} receiveShadow castShadow>
+        <boxGeometry args={[9, 1, 9]} />
+        <meshStandardMaterial color="#f1f5f9" />
+      </mesh>
+      <mesh position={[0, 3, 0]} castShadow>
+        <boxGeometry args={[5, 4, 5]} />
+        <meshStandardMaterial color={marble} />
+      </mesh>
+      <mesh position={[0, 2.8, 2.52]}>
+        <planeGeometry args={[1.6, 2.6]} />
+        <meshStandardMaterial color="#cbd5e1" />
+      </mesh>
+      <mesh position={[0, 5.4, 0]}>
+        <cylinderGeometry args={[1.6, 1.6, 0.8, 24]} />
+        <meshStandardMaterial color={marble} />
+      </mesh>
+      <mesh position={[0, 6.6, 0]} scale={[1, 1.25, 1]} castShadow>
+        <sphereGeometry args={[1.9, 24, 16]} />
+        <meshStandardMaterial color={marble} />
+      </mesh>
+      <mesh position={[0, 9.5, 0]}>
+        <coneGeometry args={[0.18, 1, 8]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.6} />
+      </mesh>
+      {[
+        [-3.9, -3.9],
+        [3.9, -3.9],
+        [-3.9, 3.9],
+        [3.9, 3.9],
+      ].map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]}>
+          <mesh position={[0, 4, 0]} castShadow>
+            <cylinderGeometry args={[0.3, 0.38, 6, 10]} />
+            <meshStandardMaterial color={marble} />
+          </mesh>
+          <mesh position={[0, 7.3, 0]}>
+            <sphereGeometry args={[0.45, 12, 10]} />
+            <meshStandardMaterial color={marble} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Opera() {
+  const shells: [number, number, number, number][] = [
+    // x, z, scale, tilt
+    [-2.6, 1.2, 1.0, 0.35],
+    [-0.6, 0.4, 1.25, 0.3],
+    [1.6, -0.4, 1.45, 0.25],
+    [3.6, -1.0, 1.1, 0.3],
+  ];
+  return (
+    <group>
+      <Plinth r={6.5} color="#7dd3fc" />
+      <mesh position={[0.5, 0.6, 0]} castShadow receiveShadow>
+        <boxGeometry args={[9, 1.2, 4.5]} />
+        <meshStandardMaterial color="#d6b48a" />
+      </mesh>
+      {shells.map(([x, z, s, tilt], i) => (
+        <mesh key={i} position={[x, 1.2, z]} rotation={[0, -0.5, tilt]} scale={[0.9 * s, 3 * s, 1.6 * s]} castShadow>
+          <sphereGeometry args={[1, 20, 12, 0, Math.PI, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#fafaf9" side={2} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Fuji() {
+  return (
+    <group>
+      <mesh position={[0, 5, 0]} castShadow receiveShadow>
+        <coneGeometry args={[7, 10, 32, 1, true]} />
+        <meshStandardMaterial color="#64748b" side={2} />
+      </mesh>
+      <mesh position={[0, 8.6, 0]}>
+        <coneGeometry args={[2.52, 3.6, 32]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+      <mesh position={[0, 10.5, 0]} rotation={[Math.PI, 0, 0]}>
+        <cylinderGeometry args={[0.8, 0.8, 0.2, 16]} />
+        <meshStandardMaterial color="#f1f5f9" />
+      </mesh>
+      {/* cherry trees */}
+      {[
+        [-5.5, 4],
+        [5.8, 3],
+        [-3, 6],
+      ].map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]}>
+          <mesh position={[0, 0.8, 0]}>
+            <cylinderGeometry args={[0.12, 0.18, 1.6, 6]} />
+            <meshStandardMaterial color="#78350f" />
+          </mesh>
+          <mesh position={[0, 2, 0]}>
+            <sphereGeometry args={[0.9, 12, 10]} />
+            <meshStandardMaterial color="#f9a8d4" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Christ() {
+  const stone = "#e7e5e4";
+  return (
+    <group>
+      {/* Corcovado hill */}
+      <mesh scale={[1, 0.55, 1]} castShadow receiveShadow>
+        <sphereGeometry args={[5.5, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#3f6212" />
+      </mesh>
+      <mesh position={[0, 3.6, 0]} castShadow>
+        <boxGeometry args={[1.4, 1.2, 1.4]} />
+        <meshStandardMaterial color="#d6d3d1" />
+      </mesh>
+      <mesh position={[0, 7.2, 0]} castShadow>
+        <cylinderGeometry args={[0.6, 0.9, 6, 12]} />
+        <meshStandardMaterial color={stone} />
+      </mesh>
+      <mesh position={[0, 9.4, 0]} castShadow>
+        <boxGeometry args={[7, 0.6, 0.6]} />
+        <meshStandardMaterial color={stone} />
+      </mesh>
+      <mesh position={[0, 10.6, 0]} castShadow>
+        <sphereGeometry args={[0.55, 16, 12]} />
+        <meshStandardMaterial color={stone} />
+      </mesh>
+    </group>
+  );
+}
+
+function GreatWall() {
+  const brick = "#a8a29e";
+  return (
+    <group>
+      {/* wall running east-west across a small hill */}
+      <mesh scale={[1.3, 0.35, 0.7]} receiveShadow>
+        <sphereGeometry args={[5.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#65a30d" />
+      </mesh>
+      {[-4.2, -1.4, 1.4, 4.2].map((x) => {
+        const y = 1.9 * Math.sqrt(Math.max(0, 1 - (x / 7.2) ** 2));
+        return (
+          <mesh key={x} position={[x, y + 0.9, 0]} castShadow>
+            <boxGeometry args={[2.9, 1.8, 1.4]} />
+            <meshStandardMaterial color={brick} />
+          </mesh>
+        );
+      })}
+      {[-6, 0, 6].map((x) => (
+        <group key={x} position={[x, x === 0 ? 1.9 : 0.6, 0]}>
+          <mesh position={[0, 1.8, 0]} castShadow>
+            <boxGeometry args={[2.2, 3.6, 2.2]} />
+            <meshStandardMaterial color="#d6d3d1" />
+          </mesh>
+          {[-0.75, 0, 0.75].map((dx) => (
+            <mesh key={dx} position={[dx, 3.85, 0.95]}>
+              <boxGeometry args={[0.4, 0.5, 0.3]} />
+              <meshStandardMaterial color="#d6d3d1" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Colosseum() {
+  const travertine = "#e0c9a6";
+  return (
+    <group>
+      <Plinth r={6.5} color="#d6d3d1" />
+      <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[5, 5, 5, 32, 1, true]} />
+        <meshStandardMaterial color={travertine} side={2} />
+      </mesh>
+      {/* broken top on the back half */}
+      <mesh position={[0, 5.9, 0]}>
+        <cylinderGeometry args={[5, 5, 1.8, 32, 1, true, Math.PI * 0.55, Math.PI * 0.9]} />
+        <meshStandardMaterial color={travertine} side={2} />
+      </mesh>
+      {Array.from({ length: 3 }).flatMap((_, row) =>
+        Array.from({ length: 20 }).map((__, i) => {
+          const a = (i / 20) * Math.PI * 2;
+          return (
+            <mesh key={`${row}-${i}`} position={[Math.sin(a) * 5.02, 1 + row * 1.6, Math.cos(a) * 5.02]} rotation={[0, a, 0]}>
+              <planeGeometry args={[0.8, 1.1]} />
+              <meshStandardMaterial color="#7c6a55" />
+            </mesh>
+          );
+        }),
+      )}
+      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[4.9, 32]} />
+        <meshStandardMaterial color="#d4a373" />
+      </mesh>
+    </group>
+  );
+}
+
+function Chichen() {
+  const steps = 9;
+  return (
+    <group>
+      <Plinth r={6.5} color="#a3b18a" />
+      {Array.from({ length: steps }).map((_, i) => {
+        const w = 9 - i * 0.85;
+        return (
+          <mesh key={i} position={[0, 0.4 + i * 0.8, 0]} castShadow receiveShadow>
+            <boxGeometry args={[w, 0.8, w]} />
+            <meshStandardMaterial color={i % 2 ? "#cdb68a" : "#bfa577"} />
+          </mesh>
+        );
+      })}
+      {/* front stairway */}
+      <mesh position={[0, 3.6, 2.6]} rotation={[0.78, 0, 0]}>
+        <boxGeometry args={[1.6, 0.3, 9.8]} />
+        <meshStandardMaterial color="#e7d3a8" />
+      </mesh>
+      {/* temple on top */}
+      <mesh position={[0, steps * 0.8 + 0.9, 0]} castShadow>
+        <boxGeometry args={[2.4, 1.8, 2.4]} />
+        <meshStandardMaterial color="#d6c094" />
+      </mesh>
+      <mesh position={[0, steps * 0.8 + 0.6, 1.22]}>
+        <planeGeometry args={[0.8, 1.1]} />
+        <meshStandardMaterial color="#3f3a2e" />
+      </mesh>
+    </group>
+  );
+}
+
+function Baobab() {
+  const trees: [number, number, number][] = [
+    [-4, -1.5, 1],
+    [-1.3, -2.5, 1.2],
+    [1.6, -1.8, 1.05],
+    [4.2, -0.8, 0.9],
+  ];
+  return (
+    <group>
+      <Plinth r={6.5} color="#e3b16a" />
+      {/* red dirt road */}
+      <mesh position={[0, 0.05, 1.6]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[12, 2]} />
+        <meshStandardMaterial color="#c2410c" />
+      </mesh>
+      {trees.map(([x, z, s]) => (
+        <group key={x} position={[x, 0, z]} scale={s}>
+          <mesh position={[0, 3.5, 0]} castShadow>
+            <cylinderGeometry args={[0.65, 0.95, 7, 12]} />
+            <meshStandardMaterial color="#a16207" />
+          </mesh>
+          {Array.from({ length: 6 }).map((_, i) => {
+            const a = (i / 6) * Math.PI * 2;
+            return (
+              <mesh key={i} position={[Math.cos(a) * 0.9, 7.3, Math.sin(a) * 0.9]} rotation={[Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9]}>
+                <cylinderGeometry args={[0.08, 0.16, 1.6, 6]} />
+                <meshStandardMaterial color="#854d0e" />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 7.9, 0]} scale={[1.6, 0.45, 1.6]}>
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshStandardMaterial color="#4d7c0f" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Machu() {
+  return (
+    <group>
+      {/* terraced mountainside */}
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, 0.5 + i * 1, 0]} receiveShadow castShadow>
+          <cylinderGeometry args={[6 - i * 1.1, 6.2 - i * 1.1, 1, 24]} />
+          <meshStandardMaterial color={i % 2 ? "#65a30d" : "#4d7c0f"} />
+        </mesh>
+      ))}
+      {/* stone ruins on the terraces */}
+      {[
+        [-3.5, 1, 1.5],
+        [3.2, 1, 2],
+        [-1.6, 2, 2.6],
+        [2.2, 3, -1],
+        [0, 3, 1.4],
+      ].map(([x, y, z]) => (
+        <mesh key={`${x}${z}`} position={[x, y + 0.45, z]} castShadow>
+          <boxGeometry args={[1.2, 0.9, 0.9]} />
+          <meshStandardMaterial color="#a8a29e" />
+        </mesh>
+      ))}
+      {/* Huayna Picchu peak behind */}
+      <mesh position={[0, 5, -4.5]} castShadow>
+        <coneGeometry args={[2.6, 10, 7]} />
+        <meshStandardMaterial color="#365314" flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+const MODELS: Record<string, () => React.JSX.Element> = {
+  eiffel: Eiffel,
+  liberty: Liberty,
+  namsan: Namsan,
+  pyramid: Pyramid,
+  bigben: BigBen,
+  taj: Taj,
+  opera: Opera,
+  fuji: Fuji,
+  christ: Christ,
+  baobab: Baobab,
+  machu: Machu,
+  chichen: Chichen,
+  greatwall: GreatWall,
+  colosseum: Colosseum,
+};

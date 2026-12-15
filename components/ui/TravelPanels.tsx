@@ -1,6 +1,6 @@
 "use client";
 
-import { LANDMARKS, LANDMARK_REWARD, viewPoint } from "@/lib/landmarks";
+import { LANDMARKS, LANDMARK_REWARD, REGIONS, viewPoint } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { teleportRequest } from "@/components/scene/Player";
 import { Button, Modal } from "./Modal";
@@ -23,26 +23,44 @@ export function TravelPanel() {
       <p className="mb-4 text-slate-600">
         가고 싶은 명소를 고르면 바로 날아가요. 명소에서 여행 영어를 익히고 <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {LANDMARKS.map((l) => (
-          <button
-            key={l.id}
-            onClick={() => {
-              teleportRequest.current = viewPoint(l);
-              setPanel(null);
-            }}
-            className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-4 text-left transition hover:scale-[1.02] hover:border-amber-300"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-3xl">{l.emoji}</span>
-              <span className="text-sm">{stamps.includes(l.id) ? "🛂 도장 완료" : "도장 아직"}</span>
-            </div>
-            <div className="mt-2 text-lg font-bold text-amber-900">{l.name}</div>
-            <div className="text-sm text-amber-800">
-              {l.flag} {l.city}
-            </div>
-          </button>
-        ))}
+      <div className="space-y-4">
+        {REGIONS.map((r) => {
+          const list = LANDMARKS.filter((l) => l.region === r.id);
+          const done = list.filter((l) => stamps.includes(l.id)).length;
+          return (
+            <section key={r.id} data-region={r.id}>
+              <h3 className="mb-2 flex items-center justify-between font-bold text-slate-700">
+                <span>
+                  {r.emoji} {r.name}
+                </span>
+                <span className="text-xs font-medium text-slate-500">
+                  {done} / {list.length} {done === list.length && "🏅"}
+                </span>
+              </h3>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {list.map((l) => (
+                  <button
+                    key={l.id}
+                    onClick={() => {
+                      teleportRequest.current = viewPoint(l);
+                      setPanel(null);
+                    }}
+                    className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-2xl">{l.emoji}</span>
+                      <span className="text-xs">{stamps.includes(l.id) ? "🛂 완료" : "도장 아직"}</span>
+                    </div>
+                    <div className="mt-1 font-bold text-amber-900">{l.name}</div>
+                    <div className="text-sm text-amber-800">
+                      {l.flag} {l.city}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
       <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-center text-sm text-slate-600">
         여권 도장 {stamps.filter((s) => LANDMARKS.some((l) => l.id === s)).length} / {LANDMARKS.length}{" "}
