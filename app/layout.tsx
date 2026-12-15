@@ -1,9 +1,31 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const SITE_URL = "https://metaverse-academy.vercel.app";
+const TITLE = "메타버스 학원 · 3D 캠퍼스에서 영어·파이썬 배우기";
+const IMAGE = { url: "/og/home.jpg", width: 1200, height: 630, alt: "메타버스 학원 3D 캠퍼스" };
+const DESCRIPTION =
+  "회원가입 없이 바로! 3D 캠퍼스를 걸어 다니며 영어 회화와 파이썬 코딩을 배우고 수료증을 받아요. 미니게임 10종, 세계 명소 114곳 여행, 동물원·명상관까지 무료 웹 메타버스 학원.";
+
 export const metadata: Metadata = {
-  title: "메타버스 학원",
-  description: "3D 캠퍼스를 걸어 다니며 영어와 파이썬을 배우고, 미니게임으로 쉬어 가는 웹 메타버스 학원",
+  metadataBase: new URL(SITE_URL),
+  title: { default: TITLE, template: "%s · 메타버스 학원" },
+  description: DESCRIPTION,
+  applicationName: "메타버스 학원",
+  keywords: ["메타버스", "메타버스 학원", "영어 공부", "영어 회화", "파이썬", "코딩 교육", "무료 온라인 강의", "수료증", "미니게임", "3D 캠퍼스", "어린이 코딩", "학습 게임"],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: "/",
+    siteName: "메타버스 학원",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [IMAGE.url] },
+  appleWebApp: { capable: true, title: "메타버스 학원", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -11,12 +33,25 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#38bdf8",
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "메타버스 학원",
+  url: SITE_URL,
+  description: DESCRIPTION,
+  inLanguage: "ko-KR",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        {children}
+      </body>
     </html>
   );
 }
