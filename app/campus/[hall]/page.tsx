@@ -24,7 +24,12 @@ export default function CampusPage() {
   useEffect(() => {
     // Wait for the saved profile to load from localStorage before deciding.
     const check = () => {
-      if (!useStore.getState().name || !hallId) return router.replace("/");
+      if (!useStore.getState().name || !hallId) {
+        const q = new URLSearchParams(window.location.search);
+        if (hallId) q.set("hall", hallId);
+        const qs = q.toString();
+        return router.replace(qs ? `/?${qs}` : "/");
+      }
       const hall = HALLS[hallId];
       setHallLayout(hall);
       useStore.setState({ hallId, panel: null, nearby: null });

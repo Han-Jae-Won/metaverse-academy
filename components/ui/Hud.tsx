@@ -17,6 +17,7 @@ import { useTrip } from "@/components/scene/Trip";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { streak } from "@/lib/store";
+import { shareInvite } from "@/lib/share";
 
 // Panels load when first opened, so entering a hall downloads less.
 const CoursePanel = dynamic(() => import("./CoursePanel").then((m) => m.CoursePanel), { ssr: false });
@@ -191,6 +192,14 @@ export function Hud() {
               <span className="absolute bottom-0.5 right-1 text-[10px] font-bold text-slate-400">{e.key}</span>
             </button>
           ))}
+          <button
+            onClick={() => shareInvite(hallId)}
+            className="relative h-12 w-12 whitespace-nowrap rounded-xl bg-amber-400 text-xl font-extrabold leading-none text-amber-950 shadow hover:scale-105"
+            aria-label="친구 초대"
+            title="친구 초대 링크 보내기 (하루 한 번 코인)"
+          >
+            📣<span className="mt-0.5 block text-[10px]">초대</span>
+          </button>
         </div>
       )}
 

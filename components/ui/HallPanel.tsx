@@ -8,6 +8,7 @@ import { progressOf, useStore, type Certificate } from "@/lib/store";
 import { shuffle } from "@/lib/games";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
+import { inviteUrl, shareLink } from "@/lib/share";
 
 export function HallPanel() {
   const hallId = useStore((s) => s.hallId);
@@ -115,6 +116,7 @@ export function HallPanel() {
 
 function CertificateView({ cert }: { cert: Certificate }) {
   const name = useStore((s) => s.name);
+  const hallId = useStore((s) => s.hallId);
   const ref = useRef<HTMLCanvasElement>(null);
   const course = useContent((s) => s.content.courses[cert.courseId]);
 
@@ -184,10 +186,23 @@ function CertificateView({ cert }: { cert: Certificate }) {
     a.click();
   };
 
+  const share = () => {
+    ref.current!.toBlob((blob) => {
+      const file = blob ? new File([blob], `수료증_${course.title}.png`, { type: "image/png" }) : undefined;
+      shareLink({
+        title: `${course.title} 수료증`,
+        text: `🎓 메타버스 학원에서 '${course.title}' 과정을 수료했어요! 너도 3D 캠퍼스에서 같이 배워 볼래?`,
+        url: inviteUrl(hallId),
+        file,
+      });
+    }, "image/png");
+  };
+
   return (
     <div className="space-y-3">
       <canvas ref={ref} className="w-full rounded-xl shadow-lg" />
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button onClick={share}>📣 자랑하기</Button>
         <Button variant="success" onClick={download}>
           ⬇ 이미지로 저장
         </Button>
