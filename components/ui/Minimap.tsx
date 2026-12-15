@@ -10,7 +10,8 @@ import { useStore } from "@/lib/store";
 import { LANDMARKS } from "@/lib/landmarks";
 
 const SIZE = 180; // css px
-const EXTENT = WORLD_RADIUS + 6; // world units from centre to edge
+/** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
+const EXTENT = 62;
 
 /** Top-down map of the campus. Click a spot to walk there; M toggles it. */
 export function Minimap() {
@@ -40,16 +41,22 @@ export function Minimap() {
     const g = cv.getContext("2d")!;
     g.scale(dpr, dpr);
     const s = SIZE / 2 / EXTENT;
-    const X = (x: number) => SIZE / 2 + x * s;
-    const Z = (z: number) => SIZE / 2 + z * s;
+    let cx = 0,
+      cz = 0;
+    const X = (x: number) => SIZE / 2 + (x - cx) * s;
+    const Z = (z: number) => SIZE / 2 + (z - cz) * s;
 
     let raf = 0;
     const draw = () => {
+      cx = myPos.x;
+      cz = myPos.z;
       g.clearRect(0, 0, SIZE, SIZE);
+      g.fillStyle = "#cbd5e1";
+      g.fillRect(0, 0, SIZE, SIZE);
       // ground
       g.fillStyle = "#86efac";
       g.beginPath();
-      g.arc(SIZE / 2, SIZE / 2, WORLD_RADIUS * s, 0, Math.PI * 2);
+      g.arc(X(0), Z(0), WORLD_RADIUS * s, 0, Math.PI * 2);
       g.fill();
       // paths
       g.strokeStyle = "#f5f5f4";
@@ -97,7 +104,10 @@ export function Minimap() {
       }
       // landmarks
       g.font = "13px sans-serif";
-      for (const l of LANDMARKS) g.fillText(l.emoji, X(l.pos[0]), Z(l.pos[1]));
+      for (const l of LANDMARKS) {
+        if (Math.abs(l.pos[0] - cx) > EXTENT + 4 || Math.abs(l.pos[1] - cz) > EXTENT + 4) continue;
+        g.fillText(l.emoji, X(l.pos[0]), Z(l.pos[1]));
+      }
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
       // other students
@@ -153,8 +163,8 @@ export function Minimap() {
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               const s = SIZE / 2 / EXTENT;
-              const x = (e.clientX - r.left - SIZE / 2) / s;
-              const z = (e.clientY - r.top - SIZE / 2) / s;
+              const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
+              const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
               if (Math.hypot(x, z) <= WORLD_RADIUS) moveTarget.current = [x, z];
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"

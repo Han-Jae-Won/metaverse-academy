@@ -44,7 +44,7 @@ export function doorPoint(b: BuildingDef): [number, number] {
   return [b.pos[0] + b.door[0] * (half + 1.2), b.pos[1] + b.door[1] * (half + 1.2)];
 }
 
-export const WORLD_RADIUS = 70;
+export const WORLD_RADIUS = 132;
 export const PLAZA_RADIUS = 6;
 export const FOUNTAIN_RADIUS = 2.6;
 export const INTERACT_DISTANCE = 3.2;

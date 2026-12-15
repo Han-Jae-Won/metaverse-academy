@@ -66,10 +66,14 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
 /** Ring road linking the ten outer landmarks. */
 function TourRoad() {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 0]} receiveShadow raycast={() => null}>
-      <ringGeometry args={[TOUR_ROAD_RADIUS - 1.3, TOUR_ROAD_RADIUS + 1.3, 128]} />
-      <meshStandardMaterial color="#e7d8b5" roughness={1} />
-    </mesh>
+    <>
+      {[TOUR_ROAD_RADIUS, 80, 100, 120].map((r) => (
+        <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 0]} receiveShadow raycast={() => null}>
+          <ringGeometry args={[r - 1.3, r + 1.3, 160]} />
+          <meshStandardMaterial color="#e7d8b5" roughness={1} />
+        </mesh>
+      ))}
+    </>
   );
 }
 
@@ -227,10 +231,10 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
     const rnd = seeded(42);
     const out: { x: number; z: number; s: number }[] = [];
     let guard = 0;
-    while (out.length < 150 && guard++ < 5000) {
+    while (out.length < 420 && guard++ < 12000) {
       const a = rnd() * Math.PI * 2;
       const r = 15 + rnd() * (WORLD_RADIUS + 8 - 15);
-      if (Math.abs(r - TOUR_ROAD_RADIUS) < 3) continue;
+      if ([TOUR_ROAD_RADIUS, 80, 100, 120].some((rr) => Math.abs(r - rr) < 3)) continue;
       const x = Math.cos(a) * r,
         z = Math.sin(a) * r;
       const clear = BUILDINGS.every((b) => {

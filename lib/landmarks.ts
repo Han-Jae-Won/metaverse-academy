@@ -1,3 +1,11 @@
+import type { Spot } from "./world/types";
+import { ASIA } from "./world/asia";
+import { EUROPE } from "./world/europe";
+import { AFRICA } from "./world/africa";
+import { NAMERICA } from "./world/namerica";
+import { SAMERICA } from "./world/samerica";
+import { OCEANIA } from "./world/oceania";
+
 export type Region = "asia" | "europe" | "africa" | "namerica" | "samerica" | "oceania";
 
 export const REGIONS: { id: Region; name: string; emoji: string }[] = [
@@ -21,10 +29,12 @@ export type Landmark = {
   height: number;
   facts: string[];
   phrases: { en: string; ko: string }[];
+  /** Shape script for world-tour landmarks (components/scene/shapeKit.ts); the first 14 have hand-made models. */
+  model?: string;
 };
 
 /** Famous places: 4 near the campus, 10 more along the outer world-tour road. Visiting each stamps your travel passport. */
-export const LANDMARKS: Landmark[] = [
+const CORE: Landmark[] = [
   {
     id: "eiffel",
     region: "europe",
@@ -251,6 +261,32 @@ export const LANDMARKS: Landmark[] = [
     ],
   },
 ];
+
+/**
+ * The world-tour belt: three more rings around the campus (r = 80, 100, 120).
+ * Slots are handed out by angle, one region after another, so each continent forms its own wedge.
+ */
+const RINGS: [number, number][] = [
+  [80, 30],
+  [100, 38],
+  [120, 32],
+];
+function placeWorld(list: Spot[]): Landmark[] {
+  const slots: { a: number; r: number }[] = [];
+  RINGS.forEach(([r, n], k) => {
+    for (let i = 0; i < n; i++) slots.push({ r, a: ((i + (k % 2 ? 0.5 : 0)) / n) * Math.PI * 2 });
+  });
+  slots.sort((p, q) => p.a - q.a);
+  // slots alternate rings as the angle grows; group by region in the order of `list`
+  return list.slice(0, slots.length).map((sp, i) => {
+    const { a, r } = slots[i];
+    const pos: [number, number] = [Math.round(Math.sin(a) * r * 10) / 10, Math.round(-Math.cos(a) * r * 10) / 10];
+    return { ...sp, pos, height: 0 };
+  });
+}
+
+export const WORLD_LANDMARKS: Landmark[] = placeWorld([...EUROPE, ...ASIA, ...OCEANIA, ...SAMERICA, ...NAMERICA, ...AFRICA]);
+export const LANDMARKS: Landmark[] = [...CORE, ...WORLD_LANDMARKS];
 
 export const LANDMARK_REWARD = 15;
 /** Radius of the world-tour ring road the outer landmarks sit on. */

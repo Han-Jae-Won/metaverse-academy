@@ -10,6 +10,7 @@ import { myPos, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
+import { modelTop } from "./shapeKit";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -163,8 +164,12 @@ export function Player() {
     const an = !lm && st.nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === st.nearby) : undefined;
     if (lm) {
       const [fx, fz] = viewDir(lm);
-      farOffset.set(fx * CAM_FAR_BACK, CAM_FAR_UP, fz * CAM_FAR_BACK);
-      lookAt.set(-fx * 6, 6, -fz * 6);
+      // Pull back just enough for this monument's height.
+      const h = lm.height || (lm.model ? modelTop(lm.model) : 12);
+      const back = Math.min(CAM_FAR_BACK, Math.max(17, 9 + h * 1.05));
+      const up = Math.min(CAM_FAR_UP, back * 0.55);
+      farOffset.set(fx * back, up, fz * back);
+      lookAt.set(-fx * 6, Math.max(3, h * 0.42), -fz * 6);
     } else if (an) {
       const [fx, fz] = penViewDir(an);
       farOffset.set(fx * 11, 8, fz * 11);

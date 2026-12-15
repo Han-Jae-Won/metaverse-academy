@@ -1,62 +1,96 @@
 "use client";
 
+import { useState } from "react";
 import { speakEn } from "@/lib/speech";
-import { LANDMARKS, LANDMARK_REWARD, REGIONS, viewPoint } from "@/lib/landmarks";
+import {
+  LANDMARKS,
+  LANDMARK_REWARD,
+  REGIONS,
+  viewPoint,
+} from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { teleportRequest } from "@/components/scene/Player";
 import { Button, Modal } from "./Modal";
-
 
 /** Quick travel menu: jump straight to a landmark. */
 export function TravelPanel() {
   const stamps = useStore((s) => s.stamps);
   const setPanel = useStore((s) => s.setPanel);
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string | null>("asia");
+  const query = q.trim();
+  const match = (l: (typeof LANDMARKS)[number]) =>
+    !query || `${l.name} ${l.city}`.includes(query);
   return (
     <Modal title="✈️ 관광 명소 가기">
       <p className="mb-4 text-slate-600">
-        가고 싶은 명소를 고르면 바로 날아가요. 명소에서 여행 영어를 익히고 <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
+        가고 싶은 명소를 고르면 바로 날아가요. 명소에서 여행 영어를 익히고{" "}
+        <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
-      <div className="space-y-4">
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="🔎 명소나 나라 이름으로 찾기 (예: 파리, 폭포)"
+        className="mb-3 w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-amber-400"
+      />
+      <div className="space-y-2">
         {REGIONS.map((r) => {
-          const list = LANDMARKS.filter((l) => l.region === r.id);
-          const done = list.filter((l) => stamps.includes(l.id)).length;
+          const all = LANDMARKS.filter((l) => l.region === r.id);
+          const list = all.filter(match);
+          const done = all.filter((l) => stamps.includes(l.id)).length;
+          const expanded = !!query || open === r.id;
+          if (query && !list.length) return null;
           return (
             <section key={r.id} data-region={r.id}>
-              <h3 className="mb-2 flex items-center justify-between font-bold text-slate-700">
+              <button
+                onClick={() => setOpen(open === r.id ? null : r.id)}
+                className="mb-2 flex w-full items-center justify-between rounded-xl bg-slate-50 px-3 py-2 font-bold text-slate-700 hover:bg-slate-100"
+              >
                 <span>
-                  {r.emoji} {r.name}
+                  {expanded ? "▾" : "▸"} {r.emoji} {r.name}{" "}
+                  <span className="text-xs font-medium text-slate-400">
+                    {all.length}곳
+                  </span>
                 </span>
                 <span className="text-xs font-medium text-slate-500">
-                  {done} / {list.length} {done === list.length && "🏅"}
+                  도장 {done} / {all.length} {done === all.length && "🏅"}
                 </span>
-              </h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {list.map((l) => (
-                  <button
-                    key={l.id}
-                    onClick={() => {
-                      teleportRequest.current = viewPoint(l);
-                      setPanel(null);
-                    }}
-                    className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-2xl">{l.emoji}</span>
-                      <span className="text-xs">{stamps.includes(l.id) ? "🛂 완료" : "도장 아직"}</span>
-                    </div>
-                    <div className="mt-1 font-bold text-amber-900">{l.name}</div>
-                    <div className="text-sm text-amber-800">
-                      {l.flag} {l.city}
-                    </div>
-                  </button>
-                ))}
-              </div>
+              </button>
+              {expanded && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {list.map((l) => (
+                    <button
+                      key={l.id}
+                      onClick={() => {
+                        teleportRequest.current = viewPoint(l);
+                        setPanel(null);
+                      }}
+                      className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl">{l.emoji}</span>
+                        <span className="text-xs">
+                          {stamps.includes(l.id) ? "🛂 완료" : "도장 아직"}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-bold text-amber-900">
+                        {l.name}
+                      </div>
+                      <div className="text-sm text-amber-800">
+                        {l.flag} {l.city}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}
       </div>
       <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-center text-sm text-slate-600">
-        여권 도장 {stamps.filter((s) => LANDMARKS.some((l) => l.id === s)).length} / {LANDMARKS.length}{" "}
+        여권 도장{" "}
+        {stamps.filter((s) => LANDMARKS.some((l) => l.id === s)).length} /{" "}
+        {LANDMARKS.length}{" "}
         {LANDMARKS.every((l) => stamps.includes(l.id)) && "🌏 세계 일주 완료!"}
       </div>
     </Modal>
@@ -82,11 +116,17 @@ export function LandmarkPanel({ id }: { id: string }) {
           ))}
         </ul>
         <div className="rounded-2xl bg-sky-50 p-4">
-          <h3 className="mb-2 font-bold text-sky-900">여기서 쓰는 여행 영어 (🔊 눌러서 듣기)</h3>
+          <h3 className="mb-2 font-bold text-sky-900">
+            여기서 쓰는 여행 영어 (🔊 눌러서 듣기)
+          </h3>
           <ul className="space-y-2">
             {l.phrases.map((p) => (
               <li key={p.en} className="flex items-start gap-3">
-                <button onClick={() => speakEn(p.en)} className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100" aria-label="발음 듣기">
+                <button
+                  onClick={() => speakEn(p.en)}
+                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
+                  aria-label="발음 듣기"
+                >
                   🔊
                 </button>
                 <div>
@@ -102,9 +142,14 @@ export function LandmarkPanel({ id }: { id: string }) {
             ✈️ 다른 명소
           </Button>
           {stamped ? (
-            <span className="font-semibold text-emerald-600">🛂 여권 도장 받았어요</span>
+            <span className="font-semibold text-emerald-600">
+              🛂 여권 도장 받았어요
+            </span>
           ) : (
-            <Button variant="success" onClick={() => stamp(l.id, LANDMARK_REWARD)}>
+            <Button
+              variant="success"
+              onClick={() => stamp(l.id, LANDMARK_REWARD)}
+            >
               🛂 여권 도장 받기 (+{LANDMARK_REWARD})
             </Button>
           )}

@@ -1,13 +1,20 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { Mesh } from "three";
-import { LANDMARKS, viewPoint, type Landmark } from "@/lib/landmarks";
+import { MeshStandardMaterial, type Group, type Mesh } from "three";
+import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
+import { buildModel, modelTop } from "./shapeKit";
 
-/** Stylised world landmarks: four near the campus and ten on the outer world-tour road. */
+/** Draw distance for models and for name tags. */
+const SHOW_MODEL = 95;
+const SHOW_LABEL = 48;
+
+const scriptMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04 });
+
+/** World landmarks: four near the campus, ten on the tour road, and a hundred more in continent wedges beyond. */
 export function Landmarks() {
   return (
     <>
@@ -18,24 +25,59 @@ export function Landmarks() {
   );
 }
 
+function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
+  const dx = bx - ax,
+    dz = bz - az;
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2));
+  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+}
+
 function LandmarkSite({ l }: { l: Landmark }) {
   const near = useStore((s) => s.nearby === `landmark:${l.id}`);
   const stamped = useStore((s) => s.stamps.includes(l.id));
   const ring = useRef<Mesh>(null);
+  const site = useRef<Group>(null);
+  const [labelOn, setLabelOn] = useState(false);
   const [vx, vz] = viewPoint(l);
-  useFrame(({ clock }) => {
-    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
-  });
+  const geometry = useMemo(() => (l.model ? buildModel(l.model) : null), [l.model]);
+  const height = l.height || (l.model ? modelTop(l.model) : 12);
   const Model = MODELS[l.id];
+  // Turn script models so their front (+z) faces the spot where you stand to look at them.
+  const [fx, fz] = viewDir(l);
+  const facing = Math.atan2(fx, fz);
+
+  useFrame(({ clock, camera }) => {
+    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
+    const g = site.current;
+    if (!g) return;
+    const d = Math.hypot(camera.position.x - l.pos[0], camera.position.z - l.pos[1]);
+    let visible = d < SHOW_MODEL;
+    // While looking at a landmark, hide anything standing between the camera and it.
+    const focus = useStore.getState().nearby;
+    if (visible && focus?.startsWith("landmark:") && focus !== `landmark:${l.id}`) {
+      const f = LANDMARKS.find((x) => `landmark:${x.id}` === focus);
+      if (f && (distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, f.pos[0], f.pos[1]) < 9 || d < 14)) visible = false;
+    }
+    g.visible = visible;
+    // When focused on a landmark, only its own tag shows; otherwise nearby tags.
+    const focused = focus?.startsWith("landmark:");
+    const want = visible && (focused ? focus === `landmark:${l.id}` : d < (labelOn ? SHOW_LABEL + 6 : SHOW_LABEL));
+    if (want !== labelOn) setLabelOn(want);
+  });
+
   return (
-    <group>
+    <group ref={site}>
       <group position={[l.pos[0], 0, l.pos[1]]}>
         {Model && <Model />}
-        <Html position={[0, l.height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
-            {l.emoji} {l.name} {l.flag} {stamped && "✅"}
-          </div>
-        </Html>
+        {geometry && <mesh geometry={geometry} material={scriptMaterial} rotation={[0, facing, 0]} castShadow receiveShadow />}
+        {labelOn && (
+          <Html position={[0, height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+            <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
+              {l.emoji} {l.name} {l.flag} {stamped && "✅"}
+            </div>
+          </Html>
+        )}
       </group>
       <mesh ref={ring} position={[vx, 0.03, vz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
         <ringGeometry args={[1.0, 1.3, 32]} />
@@ -586,7 +628,7 @@ function Machu() {
   );
 }
 
-const MODELS: Record<string, () => React.JSX.Element> = {
+const MODELS: Record<string, (() => React.JSX.Element) | undefined> = {
   eiffel: Eiffel,
   liberty: Liberty,
   namsan: Namsan,
