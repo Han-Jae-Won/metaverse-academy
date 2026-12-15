@@ -1,5 +1,6 @@
 "use client";
 
+import { speakEn } from "@/lib/speech";
 import { useState } from "react";
 import type { CourseId, Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
@@ -71,14 +72,6 @@ export function CoursePanel({ courseId }: { courseId: CourseId }) {
   );
 }
 
-function speak(text: string) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
-}
 
 function LessonView({
   lesson,
@@ -161,7 +154,7 @@ function LessonView({
             {lesson.examples.map((ex) => (
               <li key={ex.en} className="flex items-start gap-3">
                 <button
-                  onClick={() => speak(ex.en)}
+                  onClick={() => speakEn(ex.en)}
                   className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
                   aria-label="발음 듣기"
                 >

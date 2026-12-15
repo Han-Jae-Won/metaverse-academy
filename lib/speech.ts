@@ -1,0 +1,104 @@
+"use client";
+
+import { useStore } from "./store";
+
+/**
+ * English text-to-speech with the Web Speech API, hardened for the usual failure modes:
+ * - Chrome drops speak() that comes straight after cancel(), so we wait a tick when something is playing.
+ * - Voices load asynchronously; without an explicit English voice some phones (Korean locale) stay silent.
+ * - Chrome can get stuck "paused"; resume() before speaking.
+ * - Utterances that get garbage-collected never fire events, so we keep a reference.
+ * When nothing starts, the student gets a toast that says what to check.
+ */
+
+let voices: SpeechSynthesisVoice[] = [];
+let current: SpeechSynthesisUtterance | null = null;
+let hinted = false;
+
+function supported() {
+  return typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+}
+
+function loadVoices() {
+  if (!supported()) return;
+  voices = window.speechSynthesis.getVoices();
+}
+
+if (supported()) {
+  loadVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+}
+
+function englishVoice(): SpeechSynthesisVoice | undefined {
+  if (!voices.length) loadVoices();
+  const en = voices.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("en"));
+  const us = en.filter((v) => /en-us/i.test(v.lang.replace("_", "-")));
+  const pick = (list: SpeechSynthesisVoice[]) =>
+    list.find((v) => /google|samantha|siri|natural|enhanced|premium/i.test(v.name)) ?? list.find((v) => v.localService) ?? list[0];
+  return pick(us) ?? pick(en);
+}
+
+function toast(msg: string) {
+  useStore.getState().showToast(msg);
+}
+
+function isInAppBrowser() {
+  return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+}
+
+function isMobile() {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+/** Speak English text. Returns false when the browser has no speech support at all. */
+export function speakEn(text: string, rate = 0.9): boolean {
+  if (!supported()) {
+    toast(isInAppBrowser() ? "🔇 이 앱 안 브라우저는 음성을 지원하지 않아요. 크롬이나 사파리로 열어 주세요" : "🔇 이 브라우저는 음성 재생을 지원하지 않아요");
+    return false;
+  }
+  const synth = window.speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  u.rate = rate;
+  u.volume = 1;
+  const v = englishVoice();
+  if (v) {
+    u.voice = v;
+    u.lang = v.lang;
+  }
+  let started = false;
+  u.onstart = () => {
+    started = true;
+  };
+  u.onerror = (e) => {
+    if (e.error === "interrupted" || e.error === "canceled") return;
+    toast(e.error === "not-allowed" ? "🔊 한 번 더 눌러 주세요" : "🔇 음성을 재생하지 못했어요. 볼륨과 무음 모드를 확인해 주세요");
+  };
+  current = u;
+
+  const go = () => {
+    synth.resume();
+    synth.speak(u);
+  };
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    setTimeout(go, 80);
+  } else go();
+
+  if (isMobile() && !hinted) {
+    hinted = true;
+    toast("🔊 소리가 안 들리면 무음 모드를 끄고 볼륨을 올려 주세요");
+  }
+  // Nothing started: usually no English voice installed, or an in-app browser.
+  setTimeout(() => {
+    if (started || current !== u || synth.speaking) return;
+    if (isInAppBrowser()) toast("🔇 앱 안 브라우저에서는 소리가 안 날 수 있어요. 크롬이나 사파리로 열어 주세요");
+    else if (!englishVoice()) toast("🔇 기기에 영어 음성이 없어요. 설정 > 텍스트 음성 변환에서 영어를 추가해 주세요");
+    else toast("🔇 음성이 재생되지 않았어요. 볼륨을 확인하고 다시 눌러 주세요");
+  }, 2500);
+  return true;
+}
+
+export function stopSpeaking() {
+  if (supported()) window.speechSynthesis.cancel();
+}

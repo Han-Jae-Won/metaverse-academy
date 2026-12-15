@@ -52,12 +52,4 @@ export function TopBar({ left, mid, right }: { left: ReactNode; mid?: ReactNode;
   );
 }
 
-export function speakEn(text: string, rate = 0.9) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = rate;
-  window.speechSynthesis.speak(u);
-  return true;
-}
+export { speakEn } from "@/lib/speech";

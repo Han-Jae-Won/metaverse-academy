@@ -1,18 +1,11 @@
 "use client";
 
+import { speakEn } from "@/lib/speech";
 import { LANDMARKS, LANDMARK_REWARD, REGIONS, viewPoint } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { teleportRequest } from "@/components/scene/Player";
 import { Button, Modal } from "./Modal";
 
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
-}
 
 /** Quick travel menu: jump straight to a landmark. */
 export function TravelPanel() {
@@ -93,7 +86,7 @@ export function LandmarkPanel({ id }: { id: string }) {
           <ul className="space-y-2">
             {l.phrases.map((p) => (
               <li key={p.en} className="flex items-start gap-3">
-                <button onClick={() => speak(p.en)} className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100" aria-label="발음 듣기">
+                <button onClick={() => speakEn(p.en)} className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100" aria-label="발음 듣기">
                   🔊
                 </button>
                 <div>
