@@ -54,7 +54,7 @@ function LandmarkSite({ l }: { l: Landmark }) {
   const facing = Math.atan2(fx, fz);
 
   useFrame(({ clock, camera }) => {
-    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
+    if (ring.current?.visible) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
     const g = site.current;
     if (!g) return;
     const d = Math.hypot(camera.position.x - l.pos[0], camera.position.z - l.pos[1]);
@@ -66,6 +66,7 @@ function LandmarkSite({ l }: { l: Landmark }) {
       if (f && (distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, f.pos[0], f.pos[1]) < 9 || d < 14)) visible = false;
     }
     g.visible = visible;
+    if (ring.current) ring.current.visible = d < 45;
     // When focused on a landmark, only its own tag shows; otherwise nearby tags.
     const focused = focus?.startsWith("landmark:");
     const want = visible && (focused ? focus === `landmark:${l.id}` : d < (labelOn ? SHOW_LABEL + 6 : SHOW_LABEL));

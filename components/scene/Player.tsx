@@ -44,7 +44,7 @@ export function Player() {
   const speed = useRef(0);
   const pos = useRef<[number, number]>([...SPAWN]);
   const heading = useRef(Math.PI); // facing -z
-  const { camera } = useThree();
+  const { camera, gl, scene } = useThree();
   const camTarget = useRef(new Vector3());
   const camOffset = useRef(CAM_OFFSET.clone());
   const camLook = useRef(new Vector3(0, 1.5, 0));
@@ -67,7 +67,7 @@ export function Player() {
   useEffect(() => {
     // Test hook: /campus?debug=1 exposes the store and player position for automated checks.
     if (new URLSearchParams(window.location.search).has("debug")) {
-      Object.assign(window, { __academy: { store: useStore, pos, teleport: (x: number, z: number) => (pos.current = [x, z]) } });
+      Object.assign(window, { __academy: { store: useStore, pos, gl, scene, teleport: (x: number, z: number) => (pos.current = [x, z]) } });
     }
     const down = (e: KeyboardEvent) => {
       if (isTyping()) return;

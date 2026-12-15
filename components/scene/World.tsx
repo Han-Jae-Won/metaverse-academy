@@ -6,6 +6,7 @@ import { Html } from "@react-three/drei";
 import { Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh, type Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { weather, weathered } from "./materials";
+import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
@@ -246,7 +247,6 @@ function NoticeBoard() {
 }
 
 function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
-  const trunks = useRef<InstancedMesh>(null);
   const items = useMemo(() => {
     const rnd = seeded(42);
     const out: { x: number; z: number; s: number; pine: boolean; rot: number }[] = [];
@@ -283,14 +283,40 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
     return out;
   }, []);
 
-  const pines = useMemo(() => items.filter((t) => t.pine), [items]);
-  const broad = useMemo(() => items.filter((t) => !t.pine), [items]);
+  // Split the forest into map tiles so the camera (and the sun's shadow camera)
+  // only draws the tiles it can actually see.
+  const chunks = useMemo(() => {
+    const map = new Map<string, typeof items>();
+    for (const t of items) {
+      const k = `${Math.floor(t.x / 36)},${Math.floor(t.z / 36)}`;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(t);
+    }
+    return [...map.values()];
+  }, [items]);
+  const shadows = useGraphics((s) => s.quality) === "high";
+  return (
+    <>
+      {chunks.map((list, i) => (
+        <TreeChunk key={i} items={list} seed={i} leafTone={leafTone} shadows={shadows} />
+      ))}
+    </>
+  );
+}
+
+type TreeItem = { x: number; z: number; s: number; pine: boolean; rot: number };
+
+function TreeChunk({ items, seed, leafTone, shadows }: { items: TreeItem[]; seed: number; leafTone: [number, number]; shadows: boolean }) {
+  const trunks = useRef<InstancedMesh>(null);
   const pineLeaves = useRef<InstancedMesh>(null);
   const broadLeaves = useRef<InstancedMesh>(null);
+  const pines = useMemo(() => items.filter((t) => t.pine), [items]);
+  const broad = useMemo(() => items.filter((t) => !t.pine), [items]);
 
   useEffect(() => {
     const o = new Object3D();
-    const rnd = seeded(7);
+    const rnd = seeded(7 + seed);
+    const c = new Color();
     items.forEach((t, i) => {
       o.position.set(t.x, 0.6 * t.s * (t.pine ? 1 : 1.3), t.z);
       o.rotation.set(0, t.rot, 0);
@@ -298,43 +324,46 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
       o.updateMatrix();
       trunks.current?.setMatrixAt(i, o.matrix);
     });
-    const place = (list: typeof items, mesh: InstancedMesh | null, light: number) => {
+    const place = (list: TreeItem[], mesh: InstancedMesh | null, light: number) => {
+      if (!mesh) return;
       list.forEach((t, i) => {
         o.position.set(t.x, 0, t.z);
         o.rotation.set(0, t.rot, 0);
         o.scale.setScalar(t.s);
         o.updateMatrix();
-        mesh?.setMatrixAt(i, o.matrix);
-        mesh?.setColorAt(i, new Color().setHSL(leafTone[0] + rnd() * 0.07 - 0.02, leafTone[1] * (0.75 + rnd() * 0.3), light + rnd() * 0.08));
+        mesh.setMatrixAt(i, o.matrix);
+        mesh.setColorAt(i, c.setHSL(leafTone[0] + rnd() * 0.07 - 0.02, leafTone[1] * (0.75 + rnd() * 0.3), light + rnd() * 0.08));
       });
-      if (mesh) {
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
     };
     place(pines, pineLeaves.current, 0.2);
     place(broad, broadLeaves.current, 0.27);
-    if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
-  }, [items, pines, broad, leafTone]);
+    if (trunks.current) {
+      trunks.current.instanceMatrix.needsUpdate = true;
+      trunks.current.computeBoundingSphere();
+    }
+  }, [items, pines, broad, leafTone, seed]);
 
   return (
     <>
-      <instancedMesh ref={trunks} args={[trunkGeo, barkMat, items.length]} castShadow raycast={() => null} />
-      <instancedMesh ref={pineLeaves} args={[pineGeo, leafMat, pines.length]} castShadow receiveShadow raycast={() => null} />
-      <instancedMesh ref={broadLeaves} args={[broadGeo, leafMat, broad.length]} castShadow receiveShadow raycast={() => null} />
+      <instancedMesh ref={trunks} args={[trunkGeo, barkMat, items.length]} castShadow={shadows} raycast={() => null} />
+      {pines.length > 0 && <instancedMesh ref={pineLeaves} args={[pineGeo, leafMat, pines.length]} castShadow={shadows} receiveShadow raycast={() => null} />}
+      {broad.length > 0 && <instancedMesh ref={broadLeaves} args={[broadGeo, leafMat, broad.length]} castShadow={shadows} receiveShadow raycast={() => null} />}
     </>
   );
 }
 
 // Tree shapes: a layered conifer and a round broadleaf crown, each one merged mesh.
-const trunkGeo = new CylinderGeometry(0.14, 0.26, 1.2, 7);
+const trunkGeo = new CylinderGeometry(0.14, 0.26, 1.2, 5, 1, true);
 const pineGeo = (() => {
   const layers: BufferGeometry[] = [
     [1.25, 1.5, 1.55],
     [0.98, 1.35, 2.35],
     [0.7, 1.2, 3.1],
     [0.42, 1.0, 3.75],
-  ].map(([r, h, y]) => new ConeGeometry(r, h, 9).translate(0, y, 0));
+  ].map(([r, h, y]) => new ConeGeometry(r, h, 7, 1, true).translate(0, y, 0));
   return mergeGeometries(layers)!;
 })();
 const broadGeo = (() => {
@@ -344,7 +373,7 @@ const broadGeo = (() => {
     [-0.6, 2.2, -0.2, 0.9],
     [0.1, 2.0, -0.7, 0.8],
     [-0.2, 3.05, 0.2, 0.75],
-  ].map(([x, y, z, r]) => new IcosahedronGeometry(r, 1).translate(x, y, z));
+  ].map(([x, y, z, r]) => new IcosahedronGeometry(r, 0).translate(x, y, z));
   return mergeGeometries(blobs)!;
 })();
 const barkMat = weathered({ color: "#5b3a24", roughness: 1 }, { scale: 0.15, strength: 0.35, tint: "#2b1d14" });

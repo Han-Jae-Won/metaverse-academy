@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Sky } from "@react-three/drei";
-import { EffectComposer, N8AO, Bloom, SMAA, Vignette, HueSaturation } from "@react-three/postprocessing";
+import { Environment, PerformanceMonitor, Sky } from "@react-three/drei";
 import { ACESFilmicToneMapping, PCFSoftShadowMap, Vector3, type DirectionalLight } from "three";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
@@ -11,13 +10,14 @@ import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
 
+const Effects = lazy(() => import("./Effects"));
+
 export default function CampusCanvas({ hall }: { hall: Hall }) {
   const t = hall.theme;
   const quality = useGraphics((s) => s.quality);
   const high = quality === "high";
   return (
     <Canvas
-      key={quality}
       shadows={{ type: PCFSoftShadowMap }}
       dpr={high ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: !high, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.92, powerPreference: "high-performance" }}
@@ -40,14 +40,12 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       <Player />
       <RemotePlayers />
       {high && (
-        <EffectComposer multisampling={0} enableNormalPass={false}>
-          <N8AO aoRadius={2.2} distanceFalloff={1} intensity={2.8} quality="medium" halfRes />
-          <Bloom luminanceThreshold={1} intensity={0.25} mipmapBlur />
-          <HueSaturation saturation={-0.06} />
-          <Vignette offset={0.3} darkness={0.45} />
-          <SMAA />
-        </EffectComposer>
+        <Suspense fallback={null}>
+          <Effects />
+        </Suspense>
       )}
+      {/* If high quality cannot keep up on this device, drop to the light mode once. */}
+      {high && <PerformanceMonitor flipflops={1} onDecline={() => useGraphics.getState().setQuality("low", true)} />}
     </Canvas>
   );
 }

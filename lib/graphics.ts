@@ -20,12 +20,16 @@ function guess(): Quality {
   return coarse || weak ? "low" : "high";
 }
 
-export const useGraphics = create<{ quality: Quality; setQuality: (q: Quality) => void }>((set) => ({
+export const useGraphics = create<{ quality: Quality; autoLowered: boolean; setQuality: (q: Quality, auto?: boolean) => void }>((set) => ({
   quality: guess(),
-  setQuality: (quality) => {
-    try {
-      window.localStorage.setItem(KEY, quality);
-    } catch {}
-    set({ quality });
+  autoLowered: false,
+  /** auto = lowered by the frame-rate monitor; not remembered, so a faster day can try high again. */
+  setQuality: (quality, auto = false) => {
+    if (!auto) {
+      try {
+        window.localStorage.setItem(KEY, quality);
+      } catch {}
+    }
+    set({ quality, autoLowered: auto });
   },
 }));

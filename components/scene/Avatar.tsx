@@ -87,7 +87,7 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, emo
         </mesh>
         {/* head */}
         <mesh position={[0, 1.95, 0]} castShadow>
-          <sphereGeometry args={[0.38, 24, 24]} />
+          <sphereGeometry args={[0.38, 18, 14]} />
           <meshStandardMaterial color="#ffe4c4" roughness={0.7} />
         </mesh>
         {/* eyes (face +z) */}
