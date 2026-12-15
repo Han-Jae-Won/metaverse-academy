@@ -1,18 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, useStore, type Emote } from "@/lib/store";
 import { BUILDINGS } from "@/components/scene/layout";
-import { CoursePanel } from "./CoursePanel";
-import { HallPanel } from "./HallPanel";
-import { GamesPanel } from "./GamesPanel";
-import { ShopPanel } from "./ShopPanel";
 import { PlazaPanel } from "./PlazaPanel";
 import { ProgressBar } from "./Modal";
 import { ChatBox } from "./ChatBox";
-import { PortalPanel } from "./PortalPanel";
-import { LandmarkPanel, TravelPanel } from "./TravelPanels";
 import { LANDMARKS } from "@/lib/landmarks";
 import { HALLS, hallCourseIds } from "@/lib/halls";
 import { courseKind } from "@/lib/courses";
@@ -20,11 +15,23 @@ import { Minimap } from "./Minimap";
 import { useGraphics } from "@/lib/graphics";
 import { useTrip } from "@/components/scene/Trip";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
-import { AnimalPanel, ZooBookPanel } from "./ZooPanels";
-import { BreathPanel, JournalPanel, SoundPanel } from "./MeditationPanels";
-import { FeedPanel } from "./FeedPanel";
 import { ANIMALS } from "@/lib/animals";
 import { streak } from "@/lib/store";
+
+// Panels load when first opened, so entering a hall downloads less.
+const CoursePanel = dynamic(() => import("./CoursePanel").then((m) => m.CoursePanel), { ssr: false });
+const GamesPanel = dynamic(() => import("./GamesPanel").then((m) => m.GamesPanel), { ssr: false });
+const ShopPanel = dynamic(() => import("./ShopPanel").then((m) => m.ShopPanel), { ssr: false });
+const PortalPanel = dynamic(() => import("./PortalPanel").then((m) => m.PortalPanel), { ssr: false });
+const LandmarkPanel = dynamic(() => import("./TravelPanels").then((m) => m.LandmarkPanel), { ssr: false });
+const TravelPanel = dynamic(() => import("./TravelPanels").then((m) => m.TravelPanel), { ssr: false });
+const AnimalPanel = dynamic(() => import("./ZooPanels").then((m) => m.AnimalPanel), { ssr: false });
+const ZooBookPanel = dynamic(() => import("./ZooPanels").then((m) => m.ZooBookPanel), { ssr: false });
+const BreathPanel = dynamic(() => import("./MeditationPanels").then((m) => m.BreathPanel), { ssr: false });
+const JournalPanel = dynamic(() => import("./MeditationPanels").then((m) => m.JournalPanel), { ssr: false });
+const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
+const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
+const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
   { id: "wave", icon: "👋", key: "1" },
@@ -61,6 +68,16 @@ export function Hud() {
             : "";
   const hall = HALLS[hallId];
   const [cardOpen, setCardOpen] = useState(true);
+  // After the world is up, fetch the panels quietly so opening one is instant.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void import("./TravelPanels");
+      void import("./CoursePanel");
+      void import("./GamesPanel");
+      void import("./HallPanel");
+    }, 5000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (window.innerWidth < 640) setCardOpen(false);
   }, []);
