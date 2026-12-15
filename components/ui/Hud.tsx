@@ -15,6 +15,7 @@ import { LandmarkPanel, TravelPanel } from "./TravelPanels";
 import { LANDMARKS } from "@/lib/landmarks";
 import { HALLS } from "@/lib/halls";
 import { Minimap } from "./Minimap";
+import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 
 const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
   { id: "wave", icon: "👋", key: "1" },
@@ -48,6 +49,7 @@ export function Hud() {
         <div className="mb-1 text-xs font-bold text-indigo-600">
           {HALLS[hallId].emoji} {HALLS[hallId].name}
         </div>
+        <LevelBadge />
         <div className="flex items-center justify-between">
           <span className="font-bold text-slate-800">{name || "학생"}</span>
           <span className="font-extrabold text-amber-600">🪙 {coins}</span>
@@ -72,6 +74,7 @@ export function Hud() {
 
       {/* top-right: travel + help */}
       <div className="fixed right-3 top-3 z-20 flex gap-2">
+        <DailyButton />
         <button
           onClick={() => setPanel("travel")}
           className="rounded-full bg-amber-400/95 px-4 py-2 font-semibold text-amber-950 shadow-lg backdrop-blur hover:bg-amber-300"
@@ -132,6 +135,8 @@ export function Hud() {
       {panel === "games" && <GamesPanel />}
       {panel === "shop" && <ShopPanel />}
       {panel === "plaza" && <PlazaPanel />}
+      {panel === "daily" && <DailyPanel />}
+      <RetentionLayer />
     </>
   );
 }
