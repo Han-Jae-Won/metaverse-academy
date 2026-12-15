@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
-import type { HatId } from "./shop";
+import type { HatId, Look } from "./shop";
 import type { Emote } from "./store";
 
 /**
@@ -14,7 +14,7 @@ import type { Emote } from "./store";
  *   That is enough to try the feature locally.
  */
 
-export type PeerProfile = { name: string; color: string; hat: HatId };
+export type PeerProfile = { name: string; color: string; hat: HatId; look?: Look };
 export type PeerPos = { x: number; z: number; h: number; m: number }; // m = moving speed 0..1
 export type ChatLine = { id: string; from: string; name: string; text: string; at: number };
 

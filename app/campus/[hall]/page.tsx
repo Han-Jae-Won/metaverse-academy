@@ -45,10 +45,10 @@ export default function CampusPage() {
     if (!ready) return;
     void loadContent();
     const s = useStore.getState();
-    connect({ name: s.name, color: s.bodyColor, hat: s.hat }, hallId!);
+    connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look }, hallId!);
     const unsub = useStore.subscribe((st, prev) => {
-      if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat) {
-        updateProfile({ name: st.name, color: st.bodyColor, hat: st.hat });
+      if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look) {
+        updateProfile({ name: st.name, color: st.bodyColor, hat: st.hat, look: st.look });
       }
       if (st.emote && st.emote !== prev.emote) sendEmote(st.emote);
     });

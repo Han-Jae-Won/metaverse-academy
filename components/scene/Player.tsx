@@ -11,11 +11,15 @@ import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
+import { myEmotes } from "@/lib/shop";
+import { Pet } from "./Pet";
 import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
 import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
+/** Touch stick input, -1..1 (y down = toward the camera). */
+export const joystick = { x: 0, y: 0 };
 /** Set to jump the player somewhere (quick travel); consumed on the next frame. */
 export const teleportRequest: { current: [number, number] | null } = { current: null };
 
@@ -48,10 +52,12 @@ export function Player() {
   const camTarget = useRef(new Vector3());
   const camOffset = useRef(CAM_OFFSET.clone());
   const camLook = useRef(new Vector3(0, 1.5, 0));
+  const steerYaw = useRef<[number, number] | null>(null);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
   const hat = useStore((s) => s.hat);
+  const look = useStore((s) => s.look);
   const emote = useStore((s) => s.emote);
   const myBubble = usePeers((s) => {
     const last = s.chat.findLast((c) => c.from === s.myId);
@@ -67,7 +73,20 @@ export function Player() {
   useEffect(() => {
     // Test hook: /campus?debug=1 exposes the store and player position for automated checks.
     if (new URLSearchParams(window.location.search).has("debug")) {
-      Object.assign(window, { __academy: { store: useStore, pos, gl, scene, teleport: (x: number, z: number) => (pos.current = [x, z]) } });
+      Object.assign(window, { __academy: {
+          store: useStore,
+          pos,
+          gl,
+          scene,
+          // screen-space direction of a ground step, for movement tests
+          project: (a: [number, number], b: [number, number]) => {
+            const pa = new Vector3(a[0], 0, a[1]).project(camera);
+            const pb = new Vector3(b[0], 0, b[1]).project(camera);
+            const x = pb.x - pa.x,
+              y = pb.y - pa.y;
+            const n = Math.hypot(x, y) || 1;
+            return [+(x / n).toFixed(2), +(y / n).toFixed(2)];
+          }, teleport: (x: number, z: number) => (pos.current = [x, z]) } });
     }
     const down = (e: KeyboardEvent) => {
       if (isTyping()) return;
@@ -82,8 +101,12 @@ export function Player() {
         moveTarget.current = null;
       }
       if (e.code === "KeyE" && st.nearby) st.setPanel(st.nearby);
-      const emotes = { Digit1: "wave", Digit2: "jump", Digit3: "spin", Digit4: "clap" } as const;
-      if (e.code in emotes) st.playEmote(emotes[e.code as keyof typeof emotes]);
+      const n = /^Digit([1-9])$/.exec(e.code);
+      if (n) {
+        const list = myEmotes(st.owned);
+        const pick = list[Number(n[1]) - 1];
+        if (pick) st.playEmote(pick);
+      }
     };
     const up = (e: KeyboardEvent) => {
       keys.current[e.code] = false;
@@ -148,10 +171,37 @@ export function Player() {
     let dx = 0,
       dz = 0;
     if (!st.panel) {
-      if (k.KeyW || k.ArrowUp) dz -= 1;
-      if (k.KeyS || k.ArrowDown) dz += 1;
-      if (k.KeyA || k.ArrowLeft) dx -= 1;
-      if (k.KeyD || k.ArrowRight) dx += 1;
+      // Keys and the touch stick are screen-relative: "up" walks away from the camera.
+      let ix = 0,
+        iz = 0;
+      if (k.KeyW || k.ArrowUp) iz -= 1;
+      if (k.KeyS || k.ArrowDown) iz += 1;
+      if (k.KeyA || k.ArrowLeft) ix -= 1;
+      if (k.KeyD || k.ArrowRight) ix += 1;
+      if (ix === 0 && iz === 0) {
+        ix = joystick.x;
+        iz = joystick.y;
+      }
+      if (ix !== 0 || iz !== 0) {
+        // Lock the camera's facing while steering, so the camera swinging round
+        // (for example near a landmark) does not change which way "up" means.
+        if (!steerYaw.current) {
+          camera.getWorldDirection(tmpV);
+          const n = Math.hypot(tmpV.x, tmpV.z) || 1;
+          steerYaw.current = [tmpV.x / n, tmpV.z / n];
+        }
+        const [fx, fz] = steerYaw.current;
+        // forward = (fx, fz), right = (-fz, fx)
+        dx = fx * -iz + -fz * ix;
+        dz = fz * -iz + fx * ix;
+        const m = Math.hypot(ix, iz);
+        if (m < 1) {
+          // analog stick: keep partial tilt as slower walking
+          const l = Math.hypot(dx, dz) || 1;
+          dx = (dx / l) * m;
+          dz = (dz / l) * m;
+        }
+      } else steerYaw.current = null;
       if (dx === 0 && dz === 0 && moveTarget.current) {
         const tx = moveTarget.current[0] - pos.current[0];
         const tz = moveTarget.current[1] - pos.current[1];
@@ -165,8 +215,8 @@ export function Player() {
     }
     const len = Math.hypot(dx, dz);
     const running = k.ShiftLeft || k.ShiftRight;
-    const v = running ? RUN : WALK;
-    if (len > 0) {
+    const v = (running ? RUN : WALK) * Math.min(1, Math.max(len, moveTarget.current ? 1 : 0.35));
+    if (len > 0.05) {
       dx /= len;
       dz /= len;
       const [nx, nz] = resolveCollision(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt);
@@ -239,9 +289,10 @@ export function Player() {
 
   return (
     <>
-    <TripVehicle color={color} />
+    <TripVehicle color={color} paint={look.ride || undefined} />
+    {look.pet && <Pet kind={look.pet} follow={group} />}
     <group ref={group}>
-      <Avatar color={color} hat={hat} emote={emote} speedRef={speed} />
+      <Avatar color={color} hat={hat} look={look} emote={emote} speedRef={speed} />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {myBubble && <ChatBubble text={myBubble.text} />}

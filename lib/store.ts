@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CourseId } from "./courses";
-import type { HatId } from "./shop";
+import type { EmoteId, HatId, Look, LookSlot } from "./shop";
 import type { HallId } from "./halls";
 import { useContent } from "./content-client";
 
@@ -16,12 +16,14 @@ export type Certificate = { courseId: CourseId; issuedAt: string; serial: string
  * ("course", "games", "breath", "feed:news-top"), plus "plaza", "travel", "landmark:<id>", "animal:<id>".
  */
 export type PanelId = string | null;
-export type Emote = "wave" | "jump" | "spin" | "clap" | null;
+export type Emote = EmoteId | null;
 
 type Persisted = {
   name: string;
   bodyColor: string;
   hat: HatId;
+  /** Outfit, accessory, pet and ride paint from the shop. */
+  look: Look;
   coins: number;
   owned: string[]; // shop item ids
   completedLessons: Record<string, true>;
@@ -50,6 +52,7 @@ type Ui = {
 type Actions = {
   setProfile: (name: string, bodyColor: string) => void;
   setHat: (hat: HatId) => void;
+  setLook: (slot: LookSlot, value: string) => void;
   setBodyColor: (c: string) => void;
   addCoins: (n: number, reason?: string) => void;
   buy: (id: string, price: number) => boolean;
@@ -72,6 +75,7 @@ const initial: Persisted = {
   name: "",
   bodyColor: "#60a5fa",
   hat: "none",
+  look: {},
   coins: 0,
   owned: [],
   completedLessons: {},
@@ -119,6 +123,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
 
       setProfile: (name, bodyColor) => set({ name, bodyColor }),
       setHat: (hat) => set({ hat }),
+      setLook: (slot, value) => set({ look: { ...get().look, [slot]: value } }),
       setBodyColor: (bodyColor) => set({ bodyColor }),
       addCoins: (n, reason) => {
         set({ coins: get().coins + n });
@@ -209,6 +214,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
         name: s.name,
         bodyColor: s.bodyColor,
         hat: s.hat,
+        look: s.look,
         coins: s.coins,
         owned: s.owned,
         completedLessons: s.completedLessons,

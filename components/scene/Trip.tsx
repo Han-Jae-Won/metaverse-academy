@@ -67,7 +67,7 @@ export function tripPoint(t: Trip, u: number) {
 }
 
 /** The vehicle (and, for trains, the track it runs on). */
-export function TripVehicle({ color }: { color: string }) {
+export function TripVehicle({ color, paint }: { color: string; paint?: string }) {
   const root = useRef<Group>(null);
   const plane = useRef<Group>(null);
   const train = useRef<Group>(null);
@@ -159,7 +159,7 @@ export function TripVehicle({ color }: { color: string }) {
         </mesh>
         <mesh position={[0, 0.9, -2.7]} castShadow>
           <boxGeometry args={[0.12, 1.6, 1.1]} />
-          <meshStandardMaterial color="#2563eb" />
+          <meshStandardMaterial color={paint ?? "#2563eb"} />
         </mesh>
         {/* windows stripe and cockpit */}
         <mesh position={[0, 0.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -195,7 +195,7 @@ export function TripVehicle({ color }: { color: string }) {
           <group key={z} position={[0, 0.25, z]}>
             <mesh position={[0, 1.15, 0]} castShadow>
               <boxGeometry args={[2, 2, 4]} />
-              <meshStandardMaterial color={i === 0 ? "#dc2626" : "#f1f5f9"} metalness={0.2} roughness={0.5} />
+              <meshStandardMaterial color={i === 0 ? (paint ?? "#dc2626") : "#f1f5f9"} metalness={0.2} roughness={0.5} />
             </mesh>
             <mesh position={[0, 1.45, 0]}>
               <boxGeometry args={[2.04, 0.6, 3.4]} />
@@ -208,7 +208,7 @@ export function TripVehicle({ color }: { color: string }) {
             {i === 0 && (
               <mesh position={[0, 1, 2.2]} rotation={[0.5, 0, 0]} castShadow>
                 <boxGeometry args={[1.9, 1.4, 0.8]} />
-                <meshStandardMaterial color="#dc2626" />
+                <meshStandardMaterial color={paint ?? "#dc2626"} />
               </mesh>
             )}
           </group>
@@ -246,11 +246,11 @@ export function TripVehicle({ color }: { color: string }) {
       <group ref={car}>
         <mesh position={[0, 0.7, 0]} castShadow>
           <boxGeometry args={[1.9, 0.75, 3.8]} />
-          <meshStandardMaterial color="#f59e0b" metalness={0.45} roughness={0.3} />
+          <meshStandardMaterial color={paint ?? "#f59e0b"} metalness={0.45} roughness={0.3} />
         </mesh>
         <mesh position={[0, 1.35, -0.3]} castShadow>
           <boxGeometry args={[1.7, 0.65, 2]} />
-          <meshStandardMaterial color="#fbbf24" metalness={0.4} roughness={0.3} />
+          <meshStandardMaterial color={paint ?? "#fbbf24"} metalness={0.4} roughness={0.3} />
         </mesh>
         <mesh position={[0, 1.35, -0.3]}>
           <boxGeometry args={[1.74, 0.45, 1.8]} />

@@ -7,6 +7,7 @@ import type { Group } from "three";
 import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
 import { Avatar } from "./Avatar";
+import { Pet } from "./Pet";
 import { ChatBubble } from "./Player";
 
 const BUBBLE_MS = 6000;
@@ -71,8 +72,10 @@ function RemotePlayer({ id }: { id: string }) {
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
+    <>
+    {peer.look?.pet && <Pet kind={peer.look.pet} follow={g} />}
     <group ref={g} position={[0, -100, 0]}>
-      <Avatar color={peer.color} hat={peer.hat} emote={emote} speedRef={speed} />
+      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}
@@ -82,5 +85,6 @@ function RemotePlayer({ id }: { id: string }) {
         </div>
       </Html>
     </group>
+    </>
   );
 }

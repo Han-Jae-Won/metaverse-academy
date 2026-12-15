@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { courseList, useContent } from "@/lib/content-client";
-import { progressOf, useStore, type Emote } from "@/lib/store";
+import { progressOf, useStore } from "@/lib/store";
 import { BUILDINGS } from "@/components/scene/layout";
 import { PlazaPanel } from "./PlazaPanel";
 import { ProgressBar } from "./Modal";
@@ -13,6 +13,8 @@ import { HALLS, hallCourseIds } from "@/lib/halls";
 import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 import { useGraphics } from "@/lib/graphics";
+import { EMOTE_ICONS, myEmotes } from "@/lib/shop";
+import { Joystick } from "./Joystick";
 import { useTrip } from "@/components/scene/Trip";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
@@ -36,12 +38,6 @@ const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.Soun
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 
-const EMOTES: { id: Exclude<Emote, null>; icon: string; key: string }[] = [
-  { id: "wave", icon: "👋", key: "1" },
-  { id: "jump", icon: "🦘", key: "2" },
-  { id: "spin", icon: "🌀", key: "3" },
-  { id: "clap", icon: "👏", key: "4" },
-];
 
 export function Hud() {
   const content = useContent((s) => s.content);
@@ -55,6 +51,8 @@ export function Hud() {
   const setPanel = useStore((s) => s.setPanel);
   const hallId = useStore((s) => s.hallId);
   const playEmote = useStore((s) => s.playEmote);
+  const owned = useStore((s) => s.owned);
+  const emotes = myEmotes(owned);
 
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
   const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
@@ -148,6 +146,7 @@ export function Hud() {
       </div>
 
       <TripBanner />
+      <Joystick />
       <PhotoModal />
 
       {/* top-right: travel + help (icons only on phones) */}
@@ -184,16 +183,16 @@ export function Hud() {
 
       {/* bottom: emotes */}
       {!panel && (
-        <div className="fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-2xl bg-white/80 p-2 shadow-lg backdrop-blur">
-          {EMOTES.map((e) => (
+        <div className="fixed bottom-4 left-1/2 z-20 flex max-w-[92vw] -translate-x-1/2 gap-2 overflow-x-auto rounded-2xl bg-white/80 p-2 shadow-lg backdrop-blur">
+          {emotes.map((id, i) => (
             <button
-              key={e.id}
-              onClick={() => playEmote(e.id)}
-              className="relative h-12 w-12 rounded-xl bg-white text-2xl shadow hover:scale-110"
-              aria-label={e.id}
+              key={id}
+              onClick={() => playEmote(id)}
+              className="relative h-12 w-12 shrink-0 rounded-xl bg-white text-2xl shadow hover:scale-110"
+              aria-label={id}
             >
-              {e.icon}
-              <span className="absolute bottom-0.5 right-1 text-[10px] font-bold text-slate-400">{e.key}</span>
+              {EMOTE_ICONS[id]}
+              <span className="absolute bottom-0.5 right-1 hidden text-[10px] font-bold text-slate-400 sm:inline">{i + 1}</span>
             </button>
           ))}
           <button
