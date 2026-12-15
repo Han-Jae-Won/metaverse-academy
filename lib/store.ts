@@ -9,7 +9,7 @@ import { useContent } from "./content-client";
 
 export type Certificate = { courseId: CourseId; issuedAt: string; serial: string; score: number };
 
-export type PanelId = "course" | "games" | "shop" | "hall" | "plaza" | "portal" | "travel" | `landmark:${string}` | null;
+export type PanelId = "course" | "daily" | "games" | "shop" | "hall" | "plaza" | "portal" | "travel" | `landmark:${string}` | null;
 export type Emote = "wave" | "jump" | "spin" | "clap" | null;
 
 type Persisted = {
