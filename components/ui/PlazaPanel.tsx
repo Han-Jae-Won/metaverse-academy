@@ -40,7 +40,7 @@ export function PlazaPanel() {
             <li>⌨️ WASD / 방향키: 이동</li>
             <li>⇧ Shift: 달리기</li>
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
-            <li>E: 건물 입장</li>
+            <li>⭕ 빛나는 원 진입: 건물·명소·독서실 자동 입장 (E 키로 다시 열기)</li>
             <li>Enter: 채팅</li>
             <li>M: 미니맵 열기/접기 (지도 누르면 이동)</li>
             <li>1 👋 2 🦘 3 🌀 4 👏: 동작</li>

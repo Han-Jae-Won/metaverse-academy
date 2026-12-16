@@ -24,27 +24,41 @@ export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
 
   return (
     <group>
-      {/* Wooden deck platform */}
+      {/* Wooden deck platform + neat low trim */}
       <mesh position={[STUDY_ZONE_POS[0], 0.05, STUDY_ZONE_POS[1]]} receiveShadow>
-        <boxGeometry args={[6.2, 0.1, 5.4]} />
+        <boxGeometry args={[6.4, 0.1, 5.6]} />
         <meshStandardMaterial color="#b08968" roughness={0.9} />
       </mesh>
-      {/* Pergola pillars & roof slats */}
-      {[
-        [-2.8, -2.4],
-        [2.8, -2.4],
-        [-2.8, 2.4],
-        [2.8, 2.4],
-      ].map(([dx, dz], i) => (
-        <mesh key={i} position={[STUDY_ZONE_POS[0] + dx, 1.85, STUDY_ZONE_POS[1] + dz]} castShadow>
-          <boxGeometry args={[0.2, 3.6, 0.2]} />
+      {/* Open-sky terrace: back arch & warm string bulbs only (no roof slab blocking top-down camera) */}
+      {[-2.9, 2.9].map((dx, i) => (
+        <mesh key={i} position={[STUDY_ZONE_POS[0] + dx, 1.55, STUDY_ZONE_POS[1] - 2.55]} castShadow>
+          <boxGeometry args={[0.18, 3.0, 0.18]} />
           <meshStandardMaterial color="#7f5539" roughness={0.85} />
         </mesh>
       ))}
-      <mesh position={[STUDY_ZONE_POS[0], 3.7, STUDY_ZONE_POS[1]]} castShadow>
-        <boxGeometry args={[6.5, 0.18, 5.7]} />
+      {/* Back top beam */}
+      <mesh position={[STUDY_ZONE_POS[0], 3.0, STUDY_ZONE_POS[1] - 2.55]} castShadow>
+        <boxGeometry args={[6.1, 0.16, 0.18]} />
         <meshStandardMaterial color="#9c6644" roughness={0.85} />
       </mesh>
+      {/* Warm string bulbs along the back beam */}
+      {[-2.2, -1.1, 0, 1.1, 2.2].map((dx, i) => (
+        <mesh key={i} position={[STUDY_ZONE_POS[0] + dx, 2.84, STUDY_ZONE_POS[1] - 2.55]}>
+          <sphereGeometry args={[0.09, 10, 10]} />
+          <meshStandardMaterial
+            color="#fef08a"
+            emissive="#fbbf24"
+            emissiveIntensity={lampsOn || mode === "study" ? 2.2 : 0.6}
+          />
+        </mesh>
+      ))}
+      {/* Low corner bollards on the front edge so the terrace feels framed without obscuring avatars */}
+      {[-2.9, 2.9].map((dx, i) => (
+        <mesh key={i} position={[STUDY_ZONE_POS[0] + dx, 0.45, STUDY_ZONE_POS[1] + 2.55]} castShadow>
+          <boxGeometry args={[0.16, 0.8, 0.16]} />
+          <meshStandardMaterial color="#7f5539" roughness={0.85} />
+        </mesh>
+      ))}
 
       {/* 4 Study Desks */}
       {STUDY_SEATS.map((seat, idx) => (
@@ -99,8 +113,8 @@ export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
       {/* Warm study light at night */}
       {lampsOn && <pointLight position={[STUDY_ZONE_POS[0], 2.9, STUDY_ZONE_POS[1]]} color="#fde68a" intensity={6} distance={12} decay={2} />}
 
-      {/* Label */}
-      <Html position={[STUDY_ZONE_POS[0], 4.4, STUDY_ZONE_POS[1]]} center distanceFactor={20} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+      {/* Label placed cleanly on the back arch so it never overlaps seated players */}
+      <Html position={[STUDY_ZONE_POS[0], 3.55, STUDY_ZONE_POS[1] - 2.55]} center distanceFactor={20} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
         <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-3 py-1 text-sm font-bold text-amber-900 shadow">
           📖 3D 뽀모도로 독서실
         </div>

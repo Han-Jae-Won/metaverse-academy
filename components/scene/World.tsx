@@ -228,57 +228,71 @@ function Building({ b }: { b: BuildingDef }) {
 }
 
 function NoticeBoard() {
+  const near = useStore((s) => s.nearby === "plaza");
   return (
-    <group position={[NOTICE_BOARD[0], 0, NOTICE_BOARD[1]]} rotation={[0, -0.4, 0]}>
-      {[-0.9, 0.9].map((x) => (
-        <mesh key={x} position={[x, 0.8, 0]} castShadow>
-          <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
-          <meshStandardMaterial color="#78350f" />
+    <group>
+      <group position={[NOTICE_BOARD[0], 0, NOTICE_BOARD[1]]} rotation={[0, -0.4, 0]}>
+        {[-0.9, 0.9].map((x) => (
+          <mesh key={x} position={[x, 0.8, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
+            <meshStandardMaterial color="#78350f" />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.6, 0]} castShadow>
+          <boxGeometry args={[2.2, 1.2, 0.12]} />
+          <meshStandardMaterial color="#a16207" />
         </mesh>
-      ))}
-      <mesh position={[0, 1.6, 0]} castShadow>
-        <boxGeometry args={[2.2, 1.2, 0.12]} />
-        <meshStandardMaterial color="#a16207" />
+        <mesh position={[0, 1.6, 0.07]}>
+          <planeGeometry args={[2.0, 1.0]} />
+          <meshStandardMaterial color="#fef9c3" />
+        </mesh>
+        <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
+          <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-amber-900">
+            📋 안내판
+            <br />
+            <span className="text-[11px] font-medium">원 안으로 걸어가세요</span>
+          </div>
+        </Html>
+      </group>
+      <mesh position={[NOTICE_BOARD[0], 0.03, NOTICE_BOARD[1] + 1.0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <ringGeometry args={[0.75, 1.0, 32]} />
+        <meshBasicMaterial color={near ? "#facc15" : "#fde68a"} transparent opacity={near ? 0.95 : 0.65} />
       </mesh>
-      <mesh position={[0, 1.6, 0.07]}>
-        <planeGeometry args={[2.0, 1.0]} />
-        <meshStandardMaterial color="#fef9c3" />
-      </mesh>
-      <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
-        <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-amber-900">
-          📋 안내판
-          <br />
-          <span className="text-[11px] font-medium">가까이 와서 E 키</span>
-        </div>
-      </Html>
     </group>
   );
 }
 
 function GuestbookBoard() {
+  const near = useStore((s) => s.nearby === "guestbook");
   return (
-    <group position={[GUESTBOOK_POS[0], 0, GUESTBOOK_POS[1]]} rotation={[0, 0.4, 0]}>
-      {[-0.9, 0.9].map((x) => (
-        <mesh key={x} position={[x, 0.8, 0]} castShadow>
-          <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
-          <meshStandardMaterial color="#1e3a5f" />
+    <group>
+      <group position={[GUESTBOOK_POS[0], 0, GUESTBOOK_POS[1]]} rotation={[0, 0.4, 0]}>
+        {[-0.9, 0.9].map((x) => (
+          <mesh key={x} position={[x, 0.8, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
+            <meshStandardMaterial color="#1e3a5f" />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.6, 0]} castShadow>
+          <boxGeometry args={[2.2, 1.2, 0.12]} />
+          <meshStandardMaterial color="#0f172a" />
         </mesh>
-      ))}
-      <mesh position={[0, 1.6, 0]} castShadow>
-        <boxGeometry args={[2.2, 1.2, 0.12]} />
-        <meshStandardMaterial color="#0f172a" />
+        <mesh position={[0, 1.6, 0.07]}>
+          <planeGeometry args={[2.0, 1.0]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+        <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
+          <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-emerald-200">
+            ✍️ 방명록 칠판
+            <br />
+            <span className="text-[11px] font-medium text-slate-200">원 안으로 걸어가세요</span>
+          </div>
+        </Html>
+      </group>
+      <mesh position={[GUESTBOOK_POS[0], 0.03, GUESTBOOK_POS[1] + 1.0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <ringGeometry args={[0.75, 1.0, 32]} />
+        <meshBasicMaterial color={near ? "#34d399" : "#a7f3d0"} transparent opacity={near ? 0.95 : 0.65} />
       </mesh>
-      <mesh position={[0, 1.6, 0.07]}>
-        <planeGeometry args={[2.0, 1.0]} />
-        <meshStandardMaterial color="#1e293b" />
-      </mesh>
-      <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
-        <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-emerald-200">
-          ✍️ 방명록 칠판
-          <br />
-          <span className="text-[11px] font-medium text-slate-200">오늘의 다짐 남기기</span>
-        </div>
-      </Html>
     </group>
   );
 }

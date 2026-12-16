@@ -54,6 +54,7 @@ export function Player() {
   const camOffset = useRef(CAM_OFFSET.clone());
   const camLook = useRef(new Vector3(0, 1.5, 0));
   const steerYaw = useRef<[number, number] | null>(null);
+  const lastAutoSpot = useRef<PanelId>(null);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -280,28 +281,60 @@ export function Player() {
     camera.position.copy(camTarget.current).add(camOffset.current);
     camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
 
-    // Which place are we standing next to?
+    // Which place are we standing next to (near = camera framing / prompt, inCircle = auto-enter)?
     let near: PanelId = null;
+    let inCircle: PanelId = null;
     for (const b of BUILDINGS) {
       const [x, z] = doorPoint(b);
-      if (Math.hypot(x - pos.current[0], z - pos.current[1]) < INTERACT_DISTANCE) near = b.id;
+      const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
+      if (d < INTERACT_DISTANCE) near = b.id;
+      if (d < 1.55) inCircle = b.id;
     }
-    if (!near)
+    if (!near) {
       for (const l of LANDMARKS) {
         const [vx, vz] = viewPoint(l);
-        if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 3.5) near = `landmark:${l.id}`;
+        const d = Math.hypot(vx - pos.current[0], vz - pos.current[1]);
+        if (d < 3.5) near = `landmark:${l.id}`;
+        if (d < 1.55) inCircle = `landmark:${l.id}`;
       }
-    if (!near && PENS.length)
+    }
+    if (!near && PENS.length) {
       for (const a of ANIMALS) {
         if (!PENS.some((p) => p.id === a.id)) continue;
         const [vx, vz] = penViewPoint(a);
-        if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 2.2) near = `animal:${a.id}`;
+        const d = Math.hypot(vx - pos.current[0], vz - pos.current[1]);
+        if (d < 2.2) near = `animal:${a.id}`;
+        if (d < 1.35) inCircle = `animal:${a.id}`;
       }
-    if (!near && Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] - pos.current[1]) < 2.6) near = "plaza";
-    if (!near && Math.hypot(GUESTBOOK_POS[0] - pos.current[0], GUESTBOOK_POS[1] - pos.current[1]) < 2.6) near = "guestbook";
-    if (!near && Math.hypot(STUDY_ZONE_POS[0] + 3.6 - pos.current[0], STUDY_ZONE_POS[1] - pos.current[1]) < 3.0) near = "study";
-    if (!near && Math.hypot(CAMPFIRE_POS[0] - 2.6 - pos.current[0], CAMPFIRE_POS[1] - pos.current[1]) < 3.2) near = "campfire";
+    }
+    const dNotice = Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] + 1.0 - pos.current[1]);
+    if (!near && dNotice < 2.4) near = "plaza";
+    if (!inCircle && dNotice < 1.3) inCircle = "plaza";
+
+    const dGuestbook = Math.hypot(GUESTBOOK_POS[0] - pos.current[0], GUESTBOOK_POS[1] + 1.0 - pos.current[1]);
+    if (!near && dGuestbook < 2.4) near = "guestbook";
+    if (!inCircle && dGuestbook < 1.3) inCircle = "guestbook";
+
+    const dStudy = Math.hypot(STUDY_ZONE_POS[0] + 3.6 - pos.current[0], STUDY_ZONE_POS[1] - pos.current[1]);
+    if (!near && dStudy < 2.2) near = "study";
+    if (!inCircle && dStudy < 1.45) inCircle = "study";
+
+    const dFire = Math.hypot(CAMPFIRE_POS[0] - 2.6 - pos.current[0], CAMPFIRE_POS[1] - pos.current[1]);
+    if (!near && dFire < 2.2) near = "campfire";
+    if (!inCircle && dFire < 1.4) inCircle = "campfire";
+
     st.setNearby(near);
+
+    // Auto-enter once when stepping into a glowing circle; re-arms after stepping back out.
+    if (!inCircle) {
+      lastAutoSpot.current = null;
+    } else if (inCircle !== lastAutoSpot.current) {
+      lastAutoSpot.current = inCircle;
+      if (!st.panel && useStudy.getState().mode === "idle") {
+        moveTarget.current = null;
+        st.setPanel(inCircle);
+      }
+    }
   });
 
   const activeEmote = emote ?? (studyMode !== "idle" ? "sit" : null);
