@@ -14,7 +14,8 @@ import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
 import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
-import { BUILDINGS, INTERACT_DISTANCE, doorPoint, resolveCollision } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
+import { currentFocusStatus, useStudy } from "@/lib/study";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -59,6 +60,18 @@ export function Player() {
   const hat = useStore((s) => s.hat);
   const look = useStore((s) => s.look);
   const emote = useStore((s) => s.emote);
+  const studyMode = useStudy((s) => s.mode);
+  const studyEndAt = useStudy((s) => s.endAt);
+  const studySubject = useStudy((s) => s.subject);
+  const [studyTick, setStudyTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (studyMode !== "study") return;
+    const t = setInterval(() => setStudyTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [studyMode]);
+  const myStatus = currentFocusStatus(useStudy.getState(), studyTick);
+  void studyEndAt;
+  void studySubject;
   const myBubble = usePeers((s) => {
     const last = s.chat.findLast((c) => c.from === s.myId);
     return last && Date.now() - last.at < 6000 ? last : null;
@@ -217,6 +230,7 @@ export function Player() {
     const running = k.ShiftLeft || k.ShiftRight;
     const v = (running ? RUN : WALK) * Math.min(1, Math.max(len, moveTarget.current ? 1 : 0.35));
     if (len > 0.05) {
+      if (useStudy.getState().mode !== "idle") useStudy.getState().stop();
       dx /= len;
       dz /= len;
       const [nx, nz] = resolveCollision(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt);
@@ -284,18 +298,28 @@ export function Player() {
         if (Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 2.2) near = `animal:${a.id}`;
       }
     if (!near && Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] - pos.current[1]) < 2.6) near = "plaza";
+    if (!near && Math.hypot(GUESTBOOK_POS[0] - pos.current[0], GUESTBOOK_POS[1] - pos.current[1]) < 2.6) near = "guestbook";
+    if (!near && Math.hypot(STUDY_ZONE_POS[0] + 3.6 - pos.current[0], STUDY_ZONE_POS[1] - pos.current[1]) < 3.0) near = "study";
+    if (!near && Math.hypot(CAMPFIRE_POS[0] - 2.6 - pos.current[0], CAMPFIRE_POS[1] - pos.current[1]) < 3.2) near = "campfire";
     st.setNearby(near);
   });
+
+  const activeEmote = emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>
     <TripVehicle color={color} paint={look.ride || undefined} />
     {look.pet && <Pet kind={look.pet} follow={group} />}
     <group ref={group}>
-      <Avatar color={color} hat={hat} look={look} emote={emote} speedRef={speed} />
+      <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {myBubble && <ChatBubble text={myBubble.text} />}
+          {myStatus && (
+            <div className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 shadow">
+              {myStatus}
+            </div>
+          )}
           <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
             {name || "학생"}
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 /** Nature sounds made on the fly with Web Audio, so nothing has to be downloaded. */
-export type SoundId = "rain" | "waves" | "bowl" | "forest";
+export type SoundId = "rain" | "waves" | "bowl" | "forest" | "campfire";
 
 let ctx: AudioContext | null = null;
 let stopCurrent: (() => void) | null = null;
@@ -131,6 +131,41 @@ export function playAmbient(id: SoundId, volume = 0.6) {
     nodes.push(drone);
     bell(0.2, 0.22);
     timer = setInterval(() => bell(0, 0.18), 9000);
+  } else if (id === "campfire") {
+    // Warm low-frequency flame rumble + random crackling wood pops
+    const rumble = noise(c, 5, true);
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 260;
+    const rg = c.createGain();
+    rg.gain.value = 0.45;
+    rumble.connect(lp).connect(rg).connect(master);
+    rumble.start();
+    nodes.push(rumble);
+
+    const crackle = () => {
+      const t = c.currentTime + Math.random() * 0.25;
+      const len = Math.floor(c.sampleRate * 0.03);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const bp = c.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1400 + Math.random() * 2800;
+      bp.Q.value = 2.5;
+      const g = c.createGain();
+      g.gain.value = 0.12 + Math.random() * 0.22;
+      src.connect(bp).connect(g).connect(master);
+      src.start(t);
+    };
+    timer = setInterval(() => {
+      if (Math.random() < 0.78) crackle();
+      if (Math.random() < 0.35) crackle();
+    }, 240);
   }
 
   stopCurrent = () => {

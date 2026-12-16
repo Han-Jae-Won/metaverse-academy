@@ -12,8 +12,11 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: "%s · 메타버스 학원" },
   description: DESCRIPTION,
   applicationName: "메타버스 학원",
-  keywords: ["메타버스", "메타버스 학원", "영어 공부", "영어 회화", "파이썬", "코딩 교육", "무료 온라인 강의", "수료증", "미니게임", "3D 캠퍼스", "어린이 코딩", "학습 게임"],
+  keywords: ["메타버스", "메타버스 학원", "영어 공부", "영어 회화", "파이썬", "코딩 교육", "무료 온라인 강의", "수료증", "미니게임", "3D 캠퍼스", "어린이 코딩", "학습 게임", "메타모아", "온라인 독서실"],
   alternates: { canonical: "/" },
+  ...(process.env.NEXT_PUBLIC_METAMOA_VERIFICATION
+    ? { other: { "metamoa-site-verification": process.env.NEXT_PUBLIC_METAMOA_VERIFICATION } }
+    : {}),
   openGraph: {
     type: "website",
     locale: "ko_KR",

@@ -42,13 +42,15 @@ npm run dev      # http://localhost:3000
 | `lib/games.ts` | 미니게임 단어와 버그 퍼즐 |
 | `lib/store.ts` | 진도·코인·수료증 상태 (Zustand + localStorage) |
 
-## 멀티플레이 설정
+## 멀티플레이 · 메타모아 연동 설정
 Supabase Realtime(Presence + Broadcast)을 씁니다. DB 테이블은 쓰지 않아요.
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key>
+NEXT_PUBLIC_METAMOA_VERIFICATION=<메타모아 소유자 인증 코드 (선택)>
 ```
 두 값이 없으면 같은 브라우저의 탭끼리만 연결되는 로컬 모드로 동작해요(개발용).
+실시간 접속자 수 API는 `/api/presence`에서 JSON으로 제공돼요.
 
 ## 관리자 설정
 ```

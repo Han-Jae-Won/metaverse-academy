@@ -9,6 +9,9 @@ import { useStore } from "@/lib/store";
 import { Hud } from "@/components/ui/Hud";
 import { loadContent } from "@/lib/content-client";
 import { connect, disconnect, sendEmote, updateProfile } from "@/lib/multiplayer";
+import { joinLobby, leaveLobby } from "@/lib/lobby";
+import { claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
+import { currentFocusStatus, useStudy } from "@/lib/study";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
   ssr: false,
@@ -22,14 +25,21 @@ export default function CampusPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // Wait for the saved profile to load from localStorage before deciding.
-    const check = () => {
-      if (!useStore.getState().name || !hallId) {
-        const q = new URLSearchParams(window.location.search);
-        if (hallId) q.set("hall", hallId);
-        const qs = q.toString();
-        return router.replace(qs ? `/?${qs}` : "/");
-      }
+    // Zero-friction entry: direct links (e.g. from Metamoa or friend invite) spawn right into 3D as a guest.
+    const enter = () => {
+      if (!hallId) return router.replace("/");
+      const inv = readInvite();
+      const handleInvite = () => {
+        if (inv.ref) rememberInviter(inv.ref);
+        if (!useStore.getState().name) {
+          const guest = useStore.getState().ensureGuestName();
+          useStore.getState().showToast(`👋 ${guest}(으)로 바로 입장했어요! 왼쪽 위에서 닉네임을 바꿀 수 있어요.`);
+        }
+        claimWelcomeGift();
+      };
+      if (useShare.persist.hasHydrated()) handleInvite();
+      else useShare.persist.onFinishHydration(handleInvite);
+
       const hall = HALLS[hallId];
       setHallLayout(hall);
       useStore.setState({ hallId, panel: null, nearby: null });
@@ -37,31 +47,49 @@ export default function CampusPage() {
       document.title = `${hall.name} · 메타버스 학원`;
       setReady(true);
     };
-    if (useStore.persist.hasHydrated()) check();
-    else return useStore.persist.onFinishHydration(check);
+    if (useStore.persist.hasHydrated()) enter();
+    else return useStore.persist.onFinishHydration(enter);
   }, [router, hallId]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look }, hallId!);
+    const status = currentFocusStatus(useStudy.getState());
+    connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);
+    joinLobby(hallId);
+
+    const pushProfile = () => {
+      const st = useStore.getState();
+      const focus = currentFocusStatus(useStudy.getState());
+      updateProfile({ name: st.name, color: st.bodyColor, hat: st.hat, look: st.look, status: focus });
+    };
+
     const unsub = useStore.subscribe((st, prev) => {
       if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look) {
-        updateProfile({ name: st.name, color: st.bodyColor, hat: st.hat, look: st.look });
+        pushProfile();
       }
       if (st.emote && st.emote !== prev.emote) sendEmote(st.emote);
     });
+    const unsubStudy = useStudy.subscribe(pushProfile);
+    // Refresh overhead study countdown for remote peers every 10 seconds while studying
+    const studySync = setInterval(() => {
+      if (useStudy.getState().mode === "study") pushProfile();
+    }, 10_000);
+
     return () => {
       unsub();
+      unsubStudy();
+      clearInterval(studySync);
+      leaveLobby();
       disconnect();
     };
   }, [ready, hallId]);
 
-  if (!ready) return null;
+  if (!ready || !hallId) return null;
   return (
     <main className="fixed inset-0 select-none">
-      <CampusCanvas hall={HALLS[hallId!]} />
+      <CampusCanvas hall={HALLS[hallId]} />
       <Hud />
     </main>
   );

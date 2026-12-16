@@ -11,10 +11,13 @@ export function ShopPanel() {
   const hat = useStore((s) => s.hat);
   const color = useStore((s) => s.bodyColor);
   const look = useStore((s) => s.look);
+  const roomItems = useStore((s) => s.roomItems);
   const buy = useStore((s) => s.buy);
   const setHat = useStore((s) => s.setHat);
   const setLook = useStore((s) => s.setLook);
+  const toggleRoomItem = useStore((s) => s.toggleRoomItem);
   const setBodyColor = useStore((s) => s.setBodyColor);
+  const setPanel = useStore((s) => s.setPanel);
   const showToast = useStore((s) => s.showToast);
   const [tab, setTab] = useState<ShopItem["kind"]>("hat");
 
@@ -26,6 +29,8 @@ export function ShopPanel() {
         return color === item.color;
       case "emote":
         return owned.includes(item.id);
+      case "room":
+        return roomItems.includes(item.value);
       default:
         return look[item.kind] === item.value;
     }
@@ -37,7 +42,13 @@ export function ShopPanel() {
         showToast(`코인이 ${item.price - coins}개 모자라요. 강의, 게임, 보물찾기로 모아 봐요!`);
         return;
       }
-      showToast(item.kind === "emote" ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!` : `${item.emoji} ${item.name} 구입 완료!`);
+      showToast(
+        item.kind === "emote"
+          ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`
+          : item.kind === "room"
+            ? `${item.emoji} ${item.name} 구입 완료! 나만의 공부방에 바로 놓았어요 🪴`
+            : `${item.emoji} ${item.name} 구입 완료!`,
+      );
     }
     switch (item.kind) {
       case "hat":
@@ -47,6 +58,9 @@ export function ShopPanel() {
         setBodyColor(item.color);
         break;
       case "emote":
+        break;
+      case "room":
+        toggleRoomItem(item.value);
         break;
       default:
         setLook(item.kind, look[item.kind] === item.value ? "" : item.value);
@@ -125,6 +139,17 @@ export function ShopPanel() {
         })}
       </div>
       {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리, 🚆 기차 기관차, 🚗 자동차 색이 바뀌어요.</p>}
+      {tab === "room" && (
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+          <span>🪴 구입한 소품은 나만의 3D 공부방 책상에 바로 배치돼요!</span>
+          <button
+            onClick={() => setPanel("myroom")}
+            className="rounded-full bg-emerald-600 px-3 py-1 font-bold text-white hover:bg-emerald-500"
+          >
+            내 공부방 열기 →
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

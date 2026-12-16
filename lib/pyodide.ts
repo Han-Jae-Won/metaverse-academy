@@ -1,7 +1,78 @@
 "use client";
 
-/* Loads the Pyodide runtime that scripts/copy-pyodide.mjs places in public/pyodide. */
+/**
+ * Runs Pyodide (Python WebAssembly) inside a dedicated Web Worker so 3D WebGL/WebGPU
+ * rendering stays smooth and infinite loops (e.g. `while True:`) can be terminated safely.
+ * Falls back to main-thread execution only if Web Workers are unavailable.
+ */
 
+const RUN_TIMEOUT_MS = 5000;
+
+type WorkerResp = { id: number; output?: string; error?: string | null; ok?: boolean };
+
+let worker: Worker | null = null;
+let seq = 0;
+const pending = new Map<number, { resolve: (r: WorkerResp) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+
+function getWorker(): Worker | null {
+  if (typeof window === "undefined" || typeof Worker === "undefined") return null;
+  if (!worker) {
+    worker = new Worker("/pyodide-worker.js");
+    worker.onmessage = (e: MessageEvent<WorkerResp>) => {
+      const data = e.data;
+      const entry = pending.get(data.id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      pending.delete(data.id);
+      entry.resolve(data);
+    };
+    worker.onerror = () => {
+      resetWorker("파이썬 실행 워커에 문제가 생겨 다시 시작했어요.");
+    };
+  }
+  return worker;
+}
+
+function resetWorker(reason: string) {
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+  for (const [, p] of pending) {
+    clearTimeout(p.timer);
+    p.resolve({ id: 0, output: "", error: reason });
+  }
+  pending.clear();
+}
+
+export function warmupPyodide() {
+  const w = getWorker();
+  if (!w) return;
+  const id = ++seq;
+  w.postMessage({ id, type: "warmup" });
+}
+
+export async function runPython(code: string): Promise<{ output: string; error: string | null }> {
+  const w = getWorker();
+  if (!w) return runMainThread(code);
+
+  const id = ++seq;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      resetWorker("실행 시간이 5초를 넘어 자동으로 멈췄어요. 무한 반복(while True 등)이 있는지 확인해 보세요.");
+      resolve({ output: "", error: "실행 시간이 5초를 넘어 자동으로 멈췄어요. 무한 반복(while True 등)이 있는지 확인해 보세요." });
+    }, RUN_TIMEOUT_MS);
+    pending.set(id, {
+      timer,
+      resolve: (r) => resolve({ output: r.output ?? "", error: r.error ?? null }),
+      reject: (err) => resolve({ output: "", error: err.message }),
+    });
+    w.postMessage({ id, type: "run", code });
+  });
+}
+
+// ── Main-thread fallback (only when Worker is unsupported) ──────────────────
 type PyodideApi = {
   runPythonAsync: (code: string) => Promise<unknown>;
   setStdout: (o: { batched: (s: string) => void }) => void;
@@ -15,45 +86,36 @@ declare global {
   }
 }
 
-let loading: Promise<PyodideApi> | null = null;
+let mainLoading: Promise<PyodideApi> | null = null;
 
-function loadScript(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    if (window.loadPyodide) return resolve();
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("파이썬 실행기를 불러오지 못했어요."));
-    document.head.appendChild(s);
-  });
-}
-
-export function getPyodide(): Promise<PyodideApi> {
-  if (!loading) {
-    loading = (async () => {
-      await loadScript("/pyodide/pyodide.js");
+async function runMainThread(code: string): Promise<{ output: string; error: string | null }> {
+  if (!mainLoading) {
+    mainLoading = (async () => {
+      if (!window.loadPyodide) {
+        await new Promise<void>((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "/pyodide/pyodide.js";
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error("파이썬 실행기를 불러오지 못했어요."));
+          document.head.appendChild(s);
+        });
+      }
       const py = await window.loadPyodide!({ indexURL: "/pyodide/" });
-      py.setStdin({ stdin: () => "20" }); // input() returns a fixed answer in practice mode
+      py.setStdin({ stdin: () => "20" });
       return py;
     })();
-    loading.catch(() => (loading = null));
+    mainLoading.catch(() => (mainLoading = null));
   }
-  return loading;
-}
-
-export async function runPython(code: string): Promise<{ output: string; error: string | null }> {
-  const py = await getPyodide();
+  const py = await mainLoading;
   const out: string[] = [];
   py.setStdout({ batched: (s) => out.push(s) });
   py.setStderr({ batched: (s) => out.push(s) });
   try {
-    // Fresh namespace for every run so lessons don't leak variables into each other.
     await py.runPythonAsync(`__ns = {}\nexec(compile(${JSON.stringify(code)}, "<학생 코드>", "exec"), __ns)`);
     return { output: out.join("\n"), error: null };
   } catch (e) {
     const msg = String((e as Error).message ?? e);
     const lines = msg.trim().split("\n");
-    // Keep only the part of the traceback that points at the student's code.
     const idx = lines.findIndex((l) => l.includes("<학생 코드>"));
     return { output: out.join("\n"), error: (idx >= 0 ? lines.slice(idx) : lines.slice(-3)).join("\n") };
   }

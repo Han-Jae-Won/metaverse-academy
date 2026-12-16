@@ -3,13 +3,17 @@
 import { create } from "zustand";
 
 /**
- * Graphics quality. "high" turns on ambient occlusion, soft shadows that follow
- * the player, bloom and anti-aliasing; "low" keeps phones and old laptops smooth.
- * The default is picked from the device and the choice is remembered.
+ * Graphics quality + rendering backend management (WebGL2 / WebGPU + WebAssembly telemetry).
+ *
+ * - "webgl2" is the default for maximum compatibility with procedural GLSL shaders and postprocessing.
+ * - "webgpu" can be enabled on WebGPU-capable browsers; Three.js WebGPURenderer is loaded dynamically
+ *   only when selected, with automatic fallback to WebGL2 on any initialization failure.
  */
 export type Quality = "high" | "low";
+export type RenderEngine = "webgl2" | "webgpu";
 
 const KEY = "metaverse-academy-graphics";
+const ENGINE_KEY = "metaverse-academy-engine";
 
 function guess(): Quality {
   if (typeof window === "undefined") return "high";
@@ -20,10 +24,42 @@ function guess(): Quality {
   return coarse || weak ? "low" : "high";
 }
 
-export const useGraphics = create<{ quality: Quality; autoLowered: boolean; setQuality: (q: Quality, auto?: boolean) => void }>((set) => ({
+function savedEngine(): RenderEngine {
+  if (typeof window === "undefined") return "webgl2";
+  const saved = window.localStorage.getItem(ENGINE_KEY);
+  return saved === "webgpu" ? "webgpu" : "webgl2";
+}
+
+type GraphicsState = {
+  quality: Quality;
+  autoLowered: boolean;
+  engine: RenderEngine;
+  activeBackend: "webgl2" | "webgpu";
+  webgpuSupported: boolean;
+  gpuName: string;
+  fps: number;
+  drawCalls: number;
+  showPerf: boolean;
+  setQuality: (q: Quality, auto?: boolean) => void;
+  setEngine: (e: RenderEngine) => void;
+  setActiveBackend: (b: "webgl2" | "webgpu") => void;
+  setTelemetry: (fps: number, drawCalls: number) => void;
+  togglePerf: () => void;
+  probeGpu: () => Promise<void>;
+};
+
+let probed = false;
+
+export const useGraphics = create<GraphicsState>((set) => ({
   quality: guess(),
   autoLowered: false,
-  /** auto = lowered by the frame-rate monitor; not remembered, so a faster day can try high again. */
+  engine: savedEngine(),
+  activeBackend: "webgl2",
+  webgpuSupported: false,
+  gpuName: "",
+  fps: 60,
+  drawCalls: 0,
+  showPerf: false,
   setQuality: (quality, auto = false) => {
     if (!auto) {
       try {
@@ -32,4 +68,34 @@ export const useGraphics = create<{ quality: Quality; autoLowered: boolean; setQ
     }
     set({ quality, autoLowered: auto });
   },
+  setEngine: (engine) => {
+    try {
+      window.localStorage.setItem(ENGINE_KEY, engine);
+    } catch {}
+    set({ engine });
+  },
+  setActiveBackend: (activeBackend) => set({ activeBackend }),
+  setTelemetry: (fps, drawCalls) => set({ fps, drawCalls }),
+  togglePerf: () => set((s) => ({ showPerf: !s.showPerf })),
+  probeGpu: async () => {
+    if (probed || typeof navigator === "undefined") return;
+    probed = true;
+    const nav = navigator as Navigator & {
+      gpu?: { requestAdapter: (opts?: { powerPreference?: string }) => Promise<{ info?: { description?: string; vendor?: string; architecture?: string } } | null> };
+    };
+    if (!nav.gpu) return;
+    try {
+      const adapter = await nav.gpu.requestAdapter({ powerPreference: "high-performance" });
+      if (!adapter) return;
+      const info = adapter.info;
+      const name = info?.description || [info?.vendor, info?.architecture].filter(Boolean).join(" ") || "WebGPU Adapter";
+      set({ webgpuSupported: true, gpuName: name });
+    } catch {
+      set({ webgpuSupported: false });
+    }
+  },
 }));
+
+export function isWebGPUActive() {
+  return useGraphics.getState().activeBackend === "webgpu";
+}

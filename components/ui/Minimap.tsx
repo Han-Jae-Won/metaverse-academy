@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BUILDINGS, FOUNTAIN_RADIUS, PENS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
@@ -82,12 +82,17 @@ export function Minimap() {
       g.beginPath();
       g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
       g.fill();
-      // notice board
+      // notice board, guestbook, study zone & campfire
       g.fillStyle = "#a16207";
       g.fillRect(X(NOTICE_BOARD[0]) - 2, Z(NOTICE_BOARD[1]) - 2, 4, 4);
-      // buildings
+      g.fillStyle = "#0f172a";
+      g.fillRect(X(GUESTBOOK_POS[0]) - 2, Z(GUESTBOOK_POS[1]) - 2, 4, 4);
       g.textAlign = "center";
       g.textBaseline = "middle";
+      g.font = "11px sans-serif";
+      g.fillText("📖", X(STUDY_ZONE_POS[0]), Z(STUDY_ZONE_POS[1]));
+      g.fillText("🔥", X(CAMPFIRE_POS[0]), Z(CAMPFIRE_POS[1]));
+      // buildings
       for (const b of BUILDINGS) {
         const [w, , d] = b.size;
         g.fillStyle = b.roof;

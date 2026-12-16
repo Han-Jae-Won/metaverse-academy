@@ -20,12 +20,14 @@ export type Emote = EmoteId | null;
 
 type Persisted = {
   name: string;
+  isGuest: boolean;
   bodyColor: string;
   hat: HatId;
   /** Outfit, accessory, pet and ride paint from the shop. */
   look: Look;
   coins: number;
   owned: string[]; // shop item ids
+  roomItems: string[]; // placed room item values (e.g. "plant", "lamp")
   completedLessons: Record<string, true>;
   finalScores: Partial<Record<CourseId, number>>; // best score (0..1)
   certificates: Partial<Record<CourseId, Certificate>>;
@@ -37,6 +39,10 @@ type Persisted = {
   /** Days (YYYY-MM-DD) with a finished meditation, and total minutes. */
   meditation: { days: string[]; minutes: number };
   journal: JournalEntry[];
+  studyMinutes: number;
+  studySessions: number;
+  oxWins: number;
+  guestbookDay: string | null;
 };
 
 export type JournalEntry = { date: string; items: string[] };
@@ -51,8 +57,11 @@ type Ui = {
 
 type Actions = {
   setProfile: (name: string, bodyColor: string) => void;
+  ensureGuestName: () => string;
+  rename: (name: string) => void;
   setHat: (hat: HatId) => void;
   setLook: (slot: LookSlot, value: string) => void;
+  toggleRoomItem: (value: string) => void;
   setBodyColor: (c: string) => void;
   addCoins: (n: number, reason?: string) => void;
   buy: (id: string, price: number) => boolean;
@@ -64,6 +73,9 @@ type Actions = {
   collectAnimal: (id: string, reward: number, total: number, bonus: number) => boolean;
   logMeditation: (minutes: number) => void;
   addJournal: (items: string[]) => void;
+  completeStudy: (minutes: number, reward: number) => void;
+  recordOxWin: (reward: number) => void;
+  rewardGuestbook: () => boolean;
   setPanel: (p: PanelId) => void;
   setNearby: (p: PanelId) => void;
   playEmote: (e: Emote) => void;
@@ -73,11 +85,13 @@ type Actions = {
 
 const initial: Persisted = {
   name: "",
+  isGuest: false,
   bodyColor: "#60a5fa",
   hat: "none",
   look: {},
   coins: 0,
   owned: [],
+  roomItems: [],
   completedLessons: {},
   finalScores: {},
   certificates: {},
@@ -87,6 +101,10 @@ const initial: Persisted = {
   animals: [],
   meditation: { days: [], minutes: 0 },
   journal: [],
+  studyMinutes: 0,
+  studySessions: 0,
+  oxWins: 0,
+  guestbookDay: null,
 };
 
 export function today() {
@@ -121,9 +139,29 @@ export const useStore = create<Persisted & Ui & Actions>()(
       emote: null,
       toast: null,
 
-      setProfile: (name, bodyColor) => set({ name, bodyColor }),
+      setProfile: (name, bodyColor) => set({ name, bodyColor, isGuest: false }),
+      ensureGuestName: () => {
+        const cur = get().name;
+        if (cur) return cur;
+        const guest = `새싹_${Math.floor(100 + Math.random() * 900)}`;
+        const palette = ["#60a5fa", "#f87171", "#fb923c", "#4ade80"];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        set({ name: guest, bodyColor: color, isGuest: true });
+        return guest;
+      },
+      rename: (name) => {
+        const clean = name.trim().slice(0, 12);
+        if (!clean) return;
+        set({ name: clean, isGuest: false });
+        get().showToast(`닉네임을 "${clean}"(으)로 바꿨어요 ✨`);
+      },
       setHat: (hat) => set({ hat }),
       setLook: (slot, value) => set({ look: { ...get().look, [slot]: value } }),
+      toggleRoomItem: (value) => {
+        const cur = get().roomItems;
+        const next = cur.includes(value) ? cur.filter((x) => x !== value) : [...cur, value];
+        set({ roomItems: next });
+      },
       setBodyColor: (bodyColor) => set({ bodyColor }),
       addCoins: (n, reason) => {
         set({ coins: get().coins + n });
@@ -186,6 +224,22 @@ export const useStore = create<Persisted & Ui & Actions>()(
         if (first) s.addCoins(5, "감사 일기 작성 📝");
         else s.showToast("📝 일기를 저장했어요");
       },
+      completeStudy: (minutes, reward) => {
+        const s = get();
+        set({ studyMinutes: s.studyMinutes + minutes, studySessions: s.studySessions + 1 });
+        get().addCoins(reward, `${minutes}분 뽀모도로 집중 완료! 📖`);
+      },
+      recordOxWin: (reward) => {
+        set({ oxWins: get().oxWins + 1 });
+        get().addCoins(reward, "정시 OX 퀴즈 정답! ⭕");
+      },
+      rewardGuestbook: () => {
+        const t = today();
+        if (get().guestbookDay === t) return false;
+        set({ guestbookDay: t });
+        get().addCoins(10, "오늘의 방명록 작성! ✍️");
+        return true;
+      },
       stamp: (id, reward) => {
         if (get().stamps.includes(id)) return false;
         set({ stamps: [...get().stamps, id] });
@@ -212,11 +266,13 @@ export const useStore = create<Persisted & Ui & Actions>()(
       name: "metaverse-academy-v1",
       partialize: (s) => ({
         name: s.name,
+        isGuest: s.isGuest,
         bodyColor: s.bodyColor,
         hat: s.hat,
         look: s.look,
         coins: s.coins,
         owned: s.owned,
+        roomItems: s.roomItems,
         completedLessons: s.completedLessons,
         finalScores: s.finalScores,
         certificates: s.certificates,
@@ -226,6 +282,10 @@ export const useStore = create<Persisted & Ui & Actions>()(
         animals: s.animals,
         meditation: s.meditation,
         journal: s.journal,
+        studyMinutes: s.studyMinutes,
+        studySessions: s.studySessions,
+        oxWins: s.oxWins,
+        guestbookDay: s.guestbookDay,
       }),
     },
   ),

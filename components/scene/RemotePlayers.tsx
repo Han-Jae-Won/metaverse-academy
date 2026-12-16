@@ -68,7 +68,8 @@ function RemotePlayer({ id }: { id: string }) {
 
   if (!peer) return null;
   const t = Date.now();
-  const emote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
+  const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
+  const emote: Emote = rawEmote ?? (peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
@@ -79,6 +80,11 @@ function RemotePlayer({ id }: { id: string }) {
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}
+          {peer.status && (
+            <div className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 shadow">
+              {peer.status}
+            </div>
+          )}
           <div className="whitespace-nowrap rounded-full bg-indigo-600/80 px-3 py-1 text-sm font-semibold text-white">
             {peer.name || "학생"}
           </div>

@@ -9,7 +9,8 @@ export type ShopItem =
   | { id: string; kind: "hat"; hat: HatId; name: string; price: number; emoji: string }
   | { id: string; kind: "color"; color: string; name: string; price: number; emoji: string }
   | { id: string; kind: LookSlot; value: string; name: string; price: number; emoji: string; desc?: string }
-  | { id: string; kind: "emote"; emote: EmoteId; name: string; price: number; emoji: string };
+  | { id: string; kind: "emote"; emote: EmoteId; name: string; price: number; emoji: string }
+  | { id: string; kind: "room"; value: string; name: string; price: number; emoji: string; desc?: string };
 
 export const SHOP_TABS: { id: ShopItem["kind"]; name: string; emoji: string }[] = [
   { id: "hat", name: "모자", emoji: "🎩" },
@@ -19,6 +20,7 @@ export const SHOP_TABS: { id: ShopItem["kind"]; name: string; emoji: string }[] 
   { id: "pet", name: "펫", emoji: "🐶" },
   { id: "ride", name: "탈것 색", emoji: "🚗" },
   { id: "emote", name: "이모트", emoji: "💃" },
+  { id: "room", name: "공부방", emoji: "🪴" },
 ];
 
 export const SHOP_ITEMS: ShopItem[] = [
@@ -78,6 +80,17 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "emote-bow", kind: "emote", emote: "bow", name: "꾸벅 인사", price: 30, emoji: "🙇" },
   { id: "emote-sit", kind: "emote", emote: "sit", name: "앉기", price: 30, emoji: "🪑" },
   { id: "emote-cheer", kind: "emote", emote: "cheer", name: "응원하기", price: 50, emoji: "📣" },
+  // room / desk items (나만의 공부방 소품)
+  { id: "room-plant", kind: "room", value: "plant", name: "몬스테라 화분", price: 25, emoji: "🪴", desc: "책상 옆 싱그러운 초록이" },
+  { id: "room-lamp", kind: "room", value: "lamp", name: "따뜻한 스탠드", price: 35, emoji: "💡", desc: "밤공부에 어울리는 무드 조명" },
+  { id: "room-globe", kind: "room", value: "globe", name: "미니 지구본", price: 45, emoji: "🌍", desc: "세계 명소 여행의 꿈" },
+  { id: "room-mug", kind: "room", value: "mug", name: "코코아 머그컵", price: 20, emoji: "☕", desc: "김이 모락모락 나는 컵" },
+  { id: "room-books", kind: "room", value: "books", name: "전공서적 더미", price: 30, emoji: "📚", desc: "열공 분위기 UP" },
+  { id: "room-cactus", kind: "room", value: "cactus", name: "미니 선인장", price: 25, emoji: "🌵", desc: "물 안 줘도 잘 자라요" },
+  { id: "room-catfig", kind: "room", value: "catfig", name: "고양이 피규어", price: 55, emoji: "🐱", desc: "모니터 옆 행운의 고양이" },
+  { id: "room-keyboard", kind: "room", value: "keyboard", name: "RGB 키보드", price: 70, emoji: "⌨️", desc: "코딩이 즐거워지는 무지개 빛" },
+  { id: "room-starlight", kind: "room", value: "starlight", name: "별자리 무드등", price: 90, emoji: "✨", desc: "공부방 천장에 은하수" },
+  { id: "room-trophy", kind: "room", value: "trophy", name: "황금 트로피", price: 140, emoji: "🏆", desc: "최고의 학생에게 어울리는 장식" },
 ];
 
 export const EMOTE_ICONS: Record<EmoteId, string> = {

@@ -144,6 +144,7 @@ const SOUNDS: { id: SoundId; name: string; emoji: string }[] = [
   { id: "waves", name: "파도 소리", emoji: "🌊" },
   { id: "forest", name: "숲속 새소리", emoji: "🌲" },
   { id: "bowl", name: "싱잉볼", emoji: "🔔" },
+  { id: "campfire", name: "모닥불 장작", emoji: "🔥" },
 ];
 
 export function SoundPanel() {

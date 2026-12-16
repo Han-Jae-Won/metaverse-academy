@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { runPython, sameOutput } from "@/lib/pyodide";
+import { useEffect, useState } from "react";
+import { runPython, sameOutput, warmupPyodide } from "@/lib/pyodide";
 import { Button } from "./Modal";
 
 /** A small code editor + console. With `expected`, the run is graded against the expected output. */
@@ -19,6 +19,10 @@ export function PythonRunner({
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [verdict, setVerdict] = useState<"pass" | "fail" | null>(null);
+
+  useEffect(() => {
+    warmupPyodide();
+  }, []);
 
   const run = async () => {
     setBusy(true);

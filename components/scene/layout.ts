@@ -1,6 +1,7 @@
 import type { Hall, Lot } from "@/lib/halls";
-import { LANDMARKS, LANDMARK_RADIUS } from "@/lib/landmarks";
+import { LANDMARKS, LANDMARK_RADIUS, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, PEN_RADIUS } from "@/lib/animals";
+import { spatial } from "@/lib/wasmSpatial";
 
 export type BuildingDef = {
   /** Panel the door opens. */
@@ -23,10 +24,50 @@ const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
   southwest: { pos: [-18, 12], size: [6, 4, 6], door: [1, 0] },
 };
 
+/** Interactive campus spots shared across halls. */
+export const GUESTBOOK_POS: [number, number] = [-3.5, 8];
+export const STUDY_ZONE_POS: [number, number] = [-8.5, 16];
+export const CAMPFIRE_POS: [number, number] = [8.5, 16];
+export const OX_O_POS: [number, number] = [-5.2, 4.2];
+export const OX_X_POS: [number, number] = [5.2, 4.2];
+export const OX_ZONE_RADIUS = 2.7;
+
+export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] = [
+  { id: "seat-1", pos: [-9.8, 15.1], yaw: Math.PI },
+  { id: "seat-2", pos: [-7.2, 15.1], yaw: Math.PI },
+  { id: "seat-3", pos: [-9.8, 17.5], yaw: Math.PI },
+  { id: "seat-4", pos: [-7.2, 17.5], yaw: Math.PI },
+];
+
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
 /** Round obstacles of the current hall (animal pens). */
 export const PENS: { id: string; pos: [number, number]; r: number }[] = [];
+
+function syncSpatialEngine() {
+  const boxes = BUILDINGS.map((b) => {
+    const [w, , d] = b.size;
+    return {
+      minX: b.pos[0] - w / 2,
+      maxX: b.pos[0] + w / 2,
+      minZ: b.pos[1] - d / 2,
+      maxZ: b.pos[1] + d / 2,
+    };
+  });
+  const circles: { x: number; z: number; r: number }[] = [
+    { x: 0, z: 0, r: FOUNTAIN_RADIUS },
+    { x: CAMPFIRE_POS[0], z: CAMPFIRE_POS[1], r: 1.35 },
+    ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[1], r: LANDMARK_RADIUS })),
+    ...PENS.map((p) => ({ x: p.pos[0], z: p.pos[1], r: p.r })),
+  ];
+  spatial.setObstacles(boxes, circles);
+  spatial.setLandmarks(
+    LANDMARKS.map((l) => {
+      const [vx, vz] = viewPoint(l);
+      return { lx: l.pos[0], lz: l.pos[1], vx, vz };
+    }),
+  );
+}
 
 export function setHallLayout(hall: Hall) {
   BUILDINGS.length = 0;
@@ -36,6 +77,7 @@ export function setHallLayout(hall: Hall) {
   PENS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: [0, 26], r: 5.6 });
+  syncSpatialEngine();
 }
 
 export function doorPoint(b: BuildingDef): [number, number] {
@@ -49,58 +91,9 @@ export const PLAZA_RADIUS = 6;
 export const FOUNTAIN_RADIUS = 2.6;
 export const INTERACT_DISTANCE = 3.2;
 
-/** Push a point (x, z) out of buildings and the fountain; also keep it inside the world. */
+/** Push a point (x, z) out of buildings and obstacles using the WASM spatial engine; also keep it inside the world. */
 export function resolveCollision(x: number, z: number, r = 0.5): [number, number] {
-  for (const b of BUILDINGS) {
-    const [w, , d] = b.size;
-    const minX = b.pos[0] - w / 2 - r,
-      maxX = b.pos[0] + w / 2 + r;
-    const minZ = b.pos[1] - d / 2 - r,
-      maxZ = b.pos[1] + d / 2 + r;
-    if (x > minX && x < maxX && z > minZ && z < maxZ) {
-      const dl = x - minX,
-        dr = maxX - x,
-        dt = z - minZ,
-        db = maxZ - z;
-      const m = Math.min(dl, dr, dt, db);
-      if (m === dl) x = minX;
-      else if (m === dr) x = maxX;
-      else if (m === dt) z = minZ;
-      else z = maxZ;
-    }
-  }
-  for (const l of LANDMARKS) {
-    const dx = x - l.pos[0],
-      dz = z - l.pos[1];
-    const d = Math.hypot(dx, dz);
-    const lr = LANDMARK_RADIUS + r;
-    if (d < lr && d > 0.0001) {
-      x = l.pos[0] + (dx / d) * lr;
-      z = l.pos[1] + (dz / d) * lr;
-    }
-  }
-  for (const p of PENS) {
-    const dx = x - p.pos[0],
-      dz = z - p.pos[1];
-    const d = Math.hypot(dx, dz);
-    const pr = p.r + r;
-    if (d < pr && d > 0.0001) {
-      x = p.pos[0] + (dx / d) * pr;
-      z = p.pos[1] + (dz / d) * pr;
-    }
-  }
-  const fd = Math.hypot(x, z);
-  const fr = FOUNTAIN_RADIUS + r;
-  if (fd < fr && fd > 0.0001) {
-    x = (x / fd) * fr;
-    z = (z / fd) * fr;
-  }
-  const wd = Math.hypot(x, z);
-  if (wd > WORLD_RADIUS) {
-    x = (x / wd) * WORLD_RADIUS;
-    z = (z / wd) * WORLD_RADIUS;
-  }
-  return [x, z];
+  return spatial.resolve(x, z, r, WORLD_RADIUS);
 }
 
 /** Deterministic pseudo-random so trees land in the same place every visit. */

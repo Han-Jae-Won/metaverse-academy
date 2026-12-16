@@ -1,11 +1,12 @@
 "use client";
 
-import { lazy, Suspense, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, PerformanceMonitor, Sky } from "@react-three/drei";
-import { ACESFilmicToneMapping, PCFSoftShadowMap, Vector3, type DirectionalLight } from "three";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree, type GLProps } from "@react-three/fiber";
+import { Environment, PerformanceMonitor, Sky, Stars } from "@react-three/drei";
+import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, Vector3, WebGLRenderer, type DirectionalLight } from "three";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
+import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
 import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
@@ -16,32 +17,112 @@ const Effects = lazy(() => import("./Effects"));
 export default function CampusCanvas({ hall }: { hall: Hall }) {
   const t = hall.theme;
   const quality = useGraphics((s) => s.quality);
+  const engine = useGraphics((s) => s.engine);
+  const webgpuSupported = useGraphics((s) => s.webgpuSupported);
+  const probeGpu = useGraphics((s) => s.probeGpu);
+  const timeMode = useTimeOfDay((s) => s.mode);
   const high = quality === "high";
+  const wantWebGPU = engine === "webgpu" && webgpuSupported;
+
+  useEffect(() => {
+    void probeGpu();
+  }, [probeGpu]);
+
+  const palette = useMemo(() => paletteFor(timeMode), [timeMode]);
+  const skyColor = useMemo(() => {
+    const c = new Color(t.sky);
+    if (palette.skyMix > 0) c.lerp(new Color(palette.skyTint), palette.skyMix);
+    return `#${c.getHexString()}`;
+  }, [t.sky, palette.skyMix, palette.skyTint]);
+
+  const sunPos: [number, number, number] =
+    timeMode === "auto" && palette.phase === "day" ? t.sun : palette.sunPos;
+
+  // Dynamic WebGPU / WebGL2 renderer factory (WebGPURenderer is code-split and only loaded if enabled)
+  const glProp = useMemo<GLProps>(() => {
+    if (!wantWebGPU) {
+      return {
+        antialias: !high,
+        toneMapping: ACESFilmicToneMapping,
+        toneMappingExposure: palette.exposure,
+        powerPreference: "high-performance" as const,
+      };
+    }
+    return (async (defaultProps: { canvas: HTMLCanvasElement | OffscreenCanvas }) => {
+      try {
+        const { WebGPURenderer } = await import("three/webgpu");
+        const renderer = new WebGPURenderer({
+          canvas: defaultProps.canvas as unknown as HTMLCanvasElement,
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+        renderer.toneMapping = ACESFilmicToneMapping;
+        renderer.toneMappingExposure = palette.exposure;
+        renderer.shadowMap.enabled = true;
+        await renderer.init();
+        useGraphics.getState().setActiveBackend("webgpu");
+        return renderer;
+      } catch {
+        useGraphics.getState().setActiveBackend("webgl2");
+        useGraphics.getState().setEngine("webgl2");
+        const fallback = new WebGLRenderer({
+          canvas: defaultProps.canvas as unknown as HTMLCanvasElement,
+          antialias: !high,
+          powerPreference: "high-performance",
+        });
+        fallback.toneMapping = ACESFilmicToneMapping;
+        fallback.toneMappingExposure = palette.exposure;
+        return fallback;
+      }
+    }) as unknown as GLProps;
+  }, [wantWebGPU, high, palette.exposure]);
+
+  useEffect(() => {
+    if (!wantWebGPU) useGraphics.getState().setActiveBackend("webgl2");
+  }, [wantWebGPU]);
+
   return (
     <Canvas
+      key={wantWebGPU ? "webgpu" : "webgl2"}
       shadows={{ type: PCFSoftShadowMap }}
       dpr={high ? [1, 1.75] : [1, 1.25]}
-      gl={{ antialias: !high, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.92, powerPreference: "high-performance" }}
+      gl={glProp}
       camera={{ fov: 50, near: 0.1, far: 300, position: [0, 9, 25] }}
     >
-      <color attach="background" args={[t.sky]} />
-      <fog attach="fog" args={[t.sky, 70, 170]} />
-      <Sky sunPosition={t.sun} turbidity={5} rayleigh={0.9} mieCoefficient={0.004} mieDirectionalG={0.85} />
-      {/* Image-based light from the same sky, so surfaces pick up sky blue from above and warm bounce from the side. */}
-      <Environment frames={1} resolution={128} environmentIntensity={0.4}>
-        <Sky sunPosition={t.sun} turbidity={5} rayleigh={0.9} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1, 0]}>
-          <planeGeometry args={[400, 400]} />
-          <meshBasicMaterial color="#56703a" />
-        </mesh>
-      </Environment>
-      <hemisphereLight args={["#dbeafe", "#4d5b33", 0.3]} />
-      <Sun sun={t.sun} high={high} />
-      <World hall={hall} />
+      <color attach="background" args={[skyColor]} />
+      <fog attach="fog" args={[skyColor, 70, 175]} />
+      {palette.phase !== "night" && (
+        <Sky
+          sunPosition={sunPos}
+          turbidity={palette.turbidity}
+          rayleigh={palette.rayleigh}
+          mieCoefficient={0.004}
+          mieDirectionalG={0.85}
+        />
+      )}
+      {palette.stars && <Stars radius={160} depth={50} count={high ? 1800 : 700} factor={3.2} saturation={0.2} fade speed={0.4} />}
+      {/* Image-based light adapted to time-of-day */}
+      {!wantWebGPU && (
+        <Environment frames={1} resolution={128} environmentIntensity={palette.phase === "night" ? 0.16 : 0.4}>
+          {palette.phase !== "night" ? (
+            <Sky sunPosition={sunPos} turbidity={palette.turbidity} rayleigh={palette.rayleigh} />
+          ) : (
+            <color attach="background" args={["#0f172a"]} />
+          )}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1, 0]}>
+            <planeGeometry args={[400, 400]} />
+            <meshBasicMaterial color={palette.phase === "night" ? "#1e293b" : "#56703a"} />
+          </mesh>
+        </Environment>
+      )}
+      <hemisphereLight args={[palette.hemiSky, palette.hemiGround, wantWebGPU ? palette.hemiIntensity * 1.45 : palette.hemiIntensity]} />
+      <Sun sun={sunPos} color={palette.sunColor} intensity={palette.sunIntensity} high={high} />
+      <World hall={hall} lampsOn={palette.lampsOn} />
       <Player />
       <RemotePlayers />
       <PhotoBooth />
-      {high && (
+      <PerfProbe />
+      {high && !wantWebGPU && (
         <Suspense fallback={null}>
           <Effects />
         </Suspense>
@@ -52,13 +133,35 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
   );
 }
 
-/** Warm sun from the sky's sun direction; its shadow box follows what the camera looks at. */
-function Sun({ sun, high }: { sun: [number, number, number]; high: boolean }) {
+/** Collects FPS & draw call telemetry once per second when the performance badge is enabled. */
+function PerfProbe() {
+  const { gl } = useThree();
+  const acc = useRef({ frames: 0, last: 0 });
+  useFrame(({ clock }) => {
+    if (!useGraphics.getState().showPerf) return;
+    acc.current.frames++;
+    const now = clock.elapsedTime;
+    if (now - acc.current.last >= 1) {
+      const fps = Math.round(acc.current.frames / Math.max(0.1, now - acc.current.last));
+      const calls = gl.info?.render?.calls ?? 0;
+      useGraphics.getState().setTelemetry(fps, calls);
+      acc.current.frames = 0;
+      acc.current.last = now;
+    }
+  });
+  return null;
+}
+
+/** Warm sun/moon from the sky's direction; its shadow box follows what the camera looks at. */
+function Sun({ sun, color, intensity, high }: { sun: [number, number, number]; color: string; intensity: number; high: boolean }) {
   const light = useRef<DirectionalLight>(null);
   const { camera, scene } = useThree();
   const dir = useRef(new Vector3(...sun).normalize());
   const fwd = useRef(new Vector3());
   const focus = useRef(new Vector3());
+  useEffect(() => {
+    dir.current.set(...sun).normalize();
+  }, [sun]);
   useFrame(() => {
     const l = light.current;
     if (!l) return;
@@ -78,8 +181,8 @@ function Sun({ sun, high }: { sun: [number, number, number]; high: boolean }) {
   return (
     <directionalLight
       ref={light}
-      color="#fff4e0"
-      intensity={2.8}
+      color={color}
+      intensity={intensity}
       castShadow
       shadow-mapSize={high ? [2048, 2048] : [1024, 1024]}
       shadow-bias={-0.0004}

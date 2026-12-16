@@ -1,4 +1,5 @@
 import { Color, MeshStandardMaterial, type MeshStandardMaterialParameters } from "three";
+import { isWebGPUActive } from "@/lib/graphics";
 
 /**
  * Procedural surface detail without textures or UVs: a world-space noise
@@ -28,6 +29,7 @@ export type WeatherOpts = {
 };
 
 export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpts = {}): T {
+  if (isWebGPUActive()) return mat;
   const { scale = 2, strength = 0.22, tint = "#5b4a3a", grime = 0 } = opts;
   const tintC = new Color(tint);
   mat.onBeforeCompile = (shader) => {

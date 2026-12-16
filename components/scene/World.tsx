@@ -8,17 +8,20 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { weather, weathered } from "./materials";
 import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, FOUNTAIN_RADIUS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { MeditationGarden, Zoo } from "./Zoo";
+import { StudyZone } from "./StudyZone";
+import { Campfire } from "./Campfire";
+import { OxArena } from "./OxArena";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks";
 import type { Hall } from "@/lib/halls";
 
-export function World({ hall }: { hall: Hall }) {
+export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
   return (
     <>
       <Ground ground={hall.theme.ground} plaza={hall.theme.plaza} />
@@ -29,7 +32,11 @@ export function World({ hall }: { hall: Hall }) {
         <Building key={b.id} b={b} />
       ))}
       <NoticeBoard />
-      <Lamps />
+      <GuestbookBoard />
+      <StudyZone lampsOn={lampsOn} />
+      <Campfire lampsOn={lampsOn} />
+      <OxArena />
+      <Lamps lampsOn={lampsOn} />
       <Trees leaves={hall.theme.leaves} zoo={hall.kind === "zoo"} pond={hall.kind === "meditation"} />
       <Npcs hall={hall} />
       <Landmarks />
@@ -248,6 +255,34 @@ function NoticeBoard() {
   );
 }
 
+function GuestbookBoard() {
+  return (
+    <group position={[GUESTBOOK_POS[0], 0, GUESTBOOK_POS[1]]} rotation={[0, 0.4, 0]}>
+      {[-0.9, 0.9].map((x) => (
+        <mesh key={x} position={[x, 0.8, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
+          <meshStandardMaterial color="#1e3a5f" />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.6, 0]} castShadow>
+        <boxGeometry args={[2.2, 1.2, 0.12]} />
+        <meshStandardMaterial color="#0f172a" />
+      </mesh>
+      <mesh position={[0, 1.6, 0.07]}>
+        <planeGeometry args={[2.0, 1.0]} />
+        <meshStandardMaterial color="#1e293b" />
+      </mesh>
+      <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
+        <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-emerald-200">
+          ✍️ 방명록 칠판
+          <br />
+          <span className="text-[11px] font-medium text-slate-200">오늘의 다짐 남기기</span>
+        </div>
+      </Html>
+    </group>
+  );
+}
+
 function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
   const items = useMemo(() => {
     const rnd = seeded(42);
@@ -279,7 +314,10 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
           return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 2.5 || Math.hypot(x - vx, z - vz) < 3;
         });
       const inPond = pond && Math.hypot(x, z - 26) < 7;
-      if (inPen || inPond) continue;
+      const inStudyOrFire =
+        Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) < 6.5 ||
+        Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) < 5.5;
+      if (inPen || inPond || inStudyOrFire) continue;
       if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6, pine: rnd() < 0.55, rot: rnd() * Math.PI * 2 });
     }
     return out;
@@ -392,7 +430,7 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
   return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
 }
 
-function Lamps() {
+function Lamps({ lampsOn = false }: { lampsOn?: boolean }) {
   const spots = useMemo(() => {
     const out: [number, number][] = [];
     for (let i = 0; i < 8; i++) {
@@ -411,8 +449,9 @@ function Lamps() {
           </mesh>
           <mesh position={[0, 2.9, 0]}>
             <sphereGeometry args={[0.25, 12, 12]} />
-            <meshStandardMaterial color="#fef08a" emissive="#fde047" emissiveIntensity={0.8} />
+            <meshStandardMaterial color="#fef08a" emissive="#fde047" emissiveIntensity={lampsOn ? 2.4 : 0.8} />
           </mesh>
+          {lampsOn && i % 2 === 0 && <pointLight position={[0, 2.8, 0]} color="#fde68a" intensity={4.5} distance={14} decay={2} />}
         </group>
       ))}
     </>

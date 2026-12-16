@@ -8,24 +8,94 @@ import { MeshStandardMaterial, type Group, type Mesh } from "three";
 import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { buildModel, modelTop } from "./shapeKit";
+import { spatial } from "@/lib/wasmSpatial";
+import { myPos } from "@/lib/multiplayer";
 
-/** Draw distance for models and for name tags. */
+import { useGraphics } from "@/lib/graphics";
+
+/** Draw distance for models, rings, and name tags. */
 const SHOW_MODEL = 95;
+const SHOW_RING = 45;
 const SHOW_LABEL = 48;
 
-const scriptMaterial = weather(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.03, envMapIntensity: 0.9 }), {
-  scale: 1.6,
-  strength: 0.16,
-  tint: "#4a4036",
-  grime: 0.8,
-});
+let glScriptMat: MeshStandardMaterial | null = null;
+let gpuScriptMat: MeshStandardMaterial | null = null;
+function getScriptMaterial(webgpu: boolean) {
+  if (webgpu) {
+    if (!gpuScriptMat) gpuScriptMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.03, envMapIntensity: 0.9 });
+    return gpuScriptMat;
+  }
+  if (!glScriptMat) {
+    glScriptMat = weather(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.03, envMapIntensity: 0.9 }), {
+      scale: 1.6,
+      strength: 0.16,
+      tint: "#4a4036",
+      grime: 0.8,
+    });
+  }
+  return glScriptMat;
+}
 
-/** World landmarks: four near the campus, ten on the tour road, and a hundred more in continent wedges beyond. */
+/** World landmarks: batched WASM culling (1 useFrame for all 114 sites instead of 114 hooks). */
 export function Landmarks() {
+  const siteRefs = useRef<(Group | null)[]>([]);
+  const ringRefs = useRef<(Mesh | null)[]>([]);
+  const [labelMask, setLabelMask] = useState<string>("");
+  const lastLabelKey = useRef("");
+
+  useFrame(({ clock, camera }) => {
+    spatial.cullLandmarks(camera.position.x, camera.position.z, myPos.x, myPos.z, SHOW_MODEL, SHOW_RING, SHOW_LABEL, 3.5);
+    const focus = useStore.getState().nearby;
+    const focused = !!focus?.startsWith("landmark:");
+    const fLm = focused ? LANDMARKS.find((x) => `landmark:${x.id}` === focus) : undefined;
+    const pulse = 1 + Math.sin(clock.elapsedTime * 3) * 0.08;
+    const activeLabels: number[] = [];
+
+    for (let i = 0; i < LANDMARKS.length; i++) {
+      const l = LANDMARKS[i];
+      const flag = spatial.flags[i];
+      let visible = flag >= 1;
+      if (visible && fLm && fLm.id !== l.id) {
+        const d = Math.hypot(camera.position.x - l.pos[0], camera.position.z - l.pos[1]);
+        if (distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, fLm.pos[0], fLm.pos[1]) < 9 || d < 14) {
+          visible = false;
+        }
+      }
+      const g = siteRefs.current[i];
+      if (g) g.visible = visible;
+      const r = ringRefs.current[i];
+      if (r) {
+        const ringOn = visible && flag >= 2;
+        r.visible = ringOn;
+        if (ringOn) r.scale.setScalar(pulse);
+      }
+      const wantLabel = visible && (focused ? focus === `landmark:${l.id}` : flag >= 3);
+      if (wantLabel) activeLabels.push(i);
+    }
+
+    const key = activeLabels.join(",");
+    if (key !== lastLabelKey.current) {
+      lastLabelKey.current = key;
+      setLabelMask(key);
+    }
+  });
+
+  const labelSet = useMemo(() => new Set(labelMask ? labelMask.split(",").map(Number) : []), [labelMask]);
+
   return (
     <>
-      {LANDMARKS.map((l) => (
-        <LandmarkSite key={l.id} l={l} />
+      {LANDMARKS.map((l, i) => (
+        <LandmarkSite
+          key={l.id}
+          l={l}
+          labelOn={labelSet.has(i)}
+          onSiteRef={(el) => {
+            siteRefs.current[i] = el;
+          }}
+          onRingRef={(el) => {
+            ringRefs.current[i] = el;
+          }}
+        />
       ))}
     </>
   );
@@ -39,12 +109,21 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 }
 
-function LandmarkSite({ l }: { l: Landmark }) {
+function LandmarkSite({
+  l,
+  labelOn,
+  onSiteRef,
+  onRingRef,
+}: {
+  l: Landmark;
+  labelOn: boolean;
+  onSiteRef: (el: Group | null) => void;
+  onRingRef: (el: Mesh | null) => void;
+}) {
   const near = useStore((s) => s.nearby === `landmark:${l.id}`);
   const stamped = useStore((s) => s.stamps.includes(l.id));
-  const ring = useRef<Mesh>(null);
-  const site = useRef<Group>(null);
-  const [labelOn, setLabelOn] = useState(false);
+  const webgpu = useGraphics((s) => s.activeBackend === "webgpu");
+  const scriptMat = useMemo(() => getScriptMaterial(webgpu), [webgpu]);
   const [vx, vz] = viewPoint(l);
   const geometry = useMemo(() => (l.model ? buildModel(l.model) : null), [l.model]);
   const height = l.height || (l.model ? modelTop(l.model) : 12);
@@ -53,31 +132,11 @@ function LandmarkSite({ l }: { l: Landmark }) {
   const [fx, fz] = viewDir(l);
   const facing = Math.atan2(fx, fz);
 
-  useFrame(({ clock, camera }) => {
-    if (ring.current?.visible) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
-    const g = site.current;
-    if (!g) return;
-    const d = Math.hypot(camera.position.x - l.pos[0], camera.position.z - l.pos[1]);
-    let visible = d < SHOW_MODEL;
-    // While looking at a landmark, hide anything standing between the camera and it.
-    const focus = useStore.getState().nearby;
-    if (visible && focus?.startsWith("landmark:") && focus !== `landmark:${l.id}`) {
-      const f = LANDMARKS.find((x) => `landmark:${x.id}` === focus);
-      if (f && (distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, f.pos[0], f.pos[1]) < 9 || d < 14)) visible = false;
-    }
-    g.visible = visible;
-    if (ring.current) ring.current.visible = d < 45;
-    // When focused on a landmark, only its own tag shows; otherwise nearby tags.
-    const focused = focus?.startsWith("landmark:");
-    const want = visible && (focused ? focus === `landmark:${l.id}` : d < (labelOn ? SHOW_LABEL + 6 : SHOW_LABEL));
-    if (want !== labelOn) setLabelOn(want);
-  });
-
   return (
-    <group ref={site}>
+    <group ref={onSiteRef}>
       <group position={[l.pos[0], 0, l.pos[1]]}>
         {Model && <Model />}
-        {geometry && <mesh geometry={geometry} material={scriptMaterial} rotation={[0, facing, 0]} castShadow receiveShadow />}
+        {geometry && <mesh geometry={geometry} material={scriptMat} rotation={[0, facing, 0]} castShadow receiveShadow />}
         {labelOn && (
           <Html position={[0, height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
             <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
@@ -86,7 +145,7 @@ function LandmarkSite({ l }: { l: Landmark }) {
           </Html>
         )}
       </group>
-      <mesh ref={ring} position={[vx, 0.03, vz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+      <mesh ref={onRingRef} position={[vx, 0.03, vz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
         <ringGeometry args={[1.0, 1.3, 32]} />
         <meshBasicMaterial color={near ? "#facc15" : "#fde68a"} transparent opacity={near ? 0.95 : 0.7} />
       </mesh>
