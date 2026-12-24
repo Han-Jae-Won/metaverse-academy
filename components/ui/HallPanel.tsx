@@ -9,6 +9,7 @@ import { shuffle } from "@/lib/games";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 import { inviteUrl, shareLink } from "@/lib/share";
+import { useAccount } from "@/lib/account/client";
 
 export function HallPanel() {
   const hallId = useStore((s) => s.hallId);
@@ -119,6 +120,8 @@ function CertificateView({ cert }: { cert: Certificate }) {
   const hallId = useStore((s) => s.hallId);
   const ref = useRef<HTMLCanvasElement>(null);
   const course = useContent((s) => s.content.courses[cert.courseId]);
+  const canVerify = useAccount((s) => s.enabled && !!s.accountId);
+  const enabled = useAccount((s) => s.enabled);
 
   useEffect(() => {
     const cv = ref.current;
@@ -174,10 +177,11 @@ function CertificateView({ cert }: { cert: Certificate }) {
     g.font = font(500, 22);
     g.textAlign = "left";
     g.fillText(`발급번호 ${cert.serial}`, 120, H - 110);
+    if (canVerify) g.fillText(`진위 확인 ${window.location.host}/verify`, 120, H - 140);
     g.textAlign = "right";
     g.font = font(500, 60);
     g.fillText(course.emoji, W - 120, H - 100);
-  }, [cert, name, course]);
+  }, [cert, name, course, canVerify]);
 
   const download = () => {
     const a = document.createElement("a");
@@ -201,6 +205,17 @@ function CertificateView({ cert }: { cert: Certificate }) {
   return (
     <div className="space-y-3">
       <canvas ref={ref} className="w-full rounded-xl shadow-lg" />
+      {canVerify ? (
+        <p className="text-sm text-slate-600">
+          받은 사람은{" "}
+          <a href={`/verify?s=${encodeURIComponent(cert.serial)}`} target="_blank" className="font-semibold text-accent underline">
+            확인 페이지
+          </a>
+          에서 발급번호로 진짜 수료증인지 볼 수 있어요.
+        </p>
+      ) : (
+        enabled && <p className="text-sm text-slate-600">학습 기록을 저장하면 다른 사람이 이 수료증이 진짜인지 확인할 수 있어요.</p>
+      )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={share}>📣 자랑하기</Button>
         <Button variant="success" onClick={download}>

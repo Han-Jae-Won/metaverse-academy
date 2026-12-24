@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { del, list, put } from "@vercel/blob";
+import { clean } from "@/lib/clean";
 import { isHallId, type HallId } from "@/lib/halls";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +16,6 @@ export type GuestbookEntry = {
 
 const PREFIX = "guestbook/entries-";
 const MAX_ENTRIES = 60;
-const BAD_WORDS = ["시발", "씨발", "병신", "fuck", "shit", "개새", "좆"];
-
-function clean(s: string, maxLen: number) {
-  let out = s.trim().slice(0, maxLen);
-  for (const w of BAD_WORDS) out = out.replace(new RegExp(w, "gi"), "♡".repeat(w.length));
-  return out;
-}
 
 const SEED_ENTRIES: GuestbookEntry[] = [
   {

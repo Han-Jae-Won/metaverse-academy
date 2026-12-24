@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import { useStore } from "../store";
 import { useAdventure } from "../adventure";
 import { useRetention } from "../retention";
-import { useShare } from "../share";
+import { FRIEND_REWARD, useShare } from "../share";
 import { useReview } from "../review";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -14,7 +14,7 @@ import { restoring } from "./restoring";
  * Keeps this device and the account in step.
  * The game keeps writing to localStorage as before, so it still works offline and without an account.
  */
-type Remote = { id: string; rev: number; save: SaveDoc; pushId: string | null };
+type Remote = { id: string; rev: number; save: SaveDoc; pushId: string | null; inviteCode: string; friends: number };
 
 type AccountState = {
   accountId: string | null;
@@ -98,7 +98,7 @@ export class ApiError extends Error {
   }
 }
 
-async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/account${path}`, {
@@ -131,7 +131,16 @@ function absorb(remote: Remote) {
 }
 
 async function pull() {
-  absorb(await api<Remote>("/save"));
+  const remote = await api<Remote>("/save");
+  absorb(remote);
+  // Only after absorbing: the save knows which friends another device was already paid for.
+  const { myCode, friendsPaid } = useShare.getState();
+  if (myCode !== remote.inviteCode) useShare.setState({ myCode: remote.inviteCode });
+  const fresh = remote.friends - friendsPaid;
+  if (fresh > 0) {
+    useShare.setState({ friendsPaid: remote.friends });
+    useStore.getState().addCoins(fresh * FRIEND_REWARD, `초대한 친구 ${fresh}명이 첫 강의를 끝냈어요! 🎁`);
+  }
 }
 
 async function push() {
@@ -229,9 +238,9 @@ export function startAccountSync() {
 
 /** Start an account from the progress on this device. Returns the study code, shown once. */
 export async function createAccount() {
-  const { id, code } = await api<{ id: string; code: string }>("", "POST");
+  const { id, code } = await api<{ id: string; code: string }>("", "POST", { invite: useShare.getState().inviterCode });
   useAccount.setState({ ...loggedOut, accountId: id });
-  await sync().catch(() => {});
+  await sync(true).catch(() => {});
   return code;
 }
 
@@ -285,5 +294,6 @@ export async function deleteAccount() {
   await exclusive(async () => {
     await api("", "DELETE");
     useAccount.setState(loggedOut);
+    useShare.setState({ myCode: null, friendsPaid: 0 });
   });
 }

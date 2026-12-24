@@ -27,6 +27,7 @@ export type Content = {
 };
 
 export const COURSE_IDS: CourseId[] = ["english", "english-talk", "python", "python-play"];
+export const isCourseId = (v: unknown): v is CourseId => COURSE_IDS.includes(v as CourseId);
 
 export const DEFAULT_CONTENT: Content = {
   version: 1,

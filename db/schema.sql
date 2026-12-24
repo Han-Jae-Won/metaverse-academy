@@ -31,3 +31,32 @@ create table if not exists academy.attempts (
 alter table academy.accounts enable row level security;
 alter table academy.sessions enable row level security;
 alter table academy.attempts enable row level security;
+
+-- 순위표: 하루에 번 경험치. 이름은 본인이 참여를 켰을 때만 보여요.
+alter table academy.accounts add column if not exists ranked boolean not null default false;
+create table if not exists academy.daily_xp (
+  account_id uuid not null references academy.accounts(id) on delete cascade,
+  day date not null,
+  xp integer not null,
+  primary key (account_id, day)
+);
+create index if not exists daily_xp_day on academy.daily_xp(day);
+alter table academy.daily_xp enable row level security;
+
+-- 친구 초대: invite_code는 초대 링크에 들어가는 공개 값이라 로그인에는 쓸 수 없어요.
+alter table academy.accounts add column if not exists invite_code text not null unique
+  default substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
+alter table academy.accounts add column if not exists invited_by uuid references academy.accounts(id) on delete set null;
+alter table academy.accounts add column if not exists invite_counted boolean not null default false;
+alter table academy.accounts add column if not exists friends integer not null default 0;
+
+-- 수료증 진위 확인
+create table if not exists academy.certificates (
+  serial text primary key,
+  account_id uuid not null references academy.accounts(id) on delete cascade,
+  course_id text not null,
+  score integer not null,
+  issued_at timestamptz not null
+);
+create index if not exists certificates_account on academy.certificates(account_id);
+alter table academy.certificates enable row level security;

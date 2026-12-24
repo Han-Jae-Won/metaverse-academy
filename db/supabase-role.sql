@@ -10,11 +10,15 @@ end $$;
 alter role academy_app set statement_timeout = '5s';
 
 grant usage on schema academy to academy_app;
-grant select, insert, update, delete on academy.accounts, academy.sessions, academy.attempts to academy_app;
+grant select, insert, update, delete on all tables in schema academy to academy_app;
 
 drop policy if exists academy_app_all on academy.accounts;
 drop policy if exists academy_app_all on academy.sessions;
 drop policy if exists academy_app_all on academy.attempts;
+drop policy if exists academy_app_all on academy.daily_xp;
+drop policy if exists academy_app_all on academy.certificates;
 create policy academy_app_all on academy.accounts to academy_app using (true) with check (true);
 create policy academy_app_all on academy.sessions to academy_app using (true) with check (true);
 create policy academy_app_all on academy.attempts to academy_app using (true) with check (true);
+create policy academy_app_all on academy.daily_xp to academy_app using (true) with check (true);
+create policy academy_app_all on academy.certificates to academy_app using (true) with check (true);

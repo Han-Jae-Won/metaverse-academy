@@ -12,6 +12,8 @@ export const SITE_URL = "https://metaverse-academy.vercel.app";
 export const WELCOME_GIFT = 50;
 /** Coins for sharing an invite or a certificate (once a day). */
 export const SHARE_REWARD = 30;
+/** Coins when an invited friend saves their progress and finishes a first lesson. */
+export const FRIEND_REWARD = 100;
 
 type ShareState = {
   /** Name of the friend who invited this device, if it came through an invite link. */
@@ -19,10 +21,16 @@ type ShareState = {
   welcomed: boolean;
   lastShareDay: string | null;
   shares: number;
+  /** The inviter's code from the link, sent along when this visitor starts an account. */
+  inviterCode: string | null;
+  /** This learner's own code for invite links (needs an account). */
+  myCode: string | null;
+  /** How many invited friends have already been paid out. */
+  friendsPaid: number;
 };
 
 export const useShare = create<ShareState>()(
-  persist(() => ({ invitedBy: null, welcomed: false, lastShareDay: null, shares: 0 }) as ShareState, {
+  persist(() => ({ invitedBy: null, welcomed: false, lastShareDay: null, shares: 0, inviterCode: null, myCode: null, friendsPaid: 0 }) as ShareState, {
     name: "metaverse-academy-invite-v1",
   }),
 );
@@ -34,7 +42,8 @@ export const useShare = create<ShareState>()(
 export function inviteUrl(hall?: HallId) {
   const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
   const name = useStore.getState().name;
-  const q = name ? `?${new URLSearchParams({ ref: name })}` : "";
+  const code = useShare.getState().myCode;
+  const q = name ? `?${new URLSearchParams({ ref: name, ...(code ? { i: code } : {}) })}` : "";
   return `${origin}/${hall ? `campus/${hall}` : ""}${q}`;
 }
 
@@ -52,7 +61,7 @@ export function rememberInviter(ref: string | null) {
   if (!ref) return;
   const s = useShare.getState();
   if (s.invitedBy || s.welcomed || useStore.getState().name) return;
-  useShare.setState({ invitedBy: ref });
+  useShare.setState({ invitedBy: ref, inviterCode: new URLSearchParams(window.location.search).get("i") });
 }
 
 /** Called when a new visitor enters: hand out the welcome gift once. */

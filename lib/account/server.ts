@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import postgres from "postgres";
 import { CODE_ALPHABET, CODE_LENGTH, isCode, normalizeCode } from "./code";
 import type { SaveDoc } from "./merge";
+import { addDailyXp, earnedXp, recordProgress } from "./progress-server";
 
 /**
  * Accounts without personal information: a learner gets a random study code and logs in with it.
@@ -17,13 +18,14 @@ export const MAX_SAVE_BYTES = 60_000;
 /** Sections a save may contain. The gratitude journal is private and never leaves the device. */
 const SECTIONS = ["main", "adventure", "retention", "invite", "review"];
 
-let client: ReturnType<typeof postgres> | null = null;
+export type Sql = ReturnType<typeof postgres>;
+let client: Sql | null = null;
 
 export function accountsEnabled() {
   return !!process.env.DATABASE_URL;
 }
 
-function db() {
+export function db() {
   // prepare: false keeps transaction poolers (Neon, Supabase) happy.
   client ??= postgres(process.env.DATABASE_URL!, { max: 3, idle_timeout: 20, connect_timeout: 10, prepare: false });
   return client;
@@ -77,21 +79,30 @@ async function startSession(accountId: string) {
   });
 }
 
-/** The logged-in account id. Throws 401 when there is none. */
-export async function requireAccount(): Promise<string> {
+/** The logged-in account id, or null. */
+export async function currentAccount(): Promise<string | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (token) {
     const [row] = await db()<{ account_id: string }[]>`
       select account_id from academy.sessions where token_hash = ${sha256(token)} and expires_at > now()`;
     if (row) return row.account_id;
   }
-  throw new AccountError(401, "다시 로그인해 주세요.");
+  return null;
 }
 
-export async function createAccount() {
+export async function requireAccount(): Promise<string> {
+  const id = await currentAccount();
+  if (!id) throw new AccountError(401, "다시 로그인해 주세요.");
+  return id;
+}
+
+/** `invite` is the code from the link a friend shared, if there was one. */
+export async function createAccount(invite: unknown) {
   const code = newCode();
   const [row] = await db()<{ id: string }[]>`
-    insert into academy.accounts (code_hash) values (${await hashCode(code)}) returning id`;
+    insert into academy.accounts (code_hash, invited_by)
+    values (${await hashCode(code)}, (select id from academy.accounts where invite_code = ${String(invite ?? "")}))
+    returning id`;
   await startSession(row.id);
   return { id: row.id, code };
 }
@@ -130,11 +141,18 @@ export async function deleteAccount(accountId: string) {
   (await cookies()).delete(COOKIE);
 }
 
-type SaveRow = { rev: number; save: SaveDoc; last_push: string | null };
-const toSave = (id: string, r: SaveRow) => ({ id, rev: r.rev, save: r.save, pushId: r.last_push });
+type SaveRow = { rev: number; save: SaveDoc; last_push: string | null; invite_code: string; friends: number };
+const toSave = (id: string, r: SaveRow) => ({
+  id,
+  rev: r.rev,
+  save: r.save,
+  pushId: r.last_push,
+  inviteCode: r.invite_code,
+  friends: r.friends,
+});
 
 export async function readSave(accountId: string) {
-  const [row] = await db()<SaveRow[]>`select rev, save, last_push from academy.accounts where id = ${accountId}`;
+  const [row] = await db()<SaveRow[]>`select rev, save, last_push, invite_code, friends from academy.accounts where id = ${accountId}`;
   if (!row) throw new AccountError(401, "다시 로그인해 주세요.");
   return toSave(accountId, row);
 }
@@ -152,12 +170,22 @@ export async function writeSave(accountId: string, body: unknown) {
   clean.main = Object.fromEntries(Object.entries(save.main).filter(([k]) => k !== "journal"));
   if (Buffer.byteLength(JSON.stringify(clean)) > MAX_SAVE_BYTES) throw new AccountError(413, "기록이 너무 커서 저장하지 못했어요.");
 
-  const sql = db();
-  const [row] = await sql<{ rev: number }[]>`
-    update academy.accounts
-    set save = ${sql.json(clean as never)}, rev = rev + 1, last_push = ${pushId}, updated_at = now()
-    where id = ${accountId} and rev = ${rev as number}
-    returning rev`;
+  const row = await db().begin(async (sql) => {
+    const [before] = await sql<{ save: SaveDoc }[]>`
+      select save from academy.accounts where id = ${accountId} and rev = ${rev as number} for update`;
+    if (!before) return null;
+    const [saved] = await sql<{ rev: number }[]>`
+      update academy.accounts
+      set save = ${sql.json(clean as never)}, rev = rev + 1, last_push = ${pushId}, updated_at = now()
+      where id = ${accountId}
+      returning rev`;
+    // The first save brings progress from before the account existed, so it doesn't count as earned today.
+    const gained = rev === 0 ? 0 : earnedXp(before.save, clean as SaveDoc);
+    if (gained > 0) await addDailyXp(sql, accountId, gained);
+    return saved;
+  });
+  // Rankings and certificates are extras: a problem there must not make saving fail.
+  if (row) await recordProgress(accountId, clean as SaveDoc).catch((e) => console.error("progress record failed", e));
   return row ? { ok: true as const, rev: row.rev } : { ok: false as const, current: await readSave(accountId) };
 }
 

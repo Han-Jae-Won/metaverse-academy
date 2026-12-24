@@ -14,11 +14,11 @@ export function AccountSync() {
 }
 
 /** Hidden until the server has somewhere to save. */
-export function AccountButton({ className = "" }: { className?: string }) {
+export function AccountButton({ className = "", short = false }: { className?: string; short?: boolean }) {
   const { enabled, accountId, expired, failed } = useAccount();
   const setPanel = useStore((s) => s.setPanel);
   if (!enabled) return null;
-  const label = !accountId ? "기록 저장·이어하기" : expired ? "다시 로그인" : failed ? "저장 대기 중" : "기록 저장됨";
+  const label = !accountId ? (short ? "기록 저장" : "기록 저장·이어하기") : expired ? "다시 로그인" : failed ? "저장 대기 중" : "기록 저장됨";
   return (
     <button onClick={() => setPanel("account")} className={className}>
       {label}
@@ -239,7 +239,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
           disabled={busy}
           className="text-sm text-slate-500 underline hover:text-rose-500"
           onClick={() =>
-            window.confirm("서버에 저장된 기록을 모두 지워요. 되돌릴 수 없어요. 이 기기의 기록은 남아요. 지울까요?") &&
+            window.confirm("서버에 저장된 기록을 모두 지워요. 순위표에서도 빠지고 수료증 확인도 안 돼요. 되돌릴 수 없어요. 이 기기의 기록은 남아요. 지울까요?") &&
             run(async () => {
               await deleteAccount();
               showToast("서버에 저장된 기록을 모두 지웠어요");
