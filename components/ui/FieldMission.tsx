@@ -18,14 +18,14 @@ export function FieldMissionCard({ landmarkId, onStart }: { landmarkId: string; 
   return (
     <button
       onClick={onStart}
-      className="flex w-full items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-left transition hover:border-emerald-500"
+      className="flex w-full items-center gap-3 rounded-2xl border border-accent/40 bg-accent/5 p-4 text-left transition hover:border-accent"
     >
       <span className="text-3xl">{m.emoji}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-emerald-700">🎒 현장 미션 · {m.kind === "english" ? "영어" : "파이썬"}</span>
-        <span className="block font-bold text-emerald-950">{m.title}</span>
+        <span className="block text-xs font-bold text-accent">🎒 현장 미션 · {m.kind === "english" ? "영어" : "파이썬"}</span>
+        <span className="block font-bold text-ink">{m.title}</span>
       </span>
-      <span className="shrink-0 text-sm font-bold text-emerald-700">{done ? "✅ 완료" : `+${FIELD_REWARD}`}</span>
+      <span className="shrink-0 text-sm font-bold text-accent">{done ? "✅ 완료" : `+${FIELD_REWARD}`}</span>
     </button>
   );
 }
@@ -65,7 +65,7 @@ export function FieldMission({ landmarkId, onBack }: { landmarkId: string; onBac
         <button onClick={onBack} className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-200">
           ← 명소
         </button>
-        <ProgressBar value={step / m.steps.length} color="bg-emerald-500" />
+        <ProgressBar value={step / m.steps.length} color="bg-accent" />
         <span className="shrink-0 text-sm font-bold text-slate-500">
           {step + 1} / {m.steps.length}
         </span>
@@ -89,15 +89,15 @@ function Says({ s, host }: { s: ChooseStep | BuildStep; host: Mission["host"] })
         <div className="text-4xl">{host?.emoji}</div>
         <div className="text-xs font-semibold text-slate-500">{host?.name}</div>
       </div>
-      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-none bg-sky-50 p-3">
+      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-none bg-slate-100 p-3">
         <div className="font-semibold text-slate-800">{s.says.en}</div>
         {ko && <div className="mt-1 text-sm text-slate-500">{s.says.ko}</div>}
         <div className="mt-2 flex gap-2 text-sm">
-          <button onClick={() => speakEn(s.says.en)} className="rounded-full bg-white px-3 py-1 font-semibold text-sky-800 shadow-sm hover:bg-sky-100">
+          <button onClick={() => speakEn(s.says.en)} className="rounded-full bg-white px-3 py-1 font-semibold text-accent shadow-sm hover:bg-slate-50">
             🔊 듣기
           </button>
           {s.says.ko && !ko && (
-            <button onClick={() => setKo(true)} className="rounded-full bg-white px-3 py-1 font-semibold text-slate-600 shadow-sm hover:bg-sky-100">
+            <button onClick={() => setKo(true)} className="rounded-full bg-white px-3 py-1 font-semibold text-slate-600 shadow-sm hover:bg-slate-50">
               뜻 보기
             </button>
           )}
@@ -151,7 +151,7 @@ function Choose({ s, host, onNext, last }: StepProps<ChooseStep> & { host: Missi
                 if (o.text === right && /^[A-Za-z]/.test(right)) speakEn(right);
               }}
               className={`rounded-xl border-2 px-4 py-3 text-left font-medium text-slate-800 transition ${
-                !used ? "border-slate-200 bg-white enabled:hover:border-emerald-400 disabled:opacity-50" : o.text === right ? "border-emerald-400 bg-emerald-50" : "border-rose-200 bg-rose-50 opacity-70"
+                !used ? "border-slate-200 bg-white enabled:hover:border-accent disabled:opacity-50" : o.text === right ? "border-emerald-400 bg-emerald-50" : "border-rose-200 bg-rose-50 opacity-70"
               }`}
             >
               {o.text}
@@ -191,7 +191,7 @@ function Build({ s, host, onNext, last }: StepProps<BuildStep> & { host: Mission
             key={i}
             disabled={solved}
             onClick={() => change(line.filter((x) => x !== i))}
-            className="rounded-xl bg-emerald-600 px-3 py-2 font-semibold text-white"
+            className="rounded-xl bg-accent px-3 py-2 font-semibold text-white"
             aria-label={`${tiles[i]} 빼기`}
           >
             {tiles[i]}
@@ -205,7 +205,7 @@ function Build({ s, host, onNext, last }: StepProps<BuildStep> & { host: Mission
               key={i}
               disabled={line.includes(i)}
               onClick={() => change([...line, i])}
-              className="rounded-xl border-2 border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 enabled:hover:border-emerald-400 disabled:opacity-25"
+              className="rounded-xl border-2 border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 enabled:hover:border-accent disabled:opacity-25"
             >
               {t}
             </button>

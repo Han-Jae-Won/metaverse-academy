@@ -2,7 +2,7 @@
 
 import { forwardRef, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
+import { DoubleSide, type Group } from "three";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
 
@@ -176,6 +176,7 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
             <meshStandardMaterial color={color} />
           </mesh>
         </group>
+        {hat === "none" && <Hair />}
         <Hat hat={hat} />
         <Outfit kind={look?.outfit} />
         <Accessory kind={look?.acc} flap={flap} balloon={balloon} />
@@ -211,6 +212,22 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
     </group>
   );
 });
+
+/** Default haircut, shown whenever no hat covers the head. */
+function Hair() {
+  return (
+    <group position={[0, 1.95, 0]}>
+      <mesh position={[0, 0.05, -0.035]} rotation={[-0.42, 0, 0]} castShadow>
+        <sphereGeometry args={[0.415, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.53]} />
+        <meshStandardMaterial color="#3a2a22" roughness={0.75} side={DoubleSide} />
+      </mesh>
+      <mesh position={[0.1, 0.31, 0.2]} rotation={[0.5, 0, -0.35]} scale={[1, 0.42, 0.62]}>
+        <sphereGeometry args={[0.25, 14, 10]} />
+        <meshStandardMaterial color="#3a2a22" roughness={0.75} />
+      </mesh>
+    </group>
+  );
+}
 
 function Hat({ hat }: { hat: HatId }) {
   const y = 2.25;

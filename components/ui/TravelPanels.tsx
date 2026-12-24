@@ -41,8 +41,8 @@ export function TravelPanel() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="🔎 명소나 나라 이름으로 찾기 (예: 파리, 폭포)"
-        className="mb-3 w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-amber-400"
+        placeholder="명소나 나라 이름으로 찾기 (예: 파리, 폭포)"
+        className="mb-3 w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-accent"
       />
       <div className="space-y-2">
         {REGIONS.map((r) => {
@@ -59,7 +59,7 @@ export function TravelPanel() {
               >
                 <span>
                   {expanded ? "▾" : "▸"} {r.emoji} {r.name}{" "}
-                  <span className="text-xs font-medium text-slate-400">
+                  <span className="text-xs font-medium text-slate-500">
                     {all.length}곳
                   </span>
                 </span>
@@ -73,18 +73,16 @@ export function TravelPanel() {
                     <button
                       key={l.id}
                       onClick={() => go(l)}
-                      className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
+                      className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-accent hover:bg-slate-50"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-2xl">{l.emoji}</span>
-                        <span className="text-xs">
-                          {stamps.includes(l.id) ? "🛂 완료" : "도장 아직"}
-                        </span>
+                        {stamps.includes(l.id) && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">도장 완료</span>}
                       </div>
-                      <div className="mt-1 font-bold text-amber-900">
+                      <div className="mt-1 font-bold text-ink">
                         {l.name}
                       </div>
-                      <div className="text-sm text-amber-800">
+                      <div className="text-sm text-slate-600">
                         {l.flag} {l.city}
                       </div>
                     </button>
@@ -110,9 +108,9 @@ function FieldMissionList({ onGo }: { onGo: (l: (typeof LANDMARKS)[number]) => v
   const done = useAdventure((s) => s.fieldDone);
   const spots = LANDMARKS.filter((l) => FIELD_MISSIONS[l.id]);
   return (
-    <section className="mb-4 rounded-2xl bg-emerald-50 p-3">
-      <h3 className="font-bold text-emerald-950">🎒 배운 것 써먹기</h3>
-      <p className="mb-2 text-sm text-emerald-800">
+    <section className="mb-4 rounded-2xl bg-accent/10 p-4">
+      <h3 className="font-bold text-ink">🎒 배운 것 써먹기</h3>
+      <p className="mb-3 text-sm text-slate-600">
         영어로 주문하고, 파이썬으로 문을 열어요. 성공하면 코인 {FIELD_REWARD}개!
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -122,7 +120,7 @@ function FieldMissionList({ onGo }: { onGo: (l: (typeof LANDMARKS)[number]) => v
             <button
               key={l.id}
               onClick={() => onGo(l)}
-              className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-left shadow-sm hover:bg-emerald-100"
+              className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-left shadow-sm hover:bg-slate-50"
             >
               <span className="text-2xl">{m.emoji}</span>
               <span className="min-w-0 flex-1">
@@ -157,7 +155,7 @@ export function LandmarkPanel({ id }: { id: string }) {
   return (
     <Modal title={`${l.emoji} ${l.name}`}>
       <div className="space-y-4">
-        <div className="text-sm font-semibold text-amber-700">
+        <div className="text-sm font-semibold text-slate-600">
           {l.flag} {l.city}
         </div>
         <ul className="list-inside list-disc space-y-1 text-slate-700">
@@ -166,8 +164,8 @@ export function LandmarkPanel({ id }: { id: string }) {
           ))}
         </ul>
         <FieldMissionCard landmarkId={l.id} onStart={() => setMission(true)} />
-        <div className="rounded-2xl bg-sky-50 p-4">
-          <h3 className="mb-2 font-bold text-sky-900">
+        <div className="rounded-2xl bg-slate-50 p-4">
+          <h3 className="mb-2 font-bold text-ink">
             여기서 쓰는 여행 영어 (🔊 눌러서 듣기)
           </h3>
           <ul className="space-y-2">
@@ -175,7 +173,7 @@ export function LandmarkPanel({ id }: { id: string }) {
               <li key={p.en} className="flex items-start gap-3">
                 <button
                   onClick={() => speakEn(p.en)}
-                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
+                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-slate-100"
                   aria-label="발음 듣기"
                 >
                   🔊

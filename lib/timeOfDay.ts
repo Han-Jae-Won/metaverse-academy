@@ -21,6 +21,8 @@ export type TimePalette = {
   hemiIntensity: number;
   skyTint: string;
   skyMix: number; // 0 = hall theme sky, 1 = pure time-of-day sky
+  /** Colour straight overhead; the horizon uses the hall sky mixed with skyTint. */
+  zenith: string;
   turbidity: number;
   rayleigh: number;
   stars: boolean;
@@ -38,14 +40,15 @@ const PALETTES: Record<TimePhase, TimePalette> = {
     sunIntensity: 2.3,
     hemiSky: "#fde68a",
     hemiGround: "#4d5b33",
-    hemiIntensity: 0.38,
+    hemiIntensity: 0.65,
     skyTint: "#fed7aa",
     skyMix: 0.45,
+    zenith: "#7fb4dc",
     turbidity: 6,
     rayleigh: 1.4,
     stars: false,
     lampsOn: false,
-    exposure: 0.94,
+    exposure: 1.0,
   },
   day: {
     phase: "day",
@@ -55,15 +58,16 @@ const PALETTES: Record<TimePhase, TimePalette> = {
     sunColor: "#fff4e0",
     sunIntensity: 2.8,
     hemiSky: "#dbeafe",
-    hemiGround: "#4d5b33",
-    hemiIntensity: 0.34,
+    hemiGround: "#8a9068",
+    hemiIntensity: 0.7,
     skyTint: "#bae6fd",
     skyMix: 0,
+    zenith: "#3f8fd0",
     turbidity: 5,
     rayleigh: 0.9,
     stars: false,
     lampsOn: false,
-    exposure: 0.92,
+    exposure: 1.02,
   },
   sunset: {
     phase: "sunset",
@@ -75,8 +79,9 @@ const PALETTES: Record<TimePhase, TimePalette> = {
     hemiSky: "#fda4af",
     hemiGround: "#3b2f2f",
     hemiIntensity: 0.42,
-    skyTint: "#fdba74",
+    skyTint: "#f9b27c",
     skyMix: 0.72,
+    zenith: "#5a5f9e",
     turbidity: 9,
     rayleigh: 2.4,
     stars: true,
@@ -90,16 +95,17 @@ const PALETTES: Record<TimePhase, TimePalette> = {
     sunPos: [-25, 28, -35],
     sunColor: "#93c5fd",
     sunIntensity: 0.75,
-    hemiSky: "#1e3a8a",
-    hemiGround: "#111827",
-    hemiIntensity: 0.48,
-    skyTint: "#0f172a",
+    hemiSky: "#5b78c4",
+    hemiGround: "#2a3550",
+    hemiIntensity: 0.75,
+    skyTint: "#1b2947",
     skyMix: 0.92,
+    zenith: "#070d1f",
     turbidity: 2,
     rayleigh: 0.2,
     stars: true,
     lampsOn: true,
-    exposure: 0.82,
+    exposure: 1.0,
   },
 };
 
