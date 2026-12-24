@@ -42,6 +42,19 @@ npm run dev      # http://localhost:3000
 | `lib/games.ts` | 미니게임 단어와 버그 퍼즐 |
 | `lib/store.ts` | 진도·코인·수료증 상태 (Zustand + localStorage) |
 
+## 방문 통계
+Vercel 대시보드의 [Analytics](https://vercel.com/111-40b9/metaverse-academy/analytics)에서 봅니다. 무료 요금제(한 달 5만 건, 최근 1개월 보관)에는 맞춤 이벤트가 없어서, 건물 열기와 나가기를 가상의 주소로 기록해요(`lib/visit-stats.ts`). 방문자 수는 그대로 맞지만 총 페이지뷰에는 이 기록도 들어가요.
+
+| Pages에 보이는 주소 | 뜻 |
+|---|---|
+| `/campus/zoo` | 동물원 입장 |
+| `/campus/zoo/games` | 동물원에서 게임존을 엶 (한 번 접속에 한 번만 셈) |
+| `/exit/zoo/games` | 동물원에서 나감, 마지막으로 연 곳은 게임존 |
+| `/exit/zoo/start` | 동물원에 들어왔다가 아무것도 열지 않고 나감 |
+| `/exit/home` | 입구에서 바로 나감 |
+
+휴대폰에서 앱을 강제로 닫으면 나가기 기록이 빠질 수 있어요. 닉네임이 들어 있는 초대 링크의 `?ref=`와 공부방 링크의 `?d=`는 보내지 않고, `/admin`은 세지 않아요.
+
 ## 멀티플레이 · 메타모아 연동 설정
 Supabase Realtime(Presence + Broadcast)을 씁니다. DB 테이블은 쓰지 않아요.
 ```
