@@ -1,11 +1,12 @@
-/* Dedicated Web Worker for running Pyodide (Python WebAssembly) off the main 3D rendering thread. */
+/* Dedicated Web Worker for running Pyodide (Python WebAssembly) off the main 3D rendering thread.
+   Loaded as a module worker: current Pyodide refuses to start in a classic one. */
 let pyPromise = null;
 
 async function ensurePyodide() {
   if (!pyPromise) {
     pyPromise = (async () => {
-      importScripts("/pyodide/pyodide.js");
-      const py = await self.loadPyodide({ indexURL: "/pyodide/" });
+      const { loadPyodide } = await import("/pyodide/pyodide.mjs");
+      const py = await loadPyodide({ indexURL: "/pyodide/" });
       py.setStdin({ stdin: () => "20" });
       return py;
     })();

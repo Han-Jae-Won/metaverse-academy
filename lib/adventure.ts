@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { LANDMARKS, REGIONS, viewDir, viewPoint, type Region } from "./landmarks";
 import { useStore, today } from "./store";
+import { FIELD_REWARD } from "./fieldMissions";
 
 /**
  * Exploration extras kept apart from the main store:
@@ -17,9 +18,12 @@ export const TREASURE_ALL_BONUS = 20;
 
 type State = {
   quizDone: string[];
+  /** Landmarks whose field mission is finished. */
+  fieldDone: string[];
   badges: Region[];
   treasure: { date: string; got: number[] };
   passQuiz: (landmarkId: string) => void;
+  passField: (landmarkId: string) => void;
   checkRegion: (region: Region) => void;
   collectTreasure: (i: number) => void;
 };
@@ -28,12 +32,18 @@ export const useAdventure = create<State>()(
   persist(
     (set, get) => ({
       quizDone: [],
+      fieldDone: [],
       badges: [],
       treasure: { date: "", got: [] },
       passQuiz: (id) => {
         if (get().quizDone.includes(id)) return;
         set({ quizDone: [...get().quizDone, id] });
         useStore.getState().addCoins(QUIZ_REWARD, "명소 퀴즈 통과! 🧠");
+      },
+      passField: (id) => {
+        if (get().fieldDone.includes(id)) return;
+        set({ fieldDone: [...get().fieldDone, id] });
+        useStore.getState().addCoins(FIELD_REWARD, "현장 미션 성공! 🎒");
       },
       checkRegion: (region) => {
         if (get().badges.includes(region)) return;
@@ -54,7 +64,7 @@ export const useAdventure = create<State>()(
         if (got.length === TREASURE_COUNT) setTimeout(() => useStore.getState().addCoins(TREASURE_ALL_BONUS, "오늘의 보물 전부 찾았어요! 🏆"), 1300);
       },
     }),
-    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, badges: s.badges, treasure: s.treasure }) },
+    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, fieldDone: s.fieldDone, badges: s.badges, treasure: s.treasure }) },
   ),
 );
 

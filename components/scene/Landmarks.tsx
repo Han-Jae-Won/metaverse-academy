@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { useAdventure } from "@/lib/adventure";
+import { FIELD_MISSIONS } from "@/lib/fieldMissions";
 import { weather } from "./materials";
 import { MeshStandardMaterial, type Group, type Mesh } from "three";
 import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
@@ -122,6 +124,7 @@ function LandmarkSite({
 }) {
   const near = useStore((s) => s.nearby === `landmark:${l.id}`);
   const stamped = useStore((s) => s.stamps.includes(l.id));
+  const missionLeft = useAdventure((s) => !!FIELD_MISSIONS[l.id] && !s.fieldDone.includes(l.id));
   const webgpu = useGraphics((s) => s.activeBackend === "webgpu");
   const scriptMat = useMemo(() => getScriptMaterial(webgpu), [webgpu]);
   const [vx, vz] = viewPoint(l);
@@ -140,7 +143,7 @@ function LandmarkSite({
         {labelOn && (
           <Html position={[0, height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
             <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
-              {l.emoji} {l.name} {l.flag} {stamped && "✅"}
+              {l.emoji} {l.name} {l.flag} {stamped && "✅"} {missionLeft && "🎒"}
             </div>
           </Html>
         )}

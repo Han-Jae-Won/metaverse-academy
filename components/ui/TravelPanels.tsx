@@ -13,6 +13,8 @@ import { startTrip } from "@/components/scene/Trip";
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
+import { FieldMission, FieldMissionCard } from "./FieldMission";
+import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { Button, Modal } from "./Modal";
 
@@ -25,12 +27,17 @@ export function TravelPanel() {
   const query = q.trim();
   const match = (l: (typeof LANDMARKS)[number]) =>
     !query || `${l.name} ${l.city}`.includes(query);
+  const go = (l: (typeof LANDMARKS)[number]) => {
+    startTrip([myPos.x, myPos.z], viewPoint(l), l.name);
+    setPanel(null);
+  };
   return (
     <Modal title="✈️ 관광 명소 가기">
       <p className="mb-4 text-slate-600">
         가고 싶은 명소를 고르면 바로 날아가요. 명소에서 여행 영어를 익히고{" "}
         <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
+      {!query && <FieldMissionList onGo={go} />}
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
@@ -65,10 +72,7 @@ export function TravelPanel() {
                   {list.map((l) => (
                     <button
                       key={l.id}
-                      onClick={() => {
-                        startTrip([myPos.x, myPos.z], viewPoint(l), l.name);
-                        setPanel(null);
-                      }}
+                      onClick={() => go(l)}
                       className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-3 text-left transition hover:scale-[1.02] hover:border-amber-300"
                     >
                       <div className="flex items-center justify-between">
@@ -101,13 +105,55 @@ export function TravelPanel() {
   );
 }
 
+/** Landmarks where you can put a lesson to use. */
+function FieldMissionList({ onGo }: { onGo: (l: (typeof LANDMARKS)[number]) => void }) {
+  const done = useAdventure((s) => s.fieldDone);
+  const spots = LANDMARKS.filter((l) => FIELD_MISSIONS[l.id]);
+  return (
+    <section className="mb-4 rounded-2xl bg-emerald-50 p-3">
+      <h3 className="font-bold text-emerald-950">🎒 배운 것 써먹기</h3>
+      <p className="mb-2 text-sm text-emerald-800">
+        영어로 주문하고, 파이썬으로 문을 열어요. 성공하면 코인 {FIELD_REWARD}개!
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {spots.map((l) => {
+          const m = FIELD_MISSIONS[l.id];
+          return (
+            <button
+              key={l.id}
+              onClick={() => onGo(l)}
+              className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-left shadow-sm hover:bg-emerald-100"
+            >
+              <span className="text-2xl">{m.emoji}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-800">{m.title}</span>
+                <span className="block text-xs text-slate-500">
+                  {l.name} · {m.kind === "english" ? "영어" : "파이썬"}
+                </span>
+              </span>
+              {done.includes(l.id) && <span aria-label="완료">✅</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** What you see when you walk up to a landmark. */
 export function LandmarkPanel({ id }: { id: string }) {
   const l = LANDMARKS.find((x) => x.id === id);
   const stamped = useStore((s) => s.stamps.includes(id));
   const stamp = useStore((s) => s.stamp);
   const setPanel = useStore((s) => s.setPanel);
+  const [mission, setMission] = useState(false);
   if (!l) return null;
+  if (mission)
+    return (
+      <Modal title={`${FIELD_MISSIONS[l.id].emoji} ${FIELD_MISSIONS[l.id].title}`}>
+        <FieldMission landmarkId={l.id} onBack={() => setMission(false)} />
+      </Modal>
+    );
   return (
     <Modal title={`${l.emoji} ${l.name}`}>
       <div className="space-y-4">
@@ -119,6 +165,7 @@ export function LandmarkPanel({ id }: { id: string }) {
             <li key={f}>{f}</li>
           ))}
         </ul>
+        <FieldMissionCard landmarkId={l.id} onStart={() => setMission(true)} />
         <div className="rounded-2xl bg-sky-50 p-4">
           <h3 className="mb-2 font-bold text-sky-900">
             여기서 쓰는 여행 영어 (🔊 눌러서 듣기)
