@@ -7,6 +7,7 @@ import { HALLS, isHallId } from "@/lib/halls";
 import { setHallLayout } from "@/components/scene/layout";
 import { useStore } from "@/lib/store";
 import { Hud } from "@/components/ui/Hud";
+import { AccountSync } from "@/components/ui/AccountPanel";
 import { loadContent } from "@/lib/content-client";
 import { connect, disconnect, sendEmote, updateProfile } from "@/lib/multiplayer";
 import { joinLobby, leaveLobby } from "@/lib/lobby";
@@ -91,6 +92,7 @@ export default function CampusPage() {
     <main className="fixed inset-0 select-none">
       <CampusCanvas hall={HALLS[hallId]} />
       <Hud />
+      <AccountSync />
     </main>
   );
 }

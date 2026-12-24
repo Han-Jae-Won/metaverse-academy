@@ -7,6 +7,7 @@ import { FREE_COLORS } from "@/lib/shop";
 import { HALL_LIST, HALLS, type HallId } from "@/lib/halls";
 import { WELCOME_GIFT, claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { InstallButton } from "@/components/ui/InstallButton";
+import { AccountButton, AccountPanel, AccountSync } from "@/components/ui/AccountPanel";
 import { useLobbyCounts } from "@/lib/lobby";
 
 export default function Home() {
@@ -20,6 +21,14 @@ export default function Home() {
   const [invitedHall, setInvitedHall] = useState<HallId | null>(null);
   const invitedBy = useShare((s) => (s.welcomed ? null : s.invitedBy));
   const { counts, total, busiest } = useLobbyCounts();
+  const accountOpen = useStore((s) => s.panel === "account");
+  const storedName = useStore((s) => s.name);
+
+  // Loading an account brings its nickname and colour along.
+  useEffect(() => {
+    if (storedName) setName(storedName);
+    setColor(savedColor);
+  }, [storedName, savedColor]);
 
   useEffect(() => {
     const load = () => {
@@ -168,8 +177,13 @@ export default function Home() {
           })}
         </div>
         <p className="mt-3 text-center text-xs text-slate-500">회원가입 없이 무료 · WebGL2/WebGPU &amp; WASM 가속 지원 · 기기에 자동 저장</p>
+        <div className="mt-3 text-center">
+          <AccountButton className="rounded-full bg-sky-100 px-4 py-2 text-sm font-bold text-sky-800 hover:bg-sky-200" />
+        </div>
         <InstallButton />
       </div>
+      <AccountSync />
+      {accountOpen && <AccountPanel />}
     </main>
   );
 }

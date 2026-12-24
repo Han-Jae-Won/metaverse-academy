@@ -7,6 +7,7 @@ import { usePeers } from "./multiplayer";
 import { LANDMARKS } from "./landmarks";
 import { useContent } from "./content-client";
 import { COURSE_IDS } from "./content";
+import { isRestoring } from "./account/restoring";
 
 /* ------------------------------------------------------------------ */
 /* Dates                                                               */
@@ -318,6 +319,7 @@ export function installTracking() {
   }
 
   const unsubMain = useStore.subscribe((st, prev) => {
+    if (isRestoring()) return; // progress loaded from the account was already counted
     if (st.coins > prev.coins) {
       const gained = st.coins - prev.coins;
       r().track("coins", gained);

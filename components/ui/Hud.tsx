@@ -25,6 +25,7 @@ import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
 import { useStudy } from "@/lib/study";
+import { AccountButton, AccountPanel } from "./AccountPanel";
 import { getOxSnapshot, useOxEvent } from "@/lib/oxEvent";
 
 // Panels load when first opened, so entering a hall downloads less.
@@ -229,6 +230,7 @@ export function Hud() {
               >
                 ✍️ 방명록
               </button>
+              <AccountButton className="col-span-2 rounded-lg bg-sky-50 py-1 text-sky-800 hover:bg-sky-100" />
             </div>
           </div>
         )}
@@ -333,6 +335,7 @@ export function Hud() {
       {panel === "guestbook" && <GuestbookPanel />}
       {panel === "study" && <StudyPanel />}
       {panel === "myroom" && <MyRoomPanel />}
+      {panel === "account" && <AccountPanel />}
       <RetentionLayer />
     </>
   );
