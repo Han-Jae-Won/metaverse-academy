@@ -10,7 +10,8 @@ export async function GET() {
 export async function POST(req: Request) {
   return handle(async () => {
     await limit(req, "create", 100, 60);
-    return Response.json(await createAccount());
+    const body = (await req.json().catch(() => null)) as { invite?: unknown } | null;
+    return Response.json(await createAccount(body?.invite));
   });
 }
 

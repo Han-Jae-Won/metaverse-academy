@@ -10,7 +10,7 @@ export type Obj = { [k: string]: Json };
 export type SaveDoc = { [section: string]: Obj };
 
 /** Best-ever numbers: keep the higher one, never add. */
-const BEST = new Set(["main.finalScores", "main.bestScores", "retention.bestStreak"]);
+const BEST = new Set(["main.finalScores", "main.bestScores", "retention.bestStreak", "invite.friendsPaid"]);
 
 /** Fields that only make sense together: take all of them from the side with the later day. */
 const DAY_GROUPS: { section: string; day: string; fields: string[] }[] = [

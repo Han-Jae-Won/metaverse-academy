@@ -32,6 +32,10 @@ export default function PrivacyPage() {
           <p>감사 일기는 서버로 보내지 않아요. 학습 코드를 받지 않으면 위의 학습 기록도 이 기기에만 남아요.</p>
         </section>
         <section>
+          <h2 className="font-bold text-ink">다른 사람에게 보이는 것</h2>
+          <p>순위표에는 참여를 누른 사람의 별명과 이번 주 경험치만 보여요. 언제든 뺄 수 있어요. 수료증 발급번호를 아는 사람은 과정, 점수, 날짜와 일부를 가린 별명을 볼 수 있어요.</p>
+        </section>
+        <section>
           <h2 className="font-bold text-ink">방문 통계</h2>
           <p>어떤 관이 인기 있는지 알아보려고 방문한 페이지, 연 건물, 나간 곳을 Vercel 방문 통계로 세요. 별명과 학습 기록은 통계로 보내지 않아요.</p>
         </section>

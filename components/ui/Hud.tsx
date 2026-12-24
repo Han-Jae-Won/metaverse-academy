@@ -27,6 +27,7 @@ import { shareInvite } from "@/lib/share";
 import { kstPhase, paletteFor, useTimeOfDay, type TimeMode, type TimePhase } from "@/lib/timeOfDay";
 import { useStudy } from "@/lib/study";
 import { AccountButton, AccountPanel } from "./AccountPanel";
+import { RankingButton, RankingPanel } from "./RankingPanel";
 import { getOxSnapshot, useOxEvent } from "@/lib/oxEvent";
 
 // Panels load when first opened, so entering a hall downloads less.
@@ -239,7 +240,8 @@ export function Hud() {
               >
                 방명록
               </button>
-              <AccountButton className="col-span-2 min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10" />
+              <RankingButton className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10" />
+              <AccountButton short className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10" />
             </div>
           </div>
         )}
@@ -356,6 +358,7 @@ export function Hud() {
       {panel === "myroom" && <MyRoomPanel />}
       {panel === "account" && <AccountPanel />}
       {panel === "monster" && <MonsterPanel />}
+      {panel === "ranking" && <RankingPanel />}
       <RetentionLayer />
     </>
   );
