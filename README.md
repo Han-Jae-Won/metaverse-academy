@@ -59,6 +59,16 @@ BLOB_READ_WRITE_TOKEN=<Vercel Blob 토큰, Blob 저장소를 프로젝트에 연
 ```
 저장된 과정은 Blob에 `content/courses-*.json`으로 최근 10개 버전까지 남아요. 저장된 게 없으면 `lib/courses/`의 기본 강의를 써요.
 
+## AI 영어 대화 친구 (기본은 꺼짐)
+회화관에서 AI 캐릭터 엠마와 영어로 대화해요. 대화할 때마다 요금이 들어서, 아래 값을 넣기 전에는 버튼이 보이지 않고 AI도 부르지 않아요.
+```
+AI_FRIEND_ENABLED=1                  # 켜기
+AI_FRIEND_MODEL=anthropic/claude-haiku-5.5   # (선택) 다른 모델
+AI_GATEWAY_API_KEY=<키>              # Vercel 밖에서 실행할 때만 필요
+```
+**켜기 전에** Vercel AI Gateway에서 이 프로젝트의 월 예산을 먼저 정하세요. 코드의 횟수 제한(브라우저당 하루 30번, 접속 주소당 1분 8번·하루 60번)은 서버마다 따로 세기 때문에, 비용을 실제로 막는 것은 이 예산이에요.
+대화는 저장하지 않아요. 개인정보로 보이는 글과 위기 신호가 있는 글은 AI에 보내지 않고 사이트에서 바로 안내해요.
+
 ## 배포
 Vercel에서 이 저장소를 Import 하면 별도 설정 없이 배포됩니다.
 `main`에 push하면 자동으로 프로덕션 배포돼요. 커밋 작성자 이메일이 GitHub 계정에 인증된 주소여야 Vercel이 배포를 막지 않아요.

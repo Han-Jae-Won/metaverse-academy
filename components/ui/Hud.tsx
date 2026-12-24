@@ -20,6 +20,7 @@ import { Joystick } from "./Joystick";
 import { useTrip } from "@/components/scene/Trip";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
+import { AiFriend } from "./AiFriend";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -333,6 +334,7 @@ export function Hud() {
       {panel === "guestbook" && <GuestbookPanel />}
       {panel === "study" && <StudyPanel />}
       {panel === "myroom" && <MyRoomPanel />}
+      <AiFriend />
       <RetentionLayer />
     </>
   );
