@@ -56,7 +56,7 @@ NEXT_PUBLIC_METAMOA_VERIFICATION=<메타모아 소유자 인증 코드 (선택)>
 ```
 DATABASE_URL=<Postgres 접속 주소 (Neon, Supabase 등)>
 ```
-처음 한 번 `psql "$DATABASE_URL" -f db/schema.sql`로 테이블을 만들어요(`academy` 스키마만 사용). 값이 없으면 저장 버튼이 숨겨지고 예전처럼 기기에만 저장돼요.
+처음 한 번 `psql "$DATABASE_URL" -f db/schema.sql`로 테이블을 만들어요(`academy` 스키마만 사용). 지금은 idea-miner Supabase를 함께 쓰고, `db/supabase-role.sql`로 만든 `academy_app` 계정이라 `academy` 밖의 표는 못 읽어요. 값이 없으면 저장 버튼이 숨겨지고 예전처럼 기기에만 저장돼요.
 - 로그인은 이메일 대신 무작위 학습 코드 12자리로 해요. 어린이도 쓰기 때문에 개인정보를 받지 않아요. 저장 항목 안내는 `/privacy`
 - 두 기기의 기록 합치기 규칙은 `lib/account/merge.ts`, 저장할 store 목록은 `lib/account/client.ts`의 `STORES`와 `lib/account/server.ts`의 `SECTIONS`에 있어요. 새 store를 만들면 두 곳에 추가해 주세요
 - 감사 일기(`journal`)는 서버로 보내지 않아요
