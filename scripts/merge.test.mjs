@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergeSaves } from "../lib/account/merge.ts";
+
+const main = (o) => ({ main: o });
+
+test("coins earned on two devices add up, coins spent stay spent", () => {
+  const m = mergeSaves(main({ coins: 100, owned: [] }), main({ coins: 130, owned: [] }), main({ coins: 40, owned: ["cap"] }));
+  assert.deepEqual(m, main({ coins: 70, owned: ["cap"] }));
+});
+
+test("a device joining an account never adds the numbers twice", () => {
+  const m = mergeSaves(null, main({ coins: 50, name: "새싹_1", stamps: ["a"] }), main({ coins: 80, name: "하늘", stamps: ["b"] }));
+  assert.deepEqual(m, main({ coins: 80, name: "하늘", stamps: ["b", "a"] }));
+});
+
+test("lessons from both sides are kept and best scores are not added", () => {
+  const m = mergeSaves(
+    main({ completedLessons: {}, bestScores: { word: 10 } }),
+    main({ completedLessons: { e1: true }, bestScores: { word: 40 } }),
+    main({ completedLessons: { p1: true }, bestScores: { word: 30 } }),
+  );
+  assert.deepEqual(m, main({ completedLessons: { p1: true, e1: true }, bestScores: { word: 40 } }));
+});
+
+test("an item put away on one device stays away", () => {
+  const m = mergeSaves(main({ roomItems: ["lamp", "plant"] }), main({ roomItems: ["plant"] }), main({ roomItems: ["lamp", "plant", "globe"] }));
+  assert.deepEqual(m, main({ roomItems: ["plant", "globe"] }));
+});
+
+test("the first certificate issued is kept", () => {
+  const m = mergeSaves(main({ certificates: {} }), main({ certificates: { english: { serial: "B" } } }), main({ certificates: { english: { serial: "A" } } }));
+  assert.equal(m.main.certificates.english.serial, "A");
+});
+
+test("daily progress comes whole from the later day", () => {
+  const day = (missionDay, progress, streak, lastCheckIn) => ({ retention: { missionDay, progress, streak, lastCheckIn } });
+  const m = mergeSaves(day("2026-12-22", { game: 1 }, 2, "2026-12-22"), day("2026-12-24", { chat: 1 }, 1, "2026-12-24"), day("2026-12-23", { game: 5 }, 3, "2026-12-23"));
+  assert.deepEqual(m, day("2026-12-24", { chat: 1 }, 1, "2026-12-24"));
+  const t = mergeSaves(null, { adventure: { treasure: { date: "2026-12-24", got: [1] } } }, { adventure: { treasure: { date: "2026-12-23", got: [2, 3] } } });
+  assert.deepEqual(t.adventure.treasure, { date: "2026-12-24", got: [1] });
+});
