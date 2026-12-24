@@ -10,11 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/blob": "^2.9.0",
+    "@vercel/oidc": "^3.8.10",
     "next": "^16.5.1",
     "postprocessing": "^6.39.6",
     "pyodide": "^314.0.8",
@@ -22,6 +24,7 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "three": "^0.187.0",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
