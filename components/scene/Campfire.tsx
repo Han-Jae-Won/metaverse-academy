@@ -2,8 +2,8 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
-import { InstancedMesh, Object3D, type Group, type Mesh, type PointLight } from "three";
+import { PlaceLabel, SpotRing } from "./Plaza";
+import { InstancedMesh, Object3D, type Group, type PointLight } from "three";
 import { CAMPFIRE_POS } from "./layout";
 import { useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
@@ -21,7 +21,6 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
   const flame = useRef<Group>(null);
   const sparks = useRef<InstancedMesh>(null);
   const light = useRef<PointLight>(null);
-  const ring = useRef<Mesh>(null);
 
   const sparkSeeds = useMemo(
     () =>
@@ -36,7 +35,6 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
     if (flame.current) {
       flame.current.scale.set(
         1 + Math.sin(t * 11) * 0.08,
@@ -135,23 +133,12 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
           </mesh>
         ))}
 
-        <Html position={[0, 2.7, 0]} center distanceFactor={20} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-orange-50/95 px-3 py-1 text-sm font-bold text-orange-900 shadow">
-            🔥 모닥불 불멍존
-          </div>
-        </Html>
+        <PlaceLabel position={[0, 2.9, 0]} scale={14}>
+          <span>🔥</span> 모닥불 불멍존
+        </PlaceLabel>
       </group>
 
-      {/* Interaction Ring */}
-      <mesh
-        ref={ring}
-        position={[CAMPFIRE_POS[0] - 2.6, 0.04, CAMPFIRE_POS[1]]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        raycast={() => null}
-      >
-        <ringGeometry args={[0.85, 1.1, 32]} />
-        <meshBasicMaterial color={near ? "#fb923c" : "#fed7aa"} transparent opacity={near ? 0.95 : 0.75} />
-      </mesh>
+      <SpotRing at={[CAMPFIRE_POS[0] - 2.6, CAMPFIRE_POS[1]]} r={1} near={near} />
     </group>
   );
 }

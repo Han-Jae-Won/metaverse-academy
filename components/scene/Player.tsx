@@ -29,7 +29,7 @@ export const SPAWN: [number, number] = [0, 13];
 
 const WALK = 5.5;
 const RUN = 10;
-const CAM_OFFSET = new Vector3(0, 13, 15);
+const CAM_OFFSET = new Vector3(0, 9.6, 16.5);
 /** Pulled back near landmarks so the whole monument fits on screen. */
 const CAM_FAR_BACK = 30;
 const CAM_FAR_UP = 16;
@@ -52,7 +52,7 @@ export function Player() {
   const { camera, gl, scene } = useThree();
   const camTarget = useRef(new Vector3());
   const camOffset = useRef(CAM_OFFSET.clone());
-  const camLook = useRef(new Vector3(0, 1.5, 0));
+  const camLook = useRef(new Vector3(0, 2.1, -3));
   const steerYaw = useRef<[number, number] | null>(null);
   const lastAutoSpot = useRef<PanelId>(null);
 
@@ -274,7 +274,7 @@ export function Player() {
       lookAt.set(-fx * 3, 1.2, -fz * 3);
     } else {
       farOffset.copy(CAM_OFFSET);
-      lookAt.set(0, 1.5, 0);
+      lookAt.set(0, 2.1, -3);
     }
     camOffset.current.lerp(farOffset, Math.min(1, dt * 3));
     camLook.current.lerp(lookAt, Math.min(1, dt * 3));

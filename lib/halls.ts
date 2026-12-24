@@ -27,6 +27,8 @@ export type Hall = {
   kind: "course" | "zoo" | "meditation" | "feed";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
+  /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
+  accent: string;
   courseId?: CourseId;
   /** More courses taught in the same hall, after the main one. */
   moreCourses?: CourseId[];
@@ -47,6 +49,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "🗣️",
     tagline: "인사부터 여행 영어까지, 말하고 듣는 영어",
     kind: "course",
+    accent: "#2f66c9",
     card: "from-sky-400 to-blue-600",
     courseId: "english",
     moreCourses: ["english-talk"],
@@ -72,6 +75,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "💻",
     tagline: "브라우저에서 바로 실행하며 배우는 파이썬",
     kind: "course",
+    accent: "#b8620e",
     card: "from-amber-400 to-orange-600",
     courseId: "python",
     moreCourses: ["python-play"],
@@ -97,6 +101,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "🦁",
     tagline: "동물을 구경하며 영어 이름을 듣고 도감을 채워요",
     kind: "zoo",
+    accent: "#3d7f38",
     card: "from-lime-400 to-green-600",
     buildings: [
       { panel: "zoobook", label: "동물 도감 센터", emoji: "📖", color: "#fef3c7", roof: "#b45309", lot: "west" },
@@ -118,6 +123,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "🧘",
     tagline: "숨 고르기, 자연의 소리, 감사 일기로 마음 쉬기",
     kind: "meditation",
+    accent: "#6a58c4",
     card: "from-violet-400 to-indigo-600",
     buildings: [
       { panel: "breath", label: "호흡 명상실", emoji: "🌬️", color: "#ede9fe", roof: "#7c3aed", lot: "west" },
@@ -139,6 +145,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "ℹ️",
     tagline: "세계 날씨, 환율, 역사 속 오늘을 한눈에",
     kind: "feed",
+    accent: "#0c7f80",
     card: "from-cyan-400 to-teal-600",
     buildings: [
       { panel: "feed:weather", label: "세계 날씨", emoji: "🌤️", color: "#cffafe", roof: "#0e7490", lot: "west" },
@@ -160,6 +167,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "📈",
     tagline: "지금 사람들이 가장 많이 찾는 것들",
     kind: "feed",
+    accent: "#c23c65",
     card: "from-pink-400 to-rose-600",
     buildings: [
       { panel: "feed:trend-kr", label: "한국 인기 검색어", emoji: "🇰🇷", color: "#ffe4e6", roof: "#be123c", lot: "west" },
@@ -181,6 +189,7 @@ export const HALLS: Record<HallId, Hall> = {
     emoji: "📰",
     tagline: "국내·세계 주요 뉴스와 영어 뉴스 헤드라인",
     kind: "feed",
+    accent: "#3f4d60",
     card: "from-slate-500 to-slate-800",
     buildings: [
       { panel: "feed:news-top", label: "주요 뉴스", emoji: "📰", color: "#f1f5f9", roof: "#334155", lot: "west" },

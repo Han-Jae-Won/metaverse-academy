@@ -3,6 +3,7 @@
 import { HALL_LIST, HALLS } from "@/lib/halls";
 import { useStore } from "@/lib/store";
 import { useLobbyCounts } from "@/lib/lobby";
+import { HallCard } from "./HallCard";
 import { Modal } from "./Modal";
 
 /** The door in every hall: pick any other hall to walk into, with live occupancy badges. */
@@ -14,7 +15,7 @@ export function PortalPanel() {
 
   return (
     <Modal title="🚪 다른 관으로 가기">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
         <span>
           지금은 <b>{here.emoji} {here.name}</b>에 있어요. 진도·코인·아이템은 그대로 가져가요.
         </span>
@@ -29,22 +30,7 @@ export function PortalPanel() {
           const n = counts[h.id] ?? 0;
           const hot = busiest === h.id && n > 0;
           return (
-            <button
-              key={h.id}
-              onClick={() => (window.location.href = `/campus/${h.id}`)}
-              className={`rounded-2xl bg-gradient-to-br ${h.card} p-4 text-left text-white shadow-lg transition hover:scale-[1.03]`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="text-3xl">{h.emoji}</div>
-                {n > 0 && (
-                  <span className="rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold">
-                    {hot ? "🔥" : "🟢"} {n}명
-                  </span>
-                )}
-              </div>
-              <div className="mt-1 text-lg font-extrabold">{h.name}</div>
-              <div className="mt-1 text-xs leading-snug text-white/90">{h.tagline}</div>
-            </button>
+            <HallCard key={h.id} hall={h} count={n} badge={hot ? "북적여요" : undefined} onClick={() => (window.location.href = `/campus/${h.id}`)} />
           );
         })}
       </div>

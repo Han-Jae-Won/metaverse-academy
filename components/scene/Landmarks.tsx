@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { PlaceLabel } from "./Plaza";
 import { weather } from "./materials";
 import { MeshStandardMaterial, type Group, type Mesh } from "three";
 import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
@@ -138,15 +138,13 @@ function LandmarkSite({
         {Model && <Model />}
         {geometry && <mesh geometry={geometry} material={scriptMat} rotation={[0, facing, 0]} castShadow receiveShadow />}
         {labelOn && (
-          <Html position={[0, height + 1.5, 0]} center distanceFactor={26} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-            <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-4 py-1.5 text-lg font-bold text-amber-900 shadow-lg">
-              {l.emoji} {l.name} {l.flag} {stamped && "✅"}
-            </div>
-          </Html>
+          <PlaceLabel position={[0, height + 1.5, 0]} scale={26}>
+            <span>{l.emoji}</span> {l.name} <span>{stamped ? "✅" : l.flag}</span>
+          </PlaceLabel>
         )}
       </group>
       <mesh ref={onRingRef} position={[vx, 0.03, vz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <ringGeometry args={[1.0, 1.3, 32]} />
+        <ringGeometry args={[1.14, 1.3, 40]} />
         <meshBasicMaterial color={near ? "#facc15" : "#fde68a"} transparent opacity={near ? 0.95 : 0.7} />
       </mesh>
     </group>

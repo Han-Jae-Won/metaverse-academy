@@ -7,6 +7,7 @@ import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, Vector3, WebGLRenderer,
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
+import { SkyDome } from "./SkyDome";
 import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
@@ -90,16 +91,8 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       camera={{ fov: 50, near: 0.1, far: 300, position: [0, 9, 25] }}
     >
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 70, 175]} />
-      {palette.phase !== "night" && (
-        <Sky
-          sunPosition={sunPos}
-          turbidity={palette.turbidity}
-          rayleigh={palette.rayleigh}
-          mieCoefficient={0.004}
-          mieDirectionalG={0.85}
-        />
-      )}
+      <fog attach="fog" args={[skyColor, 60, 185]} />
+      <SkyDome horizon={skyColor} zenith={palette.zenith} />
       {palette.stars && <Stars radius={160} depth={50} count={high ? 1800 : 700} factor={3.2} saturation={0.2} fade speed={0.4} />}
       {/* Image-based light adapted to time-of-day */}
       {!wantWebGPU && (

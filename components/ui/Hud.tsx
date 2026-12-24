@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { ChevronDown, CircleHelp, Moon, Pencil, Plane, SlidersHorizontal, Smile, Sun, Sunrise, Sunset, UserPlus, X, type LucideIcon } from "lucide-react";
 import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, streak, today, useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, OX_O_POS } from "@/components/scene/layout";
@@ -11,7 +12,6 @@ import { ProgressBar } from "./Modal";
 import { ChatBox } from "./ChatBox";
 import { LANDMARKS } from "@/lib/landmarks";
 import { HALLS, hallCourseIds } from "@/lib/halls";
-import { courseKind } from "@/lib/courses";
 import { Minimap } from "./Minimap";
 import { useGraphics } from "@/lib/graphics";
 import { spatial } from "@/lib/wasmSpatial";
@@ -23,7 +23,7 @@ import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure"
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
-import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
+import { kstPhase, paletteFor, useTimeOfDay, type TimeMode, type TimePhase } from "@/lib/timeOfDay";
 import { useStudy } from "@/lib/study";
 import { getOxSnapshot, useOxEvent } from "@/lib/oxEvent";
 
@@ -110,6 +110,7 @@ export function Hud() {
 
   const hall = HALLS[hallId];
   const [cardOpen, setCardOpen] = useState(true);
+  const [emotesOpen, setEmotesOpen] = useState(false);
   // After the world is up, fetch key panels quietly so opening one is instant.
   useEffect(() => {
     const t = setTimeout(() => {
@@ -130,20 +131,21 @@ export function Hud() {
   return (
     <>
       {/* top-left: profile + progress (folds into a small chip on phones) */}
-      <div className="fixed left-2 top-2 z-20 w-auto rounded-2xl bg-white/85 p-2 shadow-lg backdrop-blur sm:left-3 sm:top-3 sm:w-56 sm:p-3">
+      <div className="glass fixed left-2 top-2 z-20 w-auto rounded-2xl px-3 py-1 sm:left-4 sm:top-4 sm:w-60 sm:px-4 sm:py-2">
         <button
           onClick={() => setCardOpen(!cardOpen)}
-          className="flex w-full items-center justify-between gap-2 text-xs font-bold text-indigo-600"
+          className="flex h-10 w-full items-center justify-between gap-2 text-sm font-bold"
           aria-expanded={cardOpen}
         >
           <span className="whitespace-nowrap">
-            {HALLS[hallId].emoji} {HALLS[hallId].name}
+            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
+            {HALLS[hallId].name}
           </span>
-          {!cardOpen && <span className="whitespace-nowrap font-extrabold text-amber-600">🪙 {coins}</span>}
-          <span className="text-slate-400">{cardOpen ? "▴" : "▾"}</span>
+          {!cardOpen && <CoinCount n={coins} />}
+          <ChevronDown size={16} className={`text-slate-400 transition ${cardOpen ? "rotate-180" : ""}`} />
         </button>
         {cardOpen && (
-          <div className="mt-1 w-48 sm:w-auto">
+          <div className="w-52 pb-3 sm:w-auto sm:pb-2">
             <LevelBadge />
             {editingName ? (
               <form
@@ -160,9 +162,9 @@ export function Hud() {
                   maxLength={12}
                   autoFocus
                   placeholder="새 닉네임"
-                  className="w-full rounded-lg border border-sky-300 bg-white px-2 py-0.5 text-xs outline-none"
+                  className="w-full rounded-lg border border-accent bg-white px-2 py-0.5 text-xs outline-none"
                 />
-                <button className="rounded-lg bg-sky-500 px-2 py-0.5 text-xs font-bold text-white">확인</button>
+                <button className="rounded-lg bg-accent px-2 py-0.5 text-xs font-bold text-white">확인</button>
               </form>
             ) : (
               <div className="flex items-center justify-between">
@@ -172,20 +174,20 @@ export function Hud() {
                     setEditingName(true);
                   }}
                   title="닉네임 변경"
-                  className="flex items-center gap-1 truncate font-bold text-slate-800 hover:text-sky-600"
+                  className="flex items-center gap-1 truncate font-bold hover:text-accent"
                 >
                   <span className="truncate">{name || "학생"}</span>
-                  <span className="text-[10px] font-semibold text-slate-400">{isGuest ? "✏️변경" : "✏️"}</span>
+                  <Pencil size={12} className="shrink-0 text-slate-400" aria-label={isGuest ? "닉네임 정하기" : "닉네임 변경"} />
                 </button>
-                <span className="shrink-0 font-extrabold text-amber-600">🪙 {coins}</span>
+                <CoinCount n={coins} />
               </div>
             )}
-            <div className="mt-2 space-y-2">
+            <div className="mt-3 space-y-2.5">
               <TreasureLine />
               {hall.kind === "zoo" && (
                 <div>
                   <div className="flex justify-between text-xs font-semibold text-slate-600">
-                    <span>📖 동물 도감</span>
+                    <span>동물 도감</span>
                     <span>
                       {animals.length} / {ANIMALS.length}
                     </span>
@@ -195,7 +197,7 @@ export function Hud() {
               )}
               {hall.kind === "meditation" && (
                 <div className="text-xs font-semibold text-slate-600">
-                  🔥 명상 연속 {streak(meditation.days)}일 · 🧘 모두 {meditation.minutes}분
+                  명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
                 </div>
               )}
               {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
@@ -207,27 +209,27 @@ export function Hud() {
                     <div key={c.id}>
                       <div className="flex justify-between text-xs font-semibold text-slate-600">
                         <span>
-                          {c.emoji} {c.title}
+                          {c.title}
                         </span>
                         <span>{certs[c.id] ? "🎓 수료" : `${Math.round(p * 100)}%`}</span>
                       </div>
-                      <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-500" : courseKind(c.id) === "english" ? "bg-sky-500" : "bg-amber-500"} />
+                      <ProgressBar value={p} color={certs[c.id] ? "bg-emerald-600" : "bg-accent"} />
                     </div>
                   );
                 })}
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
+            <div className="mt-3 grid grid-cols-2 gap-1.5 text-[13px] font-semibold">
               <button
                 onClick={() => setPanel("myroom")}
-                className="rounded-lg bg-emerald-50 py-1 text-emerald-800 hover:bg-emerald-100"
+                className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10"
               >
-                🪴 공부방
+                내 공부방
               </button>
               <button
                 onClick={() => setPanel("guestbook")}
-                className="rounded-lg bg-amber-50 py-1 text-amber-800 hover:bg-amber-100"
+                className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10"
               >
-                ✍️ 방명록
+                방명록
               </button>
             </div>
           </div>
@@ -242,60 +244,69 @@ export function Hud() {
       <PhotoModal />
 
       {/* top-right: daily + OX + travel + time + help + graphics/engine */}
-      <div className="fixed right-2 top-2 z-20 flex flex-nowrap gap-1 sm:right-3 sm:top-3 sm:gap-1.5">
+      <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4">
         <DailyButton />
         <OxTriggerButton />
-        <button
-          onClick={() => setPanel("travel")}
-          className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-2 text-sm font-semibold text-amber-950 shadow-lg backdrop-blur hover:bg-amber-300 sm:px-3.5"
-          aria-label="명소 가기"
-        >
-          ✈️<span className="hidden md:inline"> 명소</span>
+        <button onClick={() => setPanel("travel")} className="hud-btn" aria-label="명소 가기">
+          <Plane />
+          <span className="hidden lg:inline">세계 명소</span>
         </button>
-        <TimeButton />
-        <button
-          onClick={() => setPanel("plaza")}
-          className="whitespace-nowrap rounded-full bg-white/85 px-2.5 py-2 text-sm font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-3"
-          aria-label="도움말"
-        >
-          ❓
+        <span className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
+        <button onClick={() => setPanel("plaza")} className="hud-btn max-sm:hidden" aria-label="도움말" title="도움말">
+          <CircleHelp />
         </button>
-        <EngineMenuButton />
+        <SettingsButton onHelp={() => setPanel("plaza")} />
       </div>
 
       {/* bottom-centre: enter prompt */}
       {nearby && !panel && (
-        <div className="fixed bottom-24 left-1/2 z-20 -translate-x-1/2">
+        <div className="fixed bottom-[17rem] left-1/2 z-20 -translate-x-1/2 sm:bottom-24">
           <button
             onClick={() => setPanel(nearby)}
-            className="animate-bounce whitespace-nowrap rounded-2xl bg-slate-900/85 px-6 py-3 text-lg font-bold text-white shadow-xl hover:bg-slate-900"
+            className="glass-dark rise flex min-h-12 items-center gap-3 whitespace-nowrap rounded-full py-2 pl-6 pr-2.5 text-base font-semibold hover:brightness-125"
           >
-            {nearbyLabel} {nearbyAction} <span className="ml-1 rounded bg-white/20 px-2 text-sm">E</span>
+            <span>
+              {nearbyLabel} {nearbyAction}
+            </span>
+            <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-accent px-2 text-sm font-bold">
+              <span className="hidden sm:inline">E</span>
+              <span className="sm:hidden">열기</span>
+            </span>
           </button>
         </div>
       )}
 
       {/* bottom: emotes */}
       {!panel && (
-        <div className="fixed bottom-4 left-1/2 z-20 flex max-w-[92vw] -translate-x-1/2 gap-2 overflow-x-auto rounded-2xl bg-white/80 p-2 shadow-lg backdrop-blur">
-          {emotes.map((id, i) => (
-            <button
-              key={id}
-              onClick={() => playEmote(id)}
-              className="relative h-12 w-12 shrink-0 rounded-xl bg-white text-2xl shadow hover:scale-110"
-              aria-label={id}
-            >
-              {EMOTE_ICONS[id]}
-              <span className="absolute bottom-0.5 right-1 hidden text-[10px] font-bold text-slate-400 sm:inline">{i + 1}</span>
-            </button>
-          ))}
-          <button
-            onClick={() => shareInvite(hallId)}
-            className="relative h-12 w-12 shrink-0 whitespace-nowrap rounded-xl bg-amber-400 text-xl font-extrabold leading-none text-amber-950 shadow hover:scale-105"
-            aria-label="친구 초대"
-            title="친구 초대 링크 보내기 (하루 한 번 코인)"
+        <div className="fixed bottom-6 right-3 z-20 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
+          <div
+            className={`glass gap-1 rounded-2xl p-1.5 sm:flex sm:max-w-[60vw] sm:overflow-x-auto ${emotesOpen ? "rise grid grid-cols-4" : "hidden"}`}
           >
-            📣<span className="mt-0.5 block text-[10px]">초대</span>
+            {emotes.map((id, i) => (
+              <button
+                key={id}
+                onClick={() => {
+                  playEmote(id);
+                  setEmotesOpen(false);
+                }}
+                className="relative h-11 w-11 shrink-0 rounded-xl text-[22px] transition hover:bg-ink/8"
+                aria-label={id}
+              >
+                {EMOTE_ICONS[id]}
+                <span className="absolute bottom-0 right-1 hidden text-[10px] font-semibold text-slate-400 sm:inline">{i + 1}</span>
+              </button>
+            ))}
+            <button onClick={() => shareInvite(hallId)} className="hud-btn max-sm:col-span-4 sm:h-11" title="친구 초대 링크 보내기 (하루 한 번 코인)">
+              <UserPlus /> 초대
+            </button>
+          </div>
+          <button
+            onClick={() => setEmotesOpen((o) => !o)}
+            className="glass flex h-14 w-14 items-center justify-center rounded-full sm:hidden"
+            aria-label={emotesOpen ? "동작 닫기" : "동작과 친구 초대"}
+            aria-expanded={emotesOpen}
+          >
+            {emotesOpen ? <X size={24} /> : <Smile size={26} />}
           </button>
         </div>
       )}
@@ -304,7 +315,7 @@ export function Hud() {
       <Minimap />
 
       {toast && (
-        <div className="fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full bg-slate-900/90 px-5 py-2 text-sm font-semibold text-white shadow-xl">
+        <div className="glass-dark rise fixed inset-x-4 top-[4.5rem] z-50 mx-auto w-fit max-w-md rounded-2xl px-5 py-2.5 text-center text-sm font-semibold">
           {toast}
         </div>
       )}
@@ -338,31 +349,28 @@ export function Hud() {
   );
 }
 
-/** Cycle between real-time KST and manual Day / Sunset / Night / Morning. */
-function TimeButton() {
-  const mode = useTimeOfDay((s) => s.mode);
-  const cycle = useTimeOfDay((s) => s.cycle);
-  const p = paletteFor(mode);
+function CoinCount({ n }: { n: number }) {
   return (
-    <button
-      onClick={cycle}
-      title={mode === "auto" ? `현재 한국 시간 기준(${p.label}) · 누르면 시간대 변경` : `${p.label} 고정 · 누르면 전환`}
-      className="whitespace-nowrap rounded-full bg-white/85 px-2.5 py-2 text-sm font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-3"
-      aria-label="시간대 전환"
-    >
-      {p.emoji}
-      <span className="hidden lg:inline"> {mode === "auto" ? "KST" : p.label}</span>
-    </button>
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold tabular-nums" aria-label={`코인 ${n}개`}>
+      <span className="h-3.5 w-3.5 rounded-full border-2 border-amber-300 bg-amber-500" /> {n}
+    </span>
   );
 }
 
-/** Graphics quality + WebGL2/WebGPU + WASM performance popover. */
-function EngineMenuButton() {
+const PHASE_ICON: Record<TimePhase, LucideIcon> = { morning: Sunrise, day: Sun, sunset: Sunset, night: Moon };
+const TIME_CHOICES: TimeMode[] = ["auto", "morning", "day", "sunset", "night"];
+
+const segment = (on: boolean) =>
+  `flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold transition disabled:opacity-40 ${on ? "bg-white text-ink shadow-sm" : "text-slate-500 hover:text-ink"}`;
+
+/** View settings: time of day, graphics quality, and the renderer details tucked under "고급". */
+function SettingsButton({ onHelp }: { onHelp: () => void }) {
+  const mode = useTimeOfDay((s) => s.mode);
+  const setMode = useTimeOfDay((s) => s.setMode);
   const quality = useGraphics((s) => s.quality);
   const setQuality = useGraphics((s) => s.setQuality);
   const engine = useGraphics((s) => s.engine);
   const setEngine = useGraphics((s) => s.setEngine);
-  const activeBackend = useGraphics((s) => s.activeBackend);
   const webgpuSupported = useGraphics((s) => s.webgpuSupported);
   const gpuName = useGraphics((s) => s.gpuName);
   const showPerf = useGraphics((s) => s.showPerf);
@@ -372,84 +380,67 @@ function EngineMenuButton() {
 
   return (
     <div className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        title="그래픽·WebGPU·WASM 성능 설정"
-        className="whitespace-nowrap rounded-full bg-white/85 px-2.5 py-2 text-sm font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-3"
-        aria-label="그래픽 및 엔진 설정"
-      >
-        {activeBackend === "webgpu" ? "⚡" : high ? "✨" : "🔋"}
-        <span className="hidden xl:inline"> {activeBackend === "webgpu" ? "WebGPU" : high ? "고화질" : "가볍게"}</span>
+      <button onClick={() => setOpen((o) => !o)} className="hud-btn" aria-label="화면 설정" title="화면 설정" aria-expanded={open}>
+        <SlidersHorizontal />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white/95 p-3 text-xs text-slate-700 shadow-2xl backdrop-blur">
-          <div className="mb-2 flex items-center justify-between font-bold text-slate-800">
-            <span>⚙️ 그래픽 · 엔진 설정</span>
-            <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-700">
-              ✕
+        <div className="glass rise absolute right-0 top-14 w-[min(19rem,calc(100vw-1rem))] rounded-2xl !bg-white/95 p-4 text-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-base font-bold">화면 설정</span>
+            <button onClick={() => setOpen(false)} className="-mr-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="설정 닫기">
+              <X size={18} />
             </button>
           </div>
 
-          <div className="space-y-2">
-            <div>
-              <div className="mb-1 text-[11px] font-semibold text-slate-500">화질 모드</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  onClick={() => setQuality("high")}
-                  className={`rounded-xl py-1.5 font-bold ${high ? "bg-sky-500 text-white" : "bg-slate-100 text-slate-600"}`}
-                >
-                  ✨ 고화질
+          <div className="mb-1.5 text-[13px] font-semibold text-slate-600">시간대</div>
+          <div className="grid grid-cols-5 gap-0.5 rounded-xl bg-slate-100 p-1 text-xs">
+            {TIME_CHOICES.map((m) => {
+              const Icon = PHASE_ICON[m === "auto" ? kstPhase() : m];
+              return (
+                <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} data-time={m} className={`${segment(mode === m)} min-h-14 flex-col !gap-1 !px-0`}>
+                  <Icon size={18} />
+                  {m === "auto" ? "지금" : paletteFor(m).label}
                 </button>
-                <button
-                  onClick={() => setQuality("low")}
-                  className={`rounded-xl py-1.5 font-bold ${!high ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-600"}`}
-                >
-                  🔋 가볍게
-                </button>
-              </div>
-            </div>
+              );
+            })}
+          </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                <span>렌더러 엔진</span>
-                <span className="text-[10px] text-emerald-600">
-                  {webgpuSupported ? "WebGPU 지원됨" : "WebGL2 전용"}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  onClick={() => setEngine("webgl2")}
-                  className={`rounded-xl py-1.5 font-bold ${engine === "webgl2" ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600"}`}
-                >
-                  WebGL2
-                </button>
-                <button
-                  disabled={!webgpuSupported}
-                  onClick={() => setEngine("webgpu")}
-                  className={`rounded-xl py-1.5 font-bold disabled:opacity-40 ${
-                    engine === "webgpu" ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  ⚡ WebGPU
-                </button>
-              </div>
-              {gpuName && <div className="mt-1 truncate text-[10px] text-slate-400">GPU: {gpuName}</div>}
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-              <span>WASM 공간 가속</span>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800">
-                {spatial.backend === "wasm" ? "WASM ON" : "JS Fallback"}
-              </span>
-            </div>
-
-            <button
-              onClick={togglePerf}
-              className={`w-full rounded-xl py-1.5 font-bold ${showPerf ? "bg-amber-400 text-amber-950" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
-            >
-              📊 실시간 FPS·드로우콜 {showPerf ? "숨기기" : "보기"}
+          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">화질</div>
+          <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">
+            <button onClick={() => setQuality("high")} aria-pressed={high} className={segment(high)}>
+              고화질
+            </button>
+            <button onClick={() => setQuality("low")} aria-pressed={!high} className={segment(!high)}>
+              가볍게
             </button>
           </div>
+
+          <button
+            onClick={() => {
+              setOpen(false);
+              onHelp();
+            }}
+            className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl px-2 font-semibold hover:bg-slate-100 sm:hidden"
+          >
+            <CircleHelp size={18} /> 도움말
+          </button>
+
+          <details className="mt-3 border-t border-slate-200 pt-3 text-xs text-slate-600">
+            <summary className="cursor-pointer font-semibold">고급</summary>
+            <div className="mt-2 grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">
+              <button onClick={() => setEngine("webgl2")} className={segment(engine === "webgl2")}>
+                WebGL2
+              </button>
+              <button disabled={!webgpuSupported} onClick={() => setEngine("webgpu")} className={segment(engine === "webgpu")}>
+                WebGPU
+              </button>
+            </div>
+            {gpuName && <div className="mt-1.5 truncate">GPU: {gpuName}</div>}
+            <div className="mt-1.5">공간 계산: {spatial.backend === "wasm" ? "WASM" : "JavaScript"}</div>
+            <button onClick={togglePerf} className="mt-2 min-h-10 w-full rounded-xl bg-slate-100 font-semibold hover:bg-slate-200">
+              초당 화면 수 {showPerf ? "숨기기" : "보기"}
+            </button>
+          </details>
         </div>
       )}
     </div>
@@ -495,11 +486,11 @@ function OxTriggerButton() {
         }
       }}
       title={snap.active ? "OX 퀴즈 진행 중!" : `매시 정각 단체 OX 퀴즈 (${snap.nextHourlyMin}분 뒤) · 누르면 바로 체험`}
-      className={`whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-bold shadow-lg backdrop-blur sm:px-3.5 ${
-        snap.active ? "animate-pulse bg-rose-500 text-white" : "bg-white/85 text-rose-600 hover:bg-white"
-      }`}
+      className={`hud-btn ${snap.active ? "!bg-rose-600 !text-white" : ""}`}
+      aria-label={snap.active ? "OX 퀴즈 진행 중" : "OX 퀴즈"}
     >
-      ⭕<span className="hidden md:inline"> {snap.active ? "OX 중!" : "OX 퀴즈"}</span>
+      <span className="text-[15px] font-extrabold tracking-tight">OX</span>
+      <span className="hidden lg:inline">{snap.active ? "진행 중" : "퀴즈"}</span>
     </button>
   );
 }
@@ -521,7 +512,7 @@ function OxBanner() {
   if (!snap.active || !snap.question) return null;
 
   return (
-    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 rounded-3xl border-2 border-white/80 bg-slate-900/90 px-5 py-3 text-center text-white shadow-2xl backdrop-blur sm:top-16">
+    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 glass-dark rounded-2xl px-5 py-4 text-center sm:top-20">
       <div className="flex items-center justify-between text-xs font-bold text-amber-300">
         <span>
           {snap.isPractice ? "🎯 연습 OX 퀴즈" : "📢 매시 정각 단체 OX"} · {snap.round}/{snap.totalRounds} ({snap.question.category})
@@ -596,7 +587,7 @@ function FocusBanner() {
     const mm = Math.floor(elapsed / 60);
     const ss = String(elapsed % 60).padStart(2, "0");
     return (
-      <div className="fixed left-1/2 top-16 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-orange-950/85 px-4 py-2 text-xs font-bold text-orange-100 shadow-xl backdrop-blur sm:text-sm">
+      <div className="fixed left-1/2 top-16 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap glass-dark rounded-full py-2 pl-5 pr-2 text-xs font-semibold sm:top-20 sm:text-sm">
         <span>🔥 불멍 중 · {mm}:{ss}</span>
         <button onClick={stop} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs hover:bg-white/30">
           일어나기
@@ -610,7 +601,7 @@ function FocusBanner() {
   const ss = String(left % 60).padStart(2, "0");
 
   return (
-    <div className="fixed left-1/2 top-16 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-amber-950/85 px-4 py-2 text-xs font-bold text-amber-100 shadow-xl backdrop-blur sm:text-sm">
+    <div className="fixed left-1/2 top-16 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap glass-dark rounded-full py-2 pl-5 pr-2 text-xs font-semibold sm:top-20 sm:text-sm">
       <span>
         📖 {subject} 집중 중 · {mm}:{ss}
       </span>
@@ -628,7 +619,7 @@ function TripBanner() {
   const active = useTrip((s) => s.active);
   if (!active) return null;
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 animate-pulse whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-2 text-sm font-semibold text-white shadow-xl sm:top-20">
+    <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 glass-dark whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold sm:top-20">
       {TRIP_LABEL[active.mode]}로 {active.name}에 가는 중…
     </div>
   );
@@ -640,12 +631,12 @@ function TreasureLine() {
   return (
     <div>
       <div className="flex justify-between text-xs font-semibold text-slate-600">
-        <span title="지도의 노란 점을 찾아가 보세요">💰 오늘의 보물</span>
+        <span title="지도의 노란 점을 찾아가 보세요">오늘의 보물</span>
         <span>
           {got} / {TREASURE_COUNT}
         </span>
       </div>
-      <ProgressBar value={got / TREASURE_COUNT} color="bg-yellow-400" />
+      <ProgressBar value={got / TREASURE_COUNT} color="bg-amber-500" />
     </div>
   );
 }
@@ -679,7 +670,7 @@ function PhotoModal() {
           <button onClick={close} className="rounded-full bg-slate-100 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-200">
             닫기
           </button>
-          <a href={url} download="metaverse-academy.jpg" className="rounded-full bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-400">
+          <a href={url} download="metaverse-academy.jpg" className="rounded-full bg-accent px-4 py-2 font-semibold text-white hover:brightness-110">
             💾 저장
           </a>
           <button onClick={share} className="rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 hover:bg-amber-300">
