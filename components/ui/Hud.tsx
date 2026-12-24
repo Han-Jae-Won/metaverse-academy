@@ -20,6 +20,7 @@ import { Joystick } from "./Joystick";
 import { useTrip } from "@/components/scene/Trip";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
+import { MonsterLine, MonsterNotice } from "./MonsterStatus";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -44,6 +45,7 @@ const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), 
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
+const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.MonsterPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -87,6 +89,8 @@ export function Hud() {
           ? "📖 3D 독서실"
           : nearby === "campfire"
             ? "🔥 모닥불 불멍"
+            : nearby === "monster"
+              ? "👾 복습 몬스터와"
             : nearBuilding
               ? `${nearBuilding.emoji} ${nearBuilding.label}`
               : nearLandmark
@@ -103,6 +107,8 @@ export function Hud() {
           ? "앉아 공부하기"
           : nearby === "campfire"
             ? "앉아 불멍하기"
+            : nearby === "monster"
+              ? "대결하기"
             : nearby === "portal"
               ? "이동하기"
               : nearLandmark || nearAnimal
@@ -183,6 +189,7 @@ export function Hud() {
             )}
             <div className="mt-2 space-y-2">
               <TreasureLine />
+              <MonsterLine />
               {hall.kind === "zoo" && (
                 <div>
                   <div className="flex justify-between text-xs font-semibold text-slate-600">
@@ -237,6 +244,7 @@ export function Hud() {
       </div>
 
       <TripBanner />
+      <MonsterNotice />
       <FocusBanner />
       <OxBanner />
       <PerfBadge />
@@ -336,6 +344,7 @@ export function Hud() {
       {panel === "study" && <StudyPanel />}
       {panel === "myroom" && <MyRoomPanel />}
       {panel === "account" && <AccountPanel />}
+      {panel === "monster" && <MonsterPanel />}
       <RetentionLayer />
     </>
   );

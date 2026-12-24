@@ -13,6 +13,7 @@ import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
+import { nearestMonster } from "./Monsters";
 import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
 import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { currentFocusStatus, useStudy } from "@/lib/study";
@@ -322,6 +323,10 @@ export function Player() {
     const dFire = Math.hypot(CAMPFIRE_POS[0] - 2.6 - pos.current[0], CAMPFIRE_POS[1] - pos.current[1]);
     if (!near && dFire < 2.2) near = "campfire";
     if (!inCircle && dFire < 1.4) inCircle = "campfire";
+
+    const monster = nearestMonster();
+    if (!near && monster && monster.d < 3) near = "monster";
+    if (!inCircle && monster && monster.d < 1.6) inCircle = "monster";
 
     st.setNearby(near);
 
