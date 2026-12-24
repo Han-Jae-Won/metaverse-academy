@@ -5,6 +5,7 @@ import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZO
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
+import { monsterSpots } from "@/components/scene/Monsters";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { LANDMARKS } from "@/lib/landmarks";
@@ -123,6 +124,8 @@ export function Minimap() {
       treasureSpots().forEach(([tx, tz], i) => {
         if (!got.includes(i)) dot(tx, tz, 3.5, "#facc15", "#92400e");
       });
+      // review monsters
+      for (const [mx, mz] of monsterSpots.values()) dot(mx, mz, 4, "#a855f7", "#ffffff");
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
       // other students
