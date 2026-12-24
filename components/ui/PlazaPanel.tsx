@@ -31,6 +31,10 @@ export function PlazaPanel() {
           {hall.kind === "feed" && <p>건물마다 인터넷에서 바로 가져온 최신 정보가 있어요. 정보는 몇 분마다 새로 고쳐져요.</p>}
         </section>
         <section>
+          <h3 className="mb-2 font-bold">👾 복습 몬스터</h3>
+          <p>퀴즈에서 틀린 문제는 며칠 뒤 캠퍼스에 몬스터로 나타나요. 지도의 보라색 점을 찾아가 문제를 맞히면 코인을 받아요. 세 번 이기면 완전 정복!</p>
+        </section>
+        <section>
           <h3 className="mb-2 font-bold">쉬는 시간엔</h3>
           <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. ✈️ 명소 가기로 세계 명소를 구경하고 여권 도장도 모아 보세요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
         </section>

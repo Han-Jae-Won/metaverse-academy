@@ -13,6 +13,7 @@ import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
+import { Monsters } from "./Monsters";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
@@ -41,6 +42,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Npcs hall={hall} />
       <Landmarks />
       <Treasures />
+      <Monsters />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
     </>
