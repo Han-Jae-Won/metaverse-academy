@@ -70,6 +70,7 @@ BLOB_READ_WRITE_TOKEN=<Vercel Blob 토큰, Blob 저장소를 프로젝트에 연
 
 ## 배포
 Vercel에서 이 저장소를 Import 하면 별도 설정 없이 배포됩니다.
+서버 기능은 DB와 방문자에게 가까운 서울(`icn1`)에서 실행돼요(`vercel.json`).
 `main`에 push하면 자동으로 프로덕션 배포돼요. 커밋 작성자 이메일이 GitHub 계정에 인증된 주소여야 Vercel이 배포를 막지 않아요.
 
 ## 다음 단계 후보
