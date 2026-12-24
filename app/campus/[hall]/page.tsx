@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { HALLS, isHallId } from "@/lib/halls";
 import { setHallLayout } from "@/components/scene/layout";
@@ -16,7 +16,7 @@ import { currentFocusStatus, useStudy } from "@/lib/study";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
   ssr: false,
-  loading: () => <div className="flex h-dvh items-center justify-center text-xl font-bold text-sky-800">캠퍼스 불러오는 중... 🏫</div>,
+  loading: () => <div className="flex h-dvh items-center justify-center bg-[#dfe9e6] text-base font-semibold text-ink/70">캠퍼스를 여는 중이에요</div>,
 });
 
 export default function CampusPage() {
@@ -89,7 +89,7 @@ export default function CampusPage() {
 
   if (!ready || !hallId) return null;
   return (
-    <main className="fixed inset-0 select-none">
+    <main className="fixed inset-0 select-none" style={{ "--accent": HALLS[hallId].accent } as CSSProperties}>
       <CampusCanvas hall={HALLS[hallId]} />
       <Hud />
       <AccountSync />

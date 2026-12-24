@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh, type Mesh } from "three";
+import { Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { weather, weathered } from "./materials";
+import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
+import { Fountain, Lamps, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
@@ -23,10 +24,15 @@ import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks
 import type { Hall } from "@/lib/halls";
 
 export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
+  useWindowLights(lampsOn);
+  const free = useMemo(() => openLawn(hall), [hall]);
   return (
     <>
-      <Ground ground={hall.theme.ground} plaza={hall.theme.plaza} />
-      <Paths />
+      <Ground ground={hall.theme.ground} />
+      <PlazaFloor accent={hall.accent} />
+      <PlazaGarden accent={hall.accent} />
+      <Meadow accent={hall.accent} free={free} />
+      <Walks />
       <TourRoad />
       <Fountain />
       {BUILDINGS.map((b) => (
@@ -54,10 +60,9 @@ function natural(theme: string, real: string, k: number) {
   return new Color(theme).lerp(new Color(real), k);
 }
 
-function Ground({ ground, plaza }: { ground: string; plaza: string }) {
+function Ground({ ground }: { ground: string }) {
   // grass with darker and drier patches
-  const groundMat = useMemo(() => weathered({ roughness: 1 }, { scale: 7, strength: 0.28, tint: "#6b5b2e" }), []);
-  const plazaMat = useMemo(() => weathered({ roughness: 0.85 }, { scale: 0.6, strength: 0.2, tint: "#6b6257" }), []);
+  const groundMat = useMemo(() => weathered({ roughness: 1 }, { scale: 7, strength: 0.16, tint: "#7a7a3a" }), []);
   return (
     <>
       <mesh
@@ -70,25 +75,14 @@ function Ground({ ground, plaza }: { ground: string; plaza: string }) {
         }}
       >
         <circleGeometry args={[WORLD_RADIUS + 45, 96]} />
-        <primitive object={groundMat} attach="material" color={natural(ground, "#5a7f36", 0.65)} />
-      </mesh>
-      {/* plaza */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow raycast={() => null}>
-        <circleGeometry args={[8, 48]} />
-        <primitive object={plazaMat} attach="material" color={natural(plaza, "#b8ad9c", 0.5)} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} raycast={() => null}>
-        <ringGeometry args={[7.6, 8, 48]} />
-        <meshStandardMaterial color="#a8a29e" />
+        <primitive object={groundMat} attach="material" color={natural(ground, "#789a45", 0.78)} />
       </mesh>
     </>
   );
 }
 
 /** Ring road linking the ten outer landmarks. */
-const plinthMat = weathered({ color: "#a8a29e", roughness: 0.95 }, { scale: 0.4, strength: 0.25, tint: "#57534e" });
 const roadMat = weathered({ color: "#d9c9a3", roughness: 1 }, { scale: 1.2, strength: 0.25, tint: "#8a7350" });
-const pathMat = weathered({ color: "#e7e5e4", roughness: 0.9 }, { scale: 0.7, strength: 0.18, tint: "#78716c" });
 
 function TourRoad() {
   return (
@@ -103,163 +97,34 @@ function TourRoad() {
   );
 }
 
-function Paths() {
-  const segments = useMemo(
-    () =>
-      BUILDINGS.map((b) => {
-        const [x, z] = doorPoint(b);
-        const len = Math.hypot(x, z);
-        return { id: b.id, mid: [x / 2, z / 2] as const, len, angle: Math.atan2(x, z) };
-      }),
-    [],
-  );
-  return (
-    <>
-      {segments.map((s) => (
-        <mesh
-          key={s.id}
-          position={[s.mid[0], 0.012, s.mid[1]]}
-          rotation={[-Math.PI / 2, 0, s.angle]}
-          receiveShadow
-          raycast={() => null}
-        >
-          <planeGeometry args={[2.4, s.len]} />
-          <primitive object={pathMat} attach="material" />
-        </mesh>
-      ))}
-    </>
-  );
-}
-
-function Fountain() {
-  const water = useRef<Mesh>(null);
-  const jet = useRef<Mesh>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    if (water.current) water.current.position.y = 0.55 + Math.sin(t * 2) * 0.03;
-    if (jet.current) jet.current.scale.y = 1 + Math.sin(t * 5) * 0.12;
-  });
-  return (
-    <group>
-      <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[FOUNTAIN_RADIUS, FOUNTAIN_RADIUS + 0.2, 0.7, 32]} />
-        <meshStandardMaterial color="#cbd5e1" />
-      </mesh>
-      <mesh ref={water} position={[0, 0.55, 0]}>
-        <cylinderGeometry args={[FOUNTAIN_RADIUS - 0.2, FOUNTAIN_RADIUS - 0.2, 0.3, 32]} />
-        <meshStandardMaterial color="#38bdf8" transparent opacity={0.8} roughness={0.1} />
-      </mesh>
-      <mesh position={[0, 1.2, 0]} castShadow>
-        <cylinderGeometry args={[0.25, 0.4, 1.4, 16]} />
-        <meshStandardMaterial color="#e2e8f0" />
-      </mesh>
-      <mesh ref={jet} position={[0, 2.4, 0]}>
-        <coneGeometry args={[0.5, 1.2, 16, 1, true]} />
-        <meshStandardMaterial color="#7dd3fc" transparent opacity={0.55} />
-      </mesh>
-    </group>
-  );
-}
-
 function Building({ b }: { b: BuildingDef }) {
-  const [w, h, d] = b.size;
   const [dx, dz] = doorPoint(b);
   const nearby = useStore((s) => s.nearby === b.id);
-  const ring = useRef<Mesh>(null);
-  const doorRot = Math.atan2(b.door[0], b.door[1]);
-  const wallMat = useMemo(() => weathered({ color: b.color, roughness: 0.85 }, { scale: 1.1, strength: 0.14, tint: "#4b4038", grime: 1 }), [b.color]);
-  const roofMat = useMemo(() => weathered({ color: b.roof, roughness: 0.75 }, { scale: 0.5, strength: 0.2, tint: "#3f2f25" }), [b.roof]);
-  useFrame(({ clock }) => {
-    if (ring.current) {
-      const s = 1 + Math.sin(clock.elapsedTime * 3) * 0.08;
-      ring.current.scale.set(s, s, s);
-    }
-  });
-
   return (
     <group>
-      <group position={[b.pos[0], 0, b.pos[1]]}>
-        <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w, h, d]} />
-          <primitive object={wallMat} attach="material" />
-        </mesh>
-        {/* roof */}
-        <mesh position={[0, h + 1.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[Math.max(w, d) * 0.78, 2.2, 4]} />
-          <primitive object={roofMat} attach="material" />
-        </mesh>
-        {/* stone plinth */}
-        <mesh position={[0, 0.2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[w + 0.5, 0.4, d + 0.5]} />
-          <primitive object={plinthMat} attach="material" />
-        </mesh>
-        {/* front face: door + windows, rotated toward the plaza */}
-        <group rotation={[0, doorRot, 0]}>
-          <group position={[0, 0, (Math.abs(b.door[0]) > 0 ? w : d) / 2 + 0.01]}>
-            <mesh position={[0, 1.2, 0]}>
-              <planeGeometry args={[1.6, 2.4]} />
-              <meshStandardMaterial color="#78350f" />
-            </mesh>
-            {[-1, 1].map((side) => (
-              <mesh key={side} position={[side * 2.3, h * 0.62, 0]}>
-                <planeGeometry args={[1.3, 1.1]} />
-                <meshStandardMaterial color="#e0f2fe" emissive="#bae6fd" emissiveIntensity={0.25} />
-              </mesh>
-            ))}
-          </group>
-        </group>
-      </group>
-      <Html
-        position={[dx - b.door[0] * 1.0, Math.min(h - 0.4, 4.2), dz - b.door[1] * 1.0]}
-        center
-        distanceFactor={22}
-        zIndexRange={[5, 0]}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-white/90 px-4 py-1.5 text-lg font-bold text-slate-800 shadow-lg">
-          {b.emoji} {b.label}
-        </div>
-      </Html>
-      {/* glowing ring in front of the door */}
-      <mesh ref={ring} position={[dx, 0.03, dz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <ringGeometry args={[1.0, 1.3, 32]} />
-        <meshBasicMaterial color={nearby ? "#facc15" : "#ffffff"} transparent opacity={nearby ? 0.95 : 0.6} />
-      </mesh>
+      <BuildingModel b={b} />
+      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, buildingLabelY(b), b.pos[1] + b.door[1] * 1.5]} scale={22}>
+        <span>{b.emoji}</span> {b.label}
+      </PlaceLabel>
+      <SpotRing at={[dx, dz]} near={nearby} />
     </group>
   );
 }
+
+const noticeGeo = boardGeometry("#34434b");
+const guestbookGeo = boardGeometry("#24453c");
 
 function NoticeBoard() {
   const near = useStore((s) => s.nearby === "plaza");
   return (
     <group>
       <group position={[NOTICE_BOARD[0], 0, NOTICE_BOARD[1]]} rotation={[0, -0.4, 0]}>
-        {[-0.9, 0.9].map((x) => (
-          <mesh key={x} position={[x, 0.8, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
-            <meshStandardMaterial color="#78350f" />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.6, 0]} castShadow>
-          <boxGeometry args={[2.2, 1.2, 0.12]} />
-          <meshStandardMaterial color="#a16207" />
-        </mesh>
-        <mesh position={[0, 1.6, 0.07]}>
-          <planeGeometry args={[2.0, 1.0]} />
-          <meshStandardMaterial color="#fef9c3" />
-        </mesh>
+        <mesh geometry={noticeGeo} material={furnitureMat} castShadow />
         <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
-          <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-amber-900">
-            📋 안내판
-            <br />
-            <span className="text-[11px] font-medium">원 안으로 걸어가세요</span>
-          </div>
+          <div className="w-[180px] text-center text-[24px] font-bold leading-tight text-[#f3efe2]">안내판</div>
         </Html>
       </group>
-      <mesh position={[NOTICE_BOARD[0], 0.03, NOTICE_BOARD[1] + 1.0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <ringGeometry args={[0.75, 1.0, 32]} />
-        <meshBasicMaterial color={near ? "#facc15" : "#fde68a"} transparent opacity={near ? 0.95 : 0.65} />
-      </mesh>
+      <SpotRing at={[NOTICE_BOARD[0], NOTICE_BOARD[1] + 1.0]} r={0.95} near={near} />
     </group>
   );
 }
@@ -269,34 +134,39 @@ function GuestbookBoard() {
   return (
     <group>
       <group position={[GUESTBOOK_POS[0], 0, GUESTBOOK_POS[1]]} rotation={[0, 0.4, 0]}>
-        {[-0.9, 0.9].map((x) => (
-          <mesh key={x} position={[x, 0.8, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.07, 1.6, 8]} />
-            <meshStandardMaterial color="#1e3a5f" />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.6, 0]} castShadow>
-          <boxGeometry args={[2.2, 1.2, 0.12]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-        <mesh position={[0, 1.6, 0.07]}>
-          <planeGeometry args={[2.0, 1.0]} />
-          <meshStandardMaterial color="#1e293b" />
-        </mesh>
+        <mesh geometry={guestbookGeo} material={furnitureMat} castShadow />
         <Html position={[0, 1.6, 0.1]} transform distanceFactor={4} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
-          <div className="w-[180px] text-center text-[15px] font-bold leading-tight text-emerald-200">
-            ✍️ 방명록 칠판
-            <br />
-            <span className="text-[11px] font-medium text-slate-200">원 안으로 걸어가세요</span>
-          </div>
+          <div className="w-[180px] text-center text-[24px] font-bold leading-tight text-[#f3efe2]">방명록</div>
         </Html>
       </group>
-      <mesh position={[GUESTBOOK_POS[0], 0.03, GUESTBOOK_POS[1] + 1.0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <ringGeometry args={[0.75, 1.0, 32]} />
-        <meshBasicMaterial color={near ? "#34d399" : "#a7f3d0"} transparent opacity={near ? 0.95 : 0.65} />
-      </mesh>
+      <SpotRing at={[GUESTBOOK_POS[0], GUESTBOOK_POS[1] + 1.0]} r={0.95} near={near} />
     </group>
   );
+}
+
+/** Lawn that is free for shrubs and flowers: off the walks, buildings and activity corners. */
+function openLawn(hall: Hall) {
+  return (x: number, z: number) =>
+    Math.hypot(x, z) > 11.6 &&
+    Math.abs(Math.hypot(x, z) - TOUR_ROAD_RADIUS) > 2.2 &&
+    !(Math.abs(x) < 4 && z > 0 && z < 26) &&
+    BUILDINGS.every((b) => {
+      const [dx, dz] = doorPoint(b);
+      const inside = Math.abs(x - b.pos[0]) < b.size[0] / 2 + 1.4 && Math.abs(z - b.pos[1]) < b.size[2] / 2 + 1.4;
+      return !inside && distToSegment(x, z, 0, 0, dx, dz) > 2.4 && Math.hypot(x - dx, z - dz) > 2.6;
+    }) &&
+    LANDMARKS.every((l) => {
+      const [vx, vz] = viewPoint(l);
+      return Math.hypot(x - l.pos[0], z - l.pos[1]) > 8 && Math.hypot(x - vx, z - vz) > 2.5;
+    }) &&
+    Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) > 6 &&
+    Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
+    !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
+    !(hall.kind === "zoo" &&
+      ANIMALS.some((a) => {
+        const [vx, vz] = penViewPoint(a);
+        return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5;
+      }));
 }
 
 function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
@@ -444,32 +314,4 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
     vz = bz - az;
   const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
   return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
-}
-
-function Lamps({ lampsOn = false }: { lampsOn?: boolean }) {
-  const spots = useMemo(() => {
-    const out: [number, number][] = [];
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      out.push([Math.cos(a) * 8.8, Math.sin(a) * 8.8]);
-    }
-    return out;
-  }, []);
-  return (
-    <>
-      {spots.map(([x, z], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <mesh position={[0, 1.4, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.1, 2.8, 8]} />
-            <meshStandardMaterial color="#334155" />
-          </mesh>
-          <mesh position={[0, 2.9, 0]}>
-            <sphereGeometry args={[0.25, 12, 12]} />
-            <meshStandardMaterial color="#fef08a" emissive="#fde047" emissiveIntensity={lampsOn ? 2.4 : 0.8} />
-          </mesh>
-          {lampsOn && i % 2 === 0 && <pointLight position={[0, 2.8, 0]} color="#fde68a" intensity={4.5} distance={14} decay={2} />}
-        </group>
-      ))}
-    </>
-  );
 }

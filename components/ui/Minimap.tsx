@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Map as MapIcon } from "lucide-react";
 import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
@@ -11,7 +12,7 @@ import { useStore } from "@/lib/store";
 import { LANDMARKS } from "@/lib/landmarks";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
-const SIZE = 180; // css px
+const SIZE = 164; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
 const EXTENT = 62;
 
@@ -57,15 +58,15 @@ export function Minimap() {
       cx = myPos.x;
       cz = myPos.z;
       g.clearRect(0, 0, SIZE, SIZE);
-      g.fillStyle = "#cbd5e1";
+      g.fillStyle = "#b9cdd2";
       g.fillRect(0, 0, SIZE, SIZE);
       // ground
-      g.fillStyle = "#86efac";
+      g.fillStyle = "#a9c18d";
       g.beginPath();
       g.arc(X(0), Z(0), WORLD_RADIUS * s, 0, Math.PI * 2);
       g.fill();
       // paths
-      g.strokeStyle = "#f5f5f4";
+      g.strokeStyle = "#e9e3d6";
       g.lineWidth = 2.4 * s;
       for (const b of BUILDINGS) {
         const [dx, dz] = doorPoint(b);
@@ -75,11 +76,11 @@ export function Minimap() {
         g.stroke();
       }
       // plaza + fountain
-      g.fillStyle = "#e7e5e4";
+      g.fillStyle = "#e9e3d6";
       g.beginPath();
       g.arc(X(0), Z(0), 8 * s, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = "#38bdf8";
+      g.fillStyle = "#4b9fb0";
       g.beginPath();
       g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
       g.fill();
@@ -114,7 +115,7 @@ export function Minimap() {
         }
       }
       // landmarks
-      g.font = "13px sans-serif";
+      g.font = "11px sans-serif";
       for (const l of LANDMARKS) {
         if (Math.abs(l.pos[0] - cx) > EXTENT + 4 || Math.abs(l.pos[1] - cz) > EXTENT + 4) continue;
         g.fillText(l.emoji, X(l.pos[0]), Z(l.pos[1]));
@@ -171,13 +172,13 @@ export function Minimap() {
   if (panel) return null;
 
   return (
-    <div className="fixed right-2 top-14 z-20 flex flex-col items-end gap-1 sm:right-3 sm:top-16">
+    <div className="fixed right-2 top-[4.25rem] z-20 flex flex-col items-end gap-1 sm:right-4 sm:top-20">
       {open ? (
-        <div className="rounded-2xl bg-white/85 p-2 shadow-lg backdrop-blur">
+        <div className="glass rounded-2xl p-2">
           <canvas
             ref={ref}
             style={{ width: SIZE, height: SIZE }}
-            className="cursor-pointer rounded-full"
+            className="cursor-pointer rounded-xl"
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               const s = SIZE / 2 / EXTENT;
@@ -187,12 +188,11 @@ export function Minimap() {
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"
           />
-          <div className="mt-1 flex items-center justify-between px-1 text-[11px] text-slate-600">
+          <div className="mt-1 flex items-center justify-between px-1 text-xs text-slate-600">
             <span>
               <span className="inline-block h-2 w-2 rounded-full bg-indigo-500" /> 친구{others > 0 ? ` ${others}` : ""}
             </span>
-            <span>누르면 이동</span>
-            <button onClick={() => setOpen(false)} className="font-semibold text-slate-500 hover:text-slate-800">
+            <button onClick={() => setOpen(false)} className="-my-1 px-1 py-2 font-semibold hover:text-ink">
               접기 M
             </button>
           </div>
@@ -200,9 +200,10 @@ export function Minimap() {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="whitespace-nowrap rounded-full bg-white/85 px-3 py-2 font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-white sm:px-4"
+          className="glass flex h-12 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-semibold hover:bg-white"
+          aria-label="지도 열기"
         >
-          🗺️ 지도 <span className="hidden text-xs text-slate-400 sm:inline">M</span>
+          <MapIcon size={20} /> <span className="hidden sm:inline">지도</span>
         </button>
       )}
     </div>

@@ -4,6 +4,7 @@ import { ANIMALS, PEN_RADIUS } from "@/lib/animals";
 import { spatial } from "@/lib/wasmSpatial";
 
 export type BuildingDef = {
+  lot: Lot;
   /** Panel the door opens. */
   id: string;
   label: string;
@@ -32,6 +33,16 @@ export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
 
+/** Flower beds around the plaza, as [from, to] angles that keep clear of the walks. */
+export const FLOWER_BEDS: [number, number][] = [
+  [172, 206],
+  [234, 256],
+  [284, 306],
+  [334, 368],
+].map(([a, b]) => [(a * Math.PI) / 180, (b * Math.PI) / 180]);
+/** Benches in front of the flower beds, facing the fountain. */
+export const BENCHES: [number, number][] = FLOWER_BEDS.map(([a, b]) => [Math.cos((a + b) / 2) * 8.75, Math.sin((a + b) / 2) * 8.75]);
+
 export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] = [
   { id: "seat-1", pos: [-9.8, 15.1], yaw: Math.PI },
   { id: "seat-2", pos: [-7.2, 15.1], yaw: Math.PI },
@@ -57,6 +68,7 @@ function syncSpatialEngine() {
   const circles: { x: number; z: number; r: number }[] = [
     { x: 0, z: 0, r: FOUNTAIN_RADIUS },
     { x: CAMPFIRE_POS[0], z: CAMPFIRE_POS[1], r: 1.35 },
+    ...BENCHES.map(([x, z]) => ({ x, z, r: 0.7 })),
     ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[1], r: LANDMARK_RADIUS })),
     ...PENS.map((p) => ({ x: p.pos[0], z: p.pos[1], r: p.r })),
   ];
@@ -72,7 +84,7 @@ function syncSpatialEngine() {
 export function setHallLayout(hall: Hall) {
   BUILDINGS.length = 0;
   for (const b of hall.buildings) {
-    BUILDINGS.push({ id: b.panel, label: b.label, emoji: b.emoji, color: b.color, roof: b.roof, ...LOTS[b.lot] });
+    BUILDINGS.push({ id: b.panel, label: b.label, emoji: b.emoji, color: b.color, roof: b.roof, lot: b.lot, ...LOTS[b.lot] });
   }
   PENS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });

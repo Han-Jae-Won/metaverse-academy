@@ -72,7 +72,7 @@ export function ShopPanel() {
 
   return (
     <Modal title="🛍️ 상점">
-      <div className="mb-3 flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3">
+      <div className="mb-3 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
         <span className="text-sm text-slate-700">
           강의, 게임, 보물찾기로 코인을 모아요 · 모은 아이템 {ownedCount}/{SHOP_ITEMS.length}
         </span>
@@ -84,7 +84,7 @@ export function ShopPanel() {
             key={t.id}
             onClick={() => setTab(t.id)}
             className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${
-              tab === t.id ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              tab === t.id ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
             {t.emoji} {t.name}
@@ -116,7 +116,7 @@ export function ShopPanel() {
             <button
               key={item.id}
               onClick={() => act(item)}
-              className={`rounded-2xl border-2 p-3 text-left transition hover:scale-[1.02] ${on ? "border-emerald-500 bg-emerald-50" : "border-slate-100 bg-white"}`}
+              className={`rounded-2xl border-2 p-3 text-left transition hover:border-slate-300 ${on ? "border-emerald-500 bg-emerald-50" : "border-slate-100 bg-white"}`}
             >
               <div className="flex items-center gap-2">
                 {swatch ? <span className="h-6 w-6 shrink-0 rounded-full shadow-inner" style={{ background: swatch }} /> : <span className="text-2xl">{item.emoji}</span>}

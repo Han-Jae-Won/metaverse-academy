@@ -18,7 +18,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
   const { enabled, accountId, expired, failed } = useAccount();
   const setPanel = useStore((s) => s.setPanel);
   if (!enabled) return null;
-  const label = !accountId ? "☁️ 기록 저장·이어하기" : expired ? "⚠️ 다시 로그인" : failed ? "⚠️ 저장 대기 중" : "☁️ 기록 저장됨";
+  const label = !accountId ? "기록 저장·이어하기" : expired ? "다시 로그인" : failed ? "저장 대기 중" : "기록 저장됨";
   return (
     <button onClick={() => setPanel("account")} className={className}>
       {label}
@@ -32,7 +32,7 @@ export function AccountPanel() {
   /** A new code is shown once; the server only keeps a scrambled copy. */
   const [code, setCode] = useState<string | null>(null);
   return (
-    <Modal title="☁️ 학습 기록 저장">
+    <Modal title="학습 기록 저장">
       {code ? (
         <NewCode code={code} onDone={() => setCode(null)} />
       ) : accountId && !expired ? (
@@ -81,7 +81,7 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
     run(async () => {
       setAskMerge(false);
       await login(code, keepLocal);
-      showToast("기록을 불러왔어요! 이어서 해 봐요 ☁️");
+      showToast("기록을 불러왔어요! 이어서 해 봐요");
       setPanel(null);
     });
 
@@ -94,8 +94,8 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
       )}
       <ErrorLine>{error}</ErrorLine>
       {!expired && (
-        <section className="rounded-2xl bg-sky-50 p-4">
-          <h3 className="font-bold text-slate-800">처음이에요</h3>
+        <section className="rounded-2xl bg-slate-50 p-4">
+          <h3 className="font-bold text-ink">처음이에요</h3>
           <p className="mt-1 text-sm">학습 코드를 받으면 지금까지의 진도·코인·수료증이 저장돼요. 이메일이나 전화번호는 필요 없어요.</p>
           <Button className="mt-3 w-full" disabled={busy} onClick={() => run(async () => onCode(await createAccount()))}>
             {busy ? "잠시만요…" : "내 학습 코드 받기"}
@@ -111,7 +111,7 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
           else void enter(expired);
         }}
       >
-        <label htmlFor="study-code" className="font-bold text-slate-800">
+        <label htmlFor="study-code" className="font-bold text-ink">
           학습 코드가 있어요
         </label>
         <input
@@ -125,7 +125,7 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-center font-mono text-lg uppercase tracking-wider outline-none focus:border-sky-400"
+          className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-center font-mono text-lg uppercase tracking-wider outline-none focus:border-accent"
         />
         {askMerge ? (
           <div className="mt-3 space-y-2">
@@ -140,7 +140,7 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
         ) : (
           <button
             disabled={busy || code.length !== CODE_LENGTH}
-            className="mt-3 w-full rounded-xl bg-slate-800 px-4 py-2 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-3 min-h-11 w-full rounded-xl bg-accent px-5 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
             이어하기
           </button>
@@ -165,25 +165,25 @@ function NewCode({ code, onDone }: { code: string; onDone: () => void }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied("✅ 복사했어요");
+      setCopied("복사했어요");
     } catch {
-      setCopied("종이에 적어 주세요 ✍️");
+      setCopied("종이에 적어 주세요");
     }
   };
   return (
     <div className="space-y-4 text-center text-slate-700">
-      <p className="font-bold text-slate-800">내 학습 코드예요</p>
-      <div className="select-all rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 px-2 py-5 font-mono text-2xl font-extrabold tracking-wider text-slate-900 sm:text-3xl">
+      <p className="font-bold text-ink">내 학습 코드예요</p>
+      <div className="select-all rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-2 py-5 font-mono text-2xl font-extrabold tracking-wider text-ink sm:text-3xl">
         {text}
       </div>
-      <ul className="space-y-1 text-left text-sm">
-        <li>✍️ 지금 적거나 복사해 두세요. 이 창을 닫으면 다시 볼 수 없어요.</li>
-        <li>📱 다른 기기에서 이 코드를 넣으면 이어서 할 수 있어요.</li>
-        <li>🤫 코드를 아는 사람은 내 기록을 열 수 있으니 친구에게 알려 주지 마세요.</li>
+      <ul className="list-disc space-y-1 pl-5 text-left text-sm">
+        <li>지금 적거나 복사해 두세요. 이 창을 닫으면 다시 볼 수 없어요.</li>
+        <li>다른 기기에서 이 코드를 넣으면 이어서 할 수 있어요.</li>
+        <li>코드를 아는 사람은 내 기록을 열 수 있으니 친구에게 알려 주지 마세요.</li>
       </ul>
       <div className="flex gap-2">
         <Button variant="ghost" className="flex-1" onClick={copy}>
-          {copied ?? "📋 복사하기"}
+          {copied ?? "복사하기"}
         </Button>
         <Button className="flex-1" onClick={onDone}>
           적어 뒀어요
@@ -201,7 +201,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
   return (
     <div className="space-y-4 text-slate-700">
       <div className={`rounded-2xl p-4 ${failed ? "bg-amber-50" : "bg-emerald-50"}`}>
-        <div className="font-bold text-slate-800">{failed ? "⚠️ 아직 서버에 저장하지 못했어요" : "✅ 자동으로 저장하고 있어요"}</div>
+        <div className="font-bold text-ink">{failed ? "아직 서버에 저장하지 못했어요" : "자동으로 저장하고 있어요"}</div>
         <p className="mt-1 text-sm">
           {failed
             ? "기록은 이 기기에 있어요. 연결되면 다시 저장할게요."
@@ -221,7 +221,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
           run(async () => onCode(await replaceCode()))
         }
       >
-        🔑 코드를 잃어버렸어요 (새 코드 받기)
+        코드를 잃어버렸어요 (새 코드 받기)
       </Button>
       <Button
         variant="ghost"
@@ -231,7 +231,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
           window.confirm("기록을 저장한 뒤 이 기기에서 지워요. 감사 일기도 함께 지워져요. 학습 코드를 적어 뒀나요?") && run(logout)
         }
       >
-        🚪 로그아웃 (함께 쓰는 컴퓨터라면 꼭!)
+        로그아웃 (함께 쓰는 컴퓨터라면 꼭!)
       </Button>
       <div className="flex items-center justify-between border-t border-slate-100 pt-4">
         <PrivacyLink />
@@ -254,7 +254,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
 }
 
 const PrivacyLink = () => (
-  <Link href="/privacy" target="_blank" className="text-sm text-slate-500 underline hover:text-sky-600">
+  <Link href="/privacy" target="_blank" className="text-sm text-slate-500 underline hover:text-ink">
     어떤 정보를 저장하나요?
   </Link>
 );
