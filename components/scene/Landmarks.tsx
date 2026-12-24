@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { useAdventure } from "@/lib/adventure";
+import { FIELD_MISSIONS } from "@/lib/fieldMissions";
 import { PlaceLabel } from "./Plaza";
 import { weather } from "./materials";
 import { MeshStandardMaterial, type Group, type Mesh } from "three";
@@ -122,6 +124,7 @@ function LandmarkSite({
 }) {
   const near = useStore((s) => s.nearby === `landmark:${l.id}`);
   const stamped = useStore((s) => s.stamps.includes(l.id));
+  const missionLeft = useAdventure((s) => !!FIELD_MISSIONS[l.id] && !s.fieldDone.includes(l.id));
   const webgpu = useGraphics((s) => s.activeBackend === "webgpu");
   const scriptMat = useMemo(() => getScriptMaterial(webgpu), [webgpu]);
   const [vx, vz] = viewPoint(l);
@@ -139,7 +142,7 @@ function LandmarkSite({
         {geometry && <mesh geometry={geometry} material={scriptMat} rotation={[0, facing, 0]} castShadow receiveShadow />}
         {labelOn && (
           <PlaceLabel position={[0, height + 1.5, 0]} scale={26}>
-            <span>{l.emoji}</span> {l.name} <span>{stamped ? "✅" : l.flag}</span>
+            <span>{l.emoji}</span> {l.name} <span>{stamped ? "✅" : l.flag}</span> {missionLeft && <span>🎒</span>}
           </PlaceLabel>
         )}
       </group>

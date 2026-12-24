@@ -7,6 +7,9 @@
  */
 
 const RUN_TIMEOUT_MS = 5000;
+/** Downloading Python can take a while on a slow connection, so it has its own limit. */
+const LOAD_TIMEOUT_MS = 90_000;
+const LOAD_ERROR = "파이썬 실행기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 실행해 주세요.";
 
 type WorkerResp = { id: number; output?: string; error?: string | null; ok?: boolean };
 
@@ -17,7 +20,7 @@ const pending = new Map<number, { resolve: (r: WorkerResp) => void; reject: (e: 
 function getWorker(): Worker | null {
   if (typeof window === "undefined" || typeof Worker === "undefined") return null;
   if (!worker) {
-    worker = new Worker("/pyodide-worker.js");
+    worker = new Worker("/pyodide-worker.js", { type: "module" });
     worker.onmessage = (e: MessageEvent<WorkerResp>) => {
       const data = e.data;
       const entry = pending.get(data.id);
@@ -45,16 +48,32 @@ function resetWorker(reason: string) {
   pending.clear();
 }
 
-export function warmupPyodide() {
+let warm: { worker: Worker; done: Promise<WorkerResp> } | null = null;
+
+/** Loads Python ahead of time. Resolves once the worker is ready to run code. */
+export function warmupPyodide(): Promise<WorkerResp> {
   const w = getWorker();
-  if (!w) return;
+  if (!w) return Promise.resolve({ id: 0, ok: true });
+  if (warm?.worker === w) return warm.done;
   const id = ++seq;
-  w.postMessage({ id, type: "warmup" });
+  const done = new Promise<WorkerResp>((resolve) => {
+    const timer = setTimeout(() => resetWorker(LOAD_ERROR), LOAD_TIMEOUT_MS);
+    pending.set(id, { timer, resolve, reject: (e) => resolve({ id, ok: false, error: e.message }) });
+    w.postMessage({ id, type: "warmup" });
+  }).then((r) => {
+    if (!r.ok && warm?.worker === w) warm = null; // let the next try load again
+    return r;
+  });
+  warm = { worker: w, done };
+  return done;
 }
 
 export async function runPython(code: string): Promise<{ output: string; error: string | null }> {
+  if (!getWorker()) return runMainThread(code);
+  // The 5-second limit is for the student's code, so start it only after Python has loaded.
+  const ready = await warmupPyodide();
   const w = getWorker();
-  if (!w) return runMainThread(code);
+  if (!ready.ok || !w) return { output: "", error: LOAD_ERROR };
 
   const id = ++seq;
   return new Promise((resolve) => {
