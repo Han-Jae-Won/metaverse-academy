@@ -23,7 +23,7 @@
 - **관리자 페이지 `/admin`**: 비밀번호로 들어가 과정·강의·예문·예제 코드·실습·퀴즈·기말 문제를 추가·수정·삭제·순서 변경, 이수 기준(통과 정답 수, 기말 합격 점수, 출제 문항 수)과 코인 보상 조정. 저장하면 다시 배포하지 않아도 바로 반영돼요
 - **미니맵**: 오른쪽 위 지도에 건물·나·친구·NPC 위치 표시, 누르면 그곳으로 이동, M 키로 접기
 - **여러 사람 접속**: 같은 캠퍼스의 다른 학생이 실시간으로 보이고, 채팅(Enter)·말풍선·동작이 공유돼요. 접속자 수 표시
-- 진도·코인·아이템은 브라우저 `localStorage`에 저장 (회원가입 없음)
+- 진도·코인·아이템은 브라우저 `localStorage`에 저장 (회원가입 없음). `DATABASE_URL`이 있으면 **학습 코드**로 서버에 저장하고 다른 기기에서 이어할 수 있어요
 
 ## 실행
 ```bash
@@ -68,6 +68,15 @@ NEXT_PUBLIC_METAMOA_VERIFICATION=<메타모아 소유자 인증 코드 (선택)>
 두 값이 없으면 같은 브라우저의 탭끼리만 연결되는 로컬 모드로 동작해요(개발용).
 실시간 접속자 수 API는 `/api/presence`에서 JSON으로 제공돼요.
 
+## 학습 기록 서버 저장 설정
+```
+DATABASE_URL=<Postgres 접속 주소 (Neon, Supabase 등)>
+```
+처음 한 번 `psql "$DATABASE_URL" -f db/schema.sql`로 테이블을 만들어요(`academy` 스키마만 사용). 지금은 idea-miner Supabase를 함께 쓰고, `db/supabase-role.sql`로 만든 `academy_app` 계정이라 `academy` 밖의 표는 못 읽어요. 값이 없으면 저장 버튼이 숨겨지고 예전처럼 기기에만 저장돼요.
+- 로그인은 이메일 대신 무작위 학습 코드 12자리로 해요. 어린이도 쓰기 때문에 개인정보를 받지 않아요. 저장 항목 안내는 `/privacy`
+- 두 기기의 기록 합치기 규칙은 `lib/account/merge.ts`, 저장할 store 목록은 `lib/account/client.ts`의 `STORES`와 `lib/account/server.ts`의 `SECTIONS`에 있어요. 새 store를 만들면 두 곳에 추가해 주세요
+- 감사 일기(`journal`)는 서버로 보내지 않아요
+
 ## 관리자 설정
 ```
 ADMIN_PASSWORD=<관리자 비밀번호>
@@ -77,6 +86,7 @@ BLOB_READ_WRITE_TOKEN=<Vercel Blob 토큰, Blob 저장소를 프로젝트에 연
 
 ## 배포
 Vercel에서 이 저장소를 Import 하면 별도 설정 없이 배포됩니다.
+서버 기능은 DB와 방문자에게 가까운 서울(`icn1`)에서 실행돼요(`vercel.json`).
 `main`에 push하면 자동으로 프로덕션 배포돼요. 커밋 작성자 이메일이 GitHub 계정에 인증된 주소여야 Vercel이 배포를 막지 않아요.
 
 ## 다음 단계 후보

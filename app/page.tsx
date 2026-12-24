@@ -9,7 +9,9 @@ import { HALL_LIST, HALLS, type HallId } from "@/lib/halls";
 import { WELCOME_GIFT, claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { HallCard } from "@/components/ui/HallCard";
 import { InstallButton } from "@/components/ui/InstallButton";
+import { AccountButton, AccountPanel, AccountSync } from "@/components/ui/AccountPanel";
 import { useLobbyCounts } from "@/lib/lobby";
+import { useAccount } from "@/lib/account/client";
 
 export default function Home() {
   const router = useRouter();
@@ -22,6 +24,15 @@ export default function Home() {
   const [invitedHall, setInvitedHall] = useState<HallId | null>(null);
   const invitedBy = useShare((s) => (s.welcomed ? null : s.invitedBy));
   const { counts, total, busiest } = useLobbyCounts();
+  const accountOpen = useStore((s) => s.panel === "account");
+  const loggedIn = useAccount((s) => !!s.accountId);
+  const storedName = useStore((s) => s.name);
+
+  // Loading an account brings its nickname and colour along.
+  useEffect(() => {
+    if (storedName) setName(storedName);
+    setColor(savedColor);
+  }, [storedName, savedColor]);
 
   useEffect(() => {
     const load = () => {
@@ -61,11 +72,14 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col px-5 pb-8 pt-6 sm:px-8 sm:pb-20">
           <div className="flex items-center justify-between text-sm">
             <span className="text-base font-bold tracking-tight">메타버스 학원</span>
-            {total > 0 && (
-              <span className="inline-flex items-center gap-2 font-semibold">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" /> 지금 {total}명 접속 중
-              </span>
-            )}
+            <div className="flex items-center gap-4">
+              {total > 0 && (
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" /> 지금 {total}명 접속 중
+                </span>
+              )}
+              <AccountButton className="min-h-11 rounded-full bg-white/15 px-4 font-semibold backdrop-blur transition hover:bg-white/25" />
+            </div>
           </div>
 
           <div className="mt-24 max-w-md sm:mt-20">
@@ -136,9 +150,11 @@ export default function Home() {
             </div>
           ))}
         </div>
-        <p className="mt-6 text-center text-sm text-slate-600">회원가입 없이 무료예요. 진도와 코인은 이 기기에 저장돼요.</p>
+        <p className="mt-6 text-center text-sm text-slate-600">회원가입 없이 무료예요. {loggedIn ? "진도와 코인은 학습 코드에 저장돼요." : "진도와 코인은 이 기기에 저장돼요."}</p>
         <InstallButton />
       </section>
+      <AccountSync />
+      {accountOpen && <AccountPanel />}
     </main>
   );
 }
