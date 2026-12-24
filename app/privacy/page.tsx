@@ -32,6 +32,10 @@ export default function PrivacyPage() {
           <p>감사 일기는 서버로 보내지 않아요. 학습 코드를 받지 않으면 위의 학습 기록도 이 기기에만 남아요.</p>
         </section>
         <section>
+          <h2 className="font-bold text-slate-800">방문 통계</h2>
+          <p>어떤 관이 인기 있는지 알아보려고 방문한 페이지, 연 건물, 나간 곳을 Vercel 방문 통계로 세요. 별명과 학습 기록은 통계로 보내지 않아요.</p>
+        </section>
+        <section>
           <h2 className="font-bold text-slate-800">로그인을 지키기 위한 정보</h2>
           <p>로그인을 유지하려고 쿠키 1개를 써요. 코드를 마구 넣어 보는 것을 막으려고 접속 주소를 알아볼 수 없게 바꾼 값과 시도 횟수를 잠깐 저장해요.</p>
         </section>

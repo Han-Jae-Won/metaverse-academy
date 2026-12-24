@@ -1,6 +1,8 @@
 import { handle, limit, login, logout } from "@/lib/account/server";
 
 export const dynamic = "force-dynamic";
+/** Next to the database in Seoul. */
+export const preferredRegion = "icn1";
 
 export async function POST(req: Request) {
   return handle(async () => {
