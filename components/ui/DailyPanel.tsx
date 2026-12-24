@@ -18,6 +18,7 @@ import {
   useRetention,
   xpForLevel,
 } from "@/lib/retention";
+import { CalendarCheck } from "lucide-react";
 import { Button, Modal, ProgressBar } from "./Modal";
 
 type Tab = "attend" | "missions" | "badges";
@@ -58,7 +59,7 @@ export function DailyPanel() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`relative rounded-full px-4 py-2 font-semibold transition ${tab === t.id ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+            className={`relative rounded-full px-4 py-2 font-semibold transition ${tab === t.id ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
           >
             {t.label}
             {t.dot > 0 && (
@@ -70,14 +71,14 @@ export function DailyPanel() {
 
       {tab === "attend" && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-gradient-to-r from-orange-400 to-rose-500 p-4 text-white">
+          <div className="rounded-2xl bg-ink p-5 text-white">
             <div className="text-sm font-semibold opacity-90">연속 출석</div>
             <div className="text-3xl font-extrabold">🔥 {checkedToday ? r.streak : continuing ? r.streak : 0}일째</div>
             <div className="mt-1 text-sm opacity-90">
               최고 기록 {r.bestStreak}일 · 총 {r.totalDays}일 출석 · 하루라도 빠지면 1일째부터 다시 시작해요
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {ATTENDANCE_REWARDS.map((coins, i) => {
               const day = i + 1;
               const done = day < weekDay || (day === weekDay && checkedToday);
@@ -85,11 +86,11 @@ export function DailyPanel() {
               return (
                 <div
                   key={day}
-                  className={`flex flex-col items-center rounded-2xl border-2 p-2 text-center ${
+                  className={`flex flex-col items-center rounded-2xl border-2 px-0 py-2 text-center ${
                     done ? "border-emerald-300 bg-emerald-50" : isToday ? "animate-pulse border-amber-400 bg-amber-50" : "border-slate-200 bg-white"
                   } ${day === 7 ? "ring-2 ring-fuchsia-300" : ""}`}
                 >
-                  <div className="text-xs font-bold text-slate-500">{day}일</div>
+                  <div className="whitespace-nowrap text-xs font-bold text-slate-500">{day}일</div>
                   <div className="text-2xl">{done ? "✅" : day === 7 ? "🎁" : "🪙"}</div>
                   <div className="text-xs font-bold text-amber-600">{coins}</div>
                 </div>
@@ -121,7 +122,7 @@ export function DailyPanel() {
               <div className="flex-1">
                 <div className="font-bold text-slate-800">{m.text}</div>
                 <div className="mt-1 flex items-center gap-2">
-                  <ProgressBar value={m.value / m.target} color={m.done ? "bg-emerald-500" : "bg-indigo-500"} />
+                  <ProgressBar value={m.value / m.target} color={m.done ? "bg-emerald-500" : "bg-accent"} />
                   <span className="w-14 text-right text-xs font-semibold text-slate-500">
                     {m.value}/{m.target}
                   </span>
@@ -215,13 +216,13 @@ export function LevelBadge() {
   return (
     <div className="mb-2">
       <div className="flex items-center justify-between text-xs font-bold">
-        <span className="text-violet-700">
+        <span className="text-slate-700">
           Lv.{lv} {t.emoji} {t.title}
         </span>
-        {streak > 0 && <span className="text-orange-500">🔥 {streak}일</span>}
+        {streak > 0 && <span className="text-orange-700">🔥 {streak}일</span>}
       </div>
       <div className="mt-1 flex items-center gap-1.5">
-        <ProgressBar value={(xp - lo) / (hi - lo)} color="bg-violet-500" />
+        <ProgressBar value={(xp - lo) / (hi - lo)} color="bg-ink" />
         <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
           {xp - lo}/{hi - lo}
         </span>
@@ -238,12 +239,13 @@ export function DailyButton() {
   return (
     <button
       onClick={() => s.setPanel("daily")}
-      className="relative whitespace-nowrap rounded-full bg-indigo-500/95 px-3 py-2 font-semibold text-white shadow-lg backdrop-blur hover:bg-indigo-400 sm:px-4"
+      className="hud-btn"
       aria-label="오늘의 할 일"
     >
-      🎯<span className="hidden sm:inline"> 오늘의 할 일</span>
+      <CalendarCheck />
+      <span className="hidden lg:inline">오늘의 할 일</span>
       {n > 0 && (
-        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 animate-bounce items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-bold">{n}</span>
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white max-lg:absolute max-lg:right-0 max-lg:top-0">{n}</span>
       )}
     </button>
   );
@@ -277,7 +279,7 @@ export function RetentionLayer() {
   const newTitle = t.from === levelUp;
   return (
     <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
-      <div className="animate-bounce rounded-3xl bg-gradient-to-br from-violet-500 to-fuchsia-500 px-10 py-6 text-center text-white shadow-2xl">
+      <div className="glass-dark rise rounded-3xl px-10 py-7 text-center">
         <div className="text-5xl">🎉</div>
         <div className="mt-1 text-3xl font-extrabold">레벨 업! Lv.{levelUp}</div>
         <div className="mt-1 font-semibold">

@@ -1,12 +1,20 @@
 "use client";
 
-import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
-import type { Mesh } from "three";
+import { BoxGeometry } from "three";
+import { bake } from "./bake";
+import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { STUDY_SEATS, STUDY_ZONE_POS } from "./layout";
 import { useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
+
+/** Oak deck, laid plank by plank. */
+const deckGeo = bake(
+  Array.from({ length: 14 }, (_, i) => ({
+    geo: new BoxGeometry(6.4, 0.1, 0.38),
+    color: ["#b98a5f", "#ad7f55", "#c2946a"][i % 3],
+    at: [0, 0.05, -2.6 + i * 0.4] as [number, number, number],
+  })),
+);
 
 /**
  * 3D Open-Air Reading Pavilion / Pomodoro Study Zone ("온라인 독서실").
@@ -16,19 +24,11 @@ import { useStudy } from "@/lib/study";
 export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
   const near = useStore((s) => s.nearby === "study");
   const mode = useStudy((s) => s.mode);
-  const ring = useRef<Mesh>(null);
-
-  useFrame(({ clock }) => {
-    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
-  });
 
   return (
     <group>
       {/* Wooden deck platform + neat low trim */}
-      <mesh position={[STUDY_ZONE_POS[0], 0.05, STUDY_ZONE_POS[1]]} receiveShadow>
-        <boxGeometry args={[6.4, 0.1, 5.6]} />
-        <meshStandardMaterial color="#b08968" roughness={0.9} />
-      </mesh>
+      <mesh geometry={deckGeo} material={furnitureMat} position={[STUDY_ZONE_POS[0], 0, STUDY_ZONE_POS[1]]} receiveShadow />
       {/* Open-sky terrace: back arch & warm string bulbs only (no roof slab blocking top-down camera) */}
       {[-2.9, 2.9].map((dx, i) => (
         <mesh key={i} position={[STUDY_ZONE_POS[0] + dx, 1.55, STUDY_ZONE_POS[1] - 2.55]} castShadow>
@@ -101,11 +101,11 @@ export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
           {/* Chair */}
           <mesh position={[0, 0.42, 0.65]} castShadow>
             <boxGeometry args={[0.58, 0.08, 0.54]} />
-            <meshStandardMaterial color="#7c2d12" />
+            <meshStandardMaterial color="#35524a" />
           </mesh>
           <mesh position={[0, 0.76, 0.88]} castShadow>
             <boxGeometry args={[0.58, 0.62, 0.08]} />
-            <meshStandardMaterial color="#7c2d12" />
+            <meshStandardMaterial color="#35524a" />
           </mesh>
         </group>
       ))}
@@ -114,22 +114,11 @@ export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
       {lampsOn && <pointLight position={[STUDY_ZONE_POS[0], 2.9, STUDY_ZONE_POS[1]]} color="#fde68a" intensity={6} distance={12} decay={2} />}
 
       {/* Label placed cleanly on the back arch so it never overlaps seated players */}
-      <Html position={[STUDY_ZONE_POS[0], 3.55, STUDY_ZONE_POS[1] - 2.55]} center distanceFactor={20} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-        <div className="whitespace-nowrap rounded-2xl border-2 border-white bg-amber-50/95 px-3 py-1 text-sm font-bold text-amber-900 shadow">
-          📖 3D 뽀모도로 독서실
-        </div>
-      </Html>
+      <PlaceLabel position={[STUDY_ZONE_POS[0], 3.75, STUDY_ZONE_POS[1] - 2.55]} scale={14}>
+        <span>📖</span> 뽀모도로 독서실
+      </PlaceLabel>
 
-      {/* Interaction Ring */}
-      <mesh
-        ref={ring}
-        position={[STUDY_ZONE_POS[0] + 3.6, 0.04, STUDY_ZONE_POS[1]]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        raycast={() => null}
-      >
-        <ringGeometry args={[0.9, 1.15, 32]} />
-        <meshBasicMaterial color={near ? "#facc15" : "#fde68a"} transparent opacity={near ? 0.95 : 0.7} />
-      </mesh>
+      <SpotRing at={[STUDY_ZONE_POS[0] + 3.6 + 0.35, STUDY_ZONE_POS[1]]} r={1.05} near={near} />
     </group>
   );
 }

@@ -48,7 +48,7 @@ export function Joystick() {
   return (
     <div
       ref={base}
-      className="fixed bottom-28 left-5 z-20 h-28 w-28 touch-none select-none rounded-full border-2 border-white/70 bg-white/30 shadow-lg backdrop-blur"
+      className="fixed bottom-6 left-5 sm:bottom-28 z-20 h-28 w-28 touch-none select-none rounded-full border border-white/60 bg-white/25 shadow-lg backdrop-blur"
       onPointerDown={(e) => {
         active.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
