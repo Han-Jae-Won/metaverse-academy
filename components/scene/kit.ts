@@ -40,6 +40,9 @@ export class Kit {
     g.rotateY(Math.PI / 2);
     return this.add(g, color, x, y, z);
   }
+  get size() {
+    return this.parts.length;
+  }
   bake() {
     return bake(this.parts);
   }

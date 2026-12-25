@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { speakEn } from "@/lib/speech";
 import {
   LANDMARKS,
@@ -12,6 +12,7 @@ import { rideHome, rideToPark, rideToLandmark, useTrip } from "@/components/scen
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
+import { InkStamp } from "./PassportPanel";
 import { FieldMission, FieldMissionCard } from "./FieldMission";
 import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
@@ -52,8 +53,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
   return (
     <Modal title={TITLE[via]}>
       <p className="mb-4 text-slate-600">
-        명소에서 여행 영어를 익히고{" "}
-        <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
+        명소에서 여행 영어를 익히고 퀴즈를 맞히면 <b>여권 도장</b>과 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
       <section className="mb-4">
         <h3 className="mb-2 font-bold text-ink">무엇을 타고 갈까요?</h3>
@@ -151,12 +151,12 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           );
         })}
       </div>
-      <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-center text-sm text-slate-600">
-        여권 도장{" "}
+      <button onClick={() => setPanel("passport")} className="mt-4 min-h-12 w-full rounded-2xl bg-slate-50 p-3 text-center text-sm text-slate-600 hover:bg-slate-100">
+        🛂 내 여권 보기 · 도장{" "}
         {stamps.filter((s) => LANDMARKS.some((l) => l.id === s)).length} /{" "}
         {LANDMARKS.length}{" "}
         {LANDMARKS.every((l) => stamps.includes(l.id)) && "🌏 세계 일주 완료!"}
-      </div>
+      </button>
     </Modal>
   );
 }
@@ -200,7 +200,12 @@ function FieldMissionList({ onGo }: { onGo: (l: (typeof LANDMARKS)[number]) => v
 export function LandmarkPanel({ id }: { id: string }) {
   const l = LANDMARKS.find((x) => x.id === id);
   const stamped = useStore((s) => s.stamps.includes(id));
-  const stamp = useStore((s) => s.stamp);
+  const passed = useAdventure((s) => s.quizDone.includes(id));
+  const day = useAdventure((s) => s.stampDays[id]);
+  const stampPassport = useAdventure((s) => s.stampPassport);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const quiz = useRef<HTMLDivElement>(null);
   const setPanel = useStore((s) => s.setPanel);
   const [mission, setMission] = useState(false);
   if (!l) return null;
@@ -210,6 +215,23 @@ export function LandmarkPanel({ id }: { id: string }) {
         <FieldMission landmarkId={l.id} onBack={() => setMission(false)} />
       </Modal>
     );
+  const stampButton = (
+    <Button
+      variant="success"
+      onClick={() => {
+        stampPassport(l);
+        setFresh(true);
+      }}
+    >
+      🛂 여권에 도장 찍기 (+{LANDMARK_REWARD})
+    </Button>
+  );
+  const passport = (
+    <button onClick={() => setPanel("passport")} className="inline-flex items-center gap-3 rounded-2xl p-1 text-left font-semibold text-ink hover:bg-black/5">
+      <InkStamp l={l} day={day} fresh={fresh} />
+      <span className="text-sm underline underline-offset-4">내 여권 보기</span>
+    </button>
+  );
   return (
     <Modal title={`${l.emoji} ${l.name}`}>
       <div className="space-y-4">
@@ -244,33 +266,32 @@ export function LandmarkPanel({ id }: { id: string }) {
             ))}
           </ul>
         </div>
-        <LandmarkQuiz l={l} />
+        <div ref={quiz}>
+          <LandmarkQuiz l={l} open={quizOpen} onOpen={() => setQuizOpen(true)} stamp={stamped ? passport : stampButton} />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setPanel("travel")}>
             ✈️ 다른 명소
           </Button>
           <Button
             variant="ghost"
-            onClick={() => {
-              setPanel(null);
-              takePhoto(`${l.emoji} ${l.name}에서 ${useStore.getState().name || "학생"}`, `${l.flag} ${l.city} · ${new Date().toLocaleDateString("ko-KR")}`);
-            }}
+            onClick={() => takePhoto(l.id)}
           >
-            📸 기념사진
+            📸 사진 엽서
           </Button>
           {stamped ? (
-            <span className="font-semibold text-emerald-600">
-              🛂 여권 도장 받았어요
-            </span>
+            !quizOpen && passport
+          ) : passed ? (
+            !quizOpen && stampButton
           ) : (
             <Button
               variant="success"
               onClick={() => {
-                stamp(l.id, LANDMARK_REWARD);
-                useAdventure.getState().checkRegion(l.region);
+                setQuizOpen(true);
+                quiz.current?.scrollIntoView({ block: "start", behavior: "smooth" });
               }}
             >
-              🛂 여권 도장 받기 (+{LANDMARK_REWARD})
+              🛂 퀴즈 풀고 도장 받기
             </Button>
           )}
         </div>

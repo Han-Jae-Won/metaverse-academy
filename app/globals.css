@@ -160,6 +160,26 @@ input:focus-visible {
   }
 }
 
+/* A passport stamp coming down on the page. */
+.stamp-in {
+  animation: stamp-in 0.38s cubic-bezier(0.3, 0, 0.6, 1);
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in {
+    animation: none;
+  }
+}
+
 /* White flash that covers the jump between walking and riding. */
 .trip-cut {
   position: fixed;
