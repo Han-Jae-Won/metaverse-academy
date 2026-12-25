@@ -14,6 +14,7 @@
 - **낚시터**: 광장 동남쪽 연못에서 낚싯줄을 던지고, 찌가 들어가면 누르고, 물고기를 초록 칸 안에 두며 감아올려요(Space 또는 버튼). 물고기 15종과 쓰레기 2종, 시간대마다 나오는 물고기가 달라요. 잡으면 영어 이름과 문장을 들려주고 희귀도에 따라 2~30코인(하루 15번까지), 처음 만난 물고기 +5, 도감 완성 +100. 물고기와 난이도는 `lib/fish.ts`, 연못 자리는 `components/scene/layout.ts`의 `FISHING_POS`, 저장 키 `metaverse-academy-fishing-v1`(`lib/fishing.ts`). 첫 한 마리는 놓치지 않는 연습이고, 세 마리까지는 버튼이 언제 누르고 뗄지 알려 줘요(패널의 ? 버튼으로 다시 배우기)
 - **바다 물고기**: 섬 둘레 바다에 물고기 떼가 헤엄치고, 물 위로 뛰어오르고, 돌고래가 지나가요(`components/scene/SeaLife.tsx`, 섬과 다리는 알아서 피해요)
 - **추억의 놀이마당**: 광장 남서쪽 구멍가게 앞마당에서 비석치기·제기차기·딱지치기·공기놀이·무궁화 꽃이 피었습니다를 도트 그림 화면으로 즐겨요. 모두 버튼 하나(또는 Space)로 해요. 점수에 따라 별 1~3개, 별 하나에 3코인(하루 10판까지), 놀이마다 처음 별 3개를 받으면 +20. 규칙과 난이도는 `lib/retroGames.ts`(`npm test`가 가상 플레이어로 확인), 그림은 `components/retro/`, 자리는 `components/scene/villagePlan.ts`의 `RETRO_POS`, 저장 키 `metaverse-academy-retro-v1`(`lib/retro.ts`)
+- **놀이섬**: 마을 광장에서 남쪽으로 걸어 다리를 건너면 나오는 섬이에요(이 섬에서는 카메라가 돌아 남쪽을 봐요). 방향과 힘을 맞춰 치는 **파크 골프 9홀**(파 33, 연못과 OB, 홀마다 하루 한 번 3~20코인, 9홀 완주 +30), 공에 달려가 차는 **축구**(하루 5골까지 +3), **트램펄린**, 날마다 바뀌는 **미로**(하루 첫 탈출 +10, 최고 기록)가 있어요. 저장 키 `metaverse-academy-leisure-v1`(`lib/leisure.ts`)
 - **랜덤 애니메이션**: 가만히 서 있으면 기지개·두리번·하품 같은 몸짓 9가지가 무작위로 나와요(`lib/idle.ts`, 다른 학생과 NPC도 같이). 캠퍼스에는 18~45초마다 새 떼·나비·열기구·종이비행기·동물·비눗방울·계절 꽃잎과 눈, 밤에는 별똥별·반딧불이·풍등·불꽃놀이가 하나씩 지나가요(`lib/randomScenes.ts`, `components/scene/RandomScenes.tsx`). 창을 열었거나 집중 타이머를 켰을 때는 새로 시작하지 않고, 기기에서 동작 줄이기를 켰으면 나오지 않아요. `?debug=1`이면 콘솔에서 `__scenes.play("birds")`로 바로 볼 수 있어요
 - **그래픽**: 가까운 섬만 그려서 가볍게 유지. ✨ 고화질(그림자·그늘 효과)과 🔋 가볍게 전환, 프레임이 떨어지면 자동으로 가볍게
 - **캠퍼스 디자인**: 건물은 `components/scene/Architecture.tsx`(자리마다 다른 외형, 부품을 `bake.ts`로 한 덩어리로 합침), 광장·분수·가로등·화단은 `Plaza.tsx`, 하늘은 `SkyDome.tsx`. 관마다 `lib/halls.ts`의 `accent` 한 색이 바닥 무늬와 화면 강조색에 함께 쓰여요. 화면 공통 모양은 `app/globals.css`(`glass`, `hud-btn`), 글꼴은 Pretendard, 아이콘은 lucide. 첫 화면 사진은 `public/scenes/`
@@ -44,6 +45,7 @@ npm run dev      # http://localhost:3000
 | `lib/landmarks.ts` | 관광 명소 배치와 여행 영어 |
 | `lib/world/map.ts` | 섬·공항·기차역·철길 자리와 이동 수단 규칙 |
 | `lib/world/*.ts` (그 밖) | 대륙별 세계 명소 100곳 (설명·표현·모형 스크립트) |
+| `lib/golf.ts`, `lib/park.ts` | 파크 골프 코스와 공 움직임, 놀이섬 배치와 축구·미로·트램펄린 규칙 (고치면 `npm test`로 난이도 확인) |
 | `components/games/` | 미니게임 10종 |
 | `components/scene/` | 3D 월드, 플레이어, 아바타, NPC, 건물 배치(`layout.ts`), 마을(`Village.tsx`), 섬·공항·철길(`Islands.tsx`), 여행(`Trip.tsx`) |
 | `components/ui/` | HUD, 강의·퀴즈·수료증·게임·상점 창 |

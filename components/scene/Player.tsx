@@ -15,10 +15,13 @@ import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
 import { endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
-import { HUBS } from "@/lib/world/map";
+import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
+import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
+import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
+import { tap } from "@/lib/ambient";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -60,6 +63,11 @@ export function Player() {
   const lastAutoSpot = useRef<PanelId>(null);
   const boarded = useRef<Trip | null>(null);
   const seat = useRef<[number, number] | null>(null);
+  const golfing = useRef(false);
+  const club = useRef(0);
+  const air = useRef<{ t: number; n: number } | null>(null);
+  const snapView = useRef(false);
+  const parkTurn = useRef(0);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -94,6 +102,8 @@ export function Player() {
     if (new URLSearchParams(window.location.search).has("debug")) {
       Object.assign(window, { __academy: {
           store: useStore,
+          golf,
+          leisure: useLeisure,
           pos,
           gl,
           scene,
@@ -151,13 +161,14 @@ export function Player() {
       pos.current = [tx, tz];
       // do not sweep the camera across the sea
       if (far) camTarget.current.set(tx, 0, tz);
+      snapView.current = far;
       teleportRequest.current = null;
       moveTarget.current = null;
       const l = LANDMARKS.find((x) => {
         const [vx, vz] = viewPoint(x);
         return Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 0.5;
       });
-      const [fx, fz] = l ? viewDir(l) : [0, 1];
+      const [fx, fz] = l ? viewDir(l) : [0, zoneAt(tx, tz).id === "park" ? -1 : 1];
       heading.current = Math.atan2(-fx, -fz); // face the landmark
     }
     // Riding a plane, train or car to a landmark
@@ -206,6 +217,38 @@ export function Player() {
       pos.current = [...FISHING_ENTRY];
       lastAutoSpot.current = "fishing"; // do not open again until you leave the ring
     }
+    // Golf: walk to the ball and stand beside it. The ring does not open again until you leave it.
+    const golfOn = isGolf(st.panel);
+    if (golfOn) {
+      if (!golfing.current) {
+        const n = st.panel!.startsWith("golf:") ? Number(st.panel!.slice(5)) - 1 : nextHole();
+        useLeisure.getState().startHole(n);
+        moveTarget.current = null;
+      }
+      const s = stance();
+      const gx = s.pos[0] - pos.current[0];
+      const gz = s.pos[1] - pos.current[1];
+      const d = Math.hypot(gx, gz);
+      const phase = useLeisure.getState().phase;
+      let face = s.heading;
+      let pace = 0;
+      if (phase === "aim" || phase === "charge") pos.current = s.pos;
+      else if (phase === "walk" && d > 0.01) {
+        const step = Math.min(d, Math.max(13, d * 2) * dt);
+        pos.current = [pos.current[0] + (gx / d) * step, pos.current[1] + (gz / d) * step];
+        if (d > 1) {
+          face = Math.atan2(gx, gz);
+          pace = 1;
+        }
+      } else if (phase === "roll" || phase === "done") face = heading.current;
+      const turn = face - heading.current;
+      heading.current += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14);
+      speed.current = pace;
+      club.current = clubAngle();
+    } else if (golfing.current) {
+      lastAutoSpot.current = [GOLF_ENTRY, ...TEE_RINGS].reduce<PanelId>((hit, [x, z], i) => (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.6 ? (i ? `golf:${i}` : "golf") : hit), lastAutoSpot.current);
+    }
+    golfing.current = golfOn;
     let dx = 0,
       dz = 0;
     if (!st.panel) {
@@ -265,9 +308,22 @@ export function Player() {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       heading.current += diff * Math.min(1, dt * 12);
       speed.current += ((running ? 1 : 0.7) - speed.current) * Math.min(1, dt * 10);
-    } else {
+    } else if (!golfOn) {
       speed.current += (0 - speed.current) * Math.min(1, dt * 10);
     }
+
+    // Trampolines throw you up for as long as you stay on.
+    let y = 0;
+    if (onTrampoline(pos.current[0], pos.current[1])) {
+      air.current ??= { t: 0, n: -1 };
+      air.current.t += dt;
+      const b = bounce(air.current.t);
+      y = b.y;
+      if (b.n !== air.current.n) {
+        air.current.n = b.n;
+        tap(150 + Math.min(b.n, 5) * 30, 0.25);
+      }
+    } else air.current = null;
 
     myPos.x = pos.current[0];
     myPos.z = pos.current[1];
@@ -275,18 +331,33 @@ export function Player() {
     myPos.m = speed.current;
 
     if (group.current) {
-      group.current.position.set(pos.current[0], 0, pos.current[1]);
+      group.current.position.set(pos.current[0], y, pos.current[1]);
       group.current.rotation.y = heading.current;
     }
 
     // Follow camera
+    const inPark = zoneAt(pos.current[0], pos.current[1]).id === "park";
     const p = new Vector3(pos.current[0], 0, pos.current[1]);
+    if (golfOn) {
+      const [bx, bz] = ballAt();
+      p.set(bx, 0, bz);
+    }
     camTarget.current.lerp(p, Math.min(1, dt * 6));
     const lm = st.nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === st.nearby) : undefined;
     const an = !lm && st.nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === st.nearby) : undefined;
     if (fishing) {
       farOffset.set(1.6, 5.4, -7.2);
       lookAt.set(0, 0.2, 3.4);
+    } else if (golfOn) {
+      // behind the ball, looking where you aim, with the ball above the golf strip and the flag below the top bar
+      const fx = Math.sin(golf.yaw);
+      const fz = Math.cos(golf.yaw);
+      const tall = gl.domElement.clientHeight > gl.domElement.clientWidth;
+      const back = tall ? 10 : 9;
+      farOffset.set(-fx * back, tall ? 4.6 : 5, -fz * back);
+      // the score card is taller than the strip you play with
+      const card = useLeisure.getState().phase === "done" ? 1.5 : 0;
+      lookAt.set(fx * 3, (tall ? -0.5 : -0.1) - card, fz * 3);
     } else if (lm) {
       const [fx, fz] = viewDir(lm);
       // Pull back just enough for this monument's height.
@@ -300,8 +371,18 @@ export function Player() {
       farOffset.set(fx * 11, 8, fz * 11);
       lookAt.set(-fx * 3, 1.2, -fz * 3);
     } else {
-      farOffset.copy(CAM_OFFSET);
-      lookAt.set(0, 2.1, -3);
+      // the play island lies south of its bridge, so on the way there the camera swings round to look south
+      const want = inPark ? Math.PI : 0;
+      parkTurn.current += snapView.current ? want - parkTurn.current : Math.max(-dt * 2.2, Math.min(dt * 2.2, want - parkTurn.current));
+      const s = Math.sin(parkTurn.current);
+      const c = Math.cos(parkTurn.current);
+      farOffset.set(s * CAM_OFFSET.z, CAM_OFFSET.y, c * CAM_OFFSET.z);
+      lookAt.set(-3 * s, 2.1, -3 * c);
+    }
+    if (snapView.current) {
+      snapView.current = false;
+      camOffset.current.copy(farOffset);
+      camLook.current.copy(lookAt);
     }
     camOffset.current.lerp(farOffset, Math.min(1, dt * 3));
     camLook.current.lerp(lookAt, Math.min(1, dt * 3));
@@ -365,6 +446,17 @@ export function Player() {
     if (!near && dRetro < 2.6) near = "retro";
     if (!inCircle && dRetro < 1.4) inCircle = "retro";
 
+    if (!near && inPark) {
+      const dGolf = Math.hypot(GOLF_ENTRY[0] - pos.current[0], GOLF_ENTRY[1] - pos.current[1]);
+      if (dGolf < 2.6) near = "golf";
+      if (dGolf < 1.4) inCircle = "golf";
+      TEE_RINGS.forEach(([x, z], i) => {
+        const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
+        if (d < 2) near = `golf:${i + 1}`;
+        if (d < 1.1) inCircle = `golf:${i + 1}`;
+      });
+    }
+
     const monster = nearestMonster();
     if (!near && monster && monster.d < 3) near = "monster";
     if (!inCircle && monster && monster.d < 1.6) inCircle = "monster";
@@ -384,14 +476,16 @@ export function Player() {
   });
 
   const isFishing = useStore((s) => s.panel === "fishing");
-  const activeEmote = isFishing ? "fish" : emote ?? (studyMode !== "idle" ? "sit" : null);
+  const golfPanel = useStore((s) => isGolf(s.panel));
+  const golfPose = useLeisure((s) => (s.phase === "aim" || s.phase === "charge" || s.phase === "roll" ? "golf" : s.phase === "done" && s.result?.holed ? "cheer" : null));
+  const activeEmote = isFishing ? "fish" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>
     <TripVehicle color={color} paint={look.ride || undefined} />
     {look.pet && <Pet kind={look.pet} follow={group} />}
     <group ref={group}>
-      <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} idle="player" />
+      <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {myBubble && <ChatBubble text={myBubble.text} />}

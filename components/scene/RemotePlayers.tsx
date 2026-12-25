@@ -8,6 +8,8 @@ import { onLand } from "@/lib/world/map";
 import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
 import { FISHING_STATUS } from "@/lib/fishing";
+import { GOLF_STATUS } from "@/lib/leisure";
+import { bounce, onTrampoline } from "@/lib/park";
 import { Avatar } from "./Avatar";
 import { Pet } from "./Pet";
 import { ChatBubble } from "./Player";
@@ -33,6 +35,7 @@ function RemotePlayer({ id }: { id: string }) {
   const peer = usePeers((s) => s.peers[id]);
   const g = useRef<Group>(null);
   const speed = useRef(0);
+  const air = useRef(0);
   const cur = useRef<{ x: number; z: number; h: number } | null>(null);
   const tag = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -65,7 +68,8 @@ function RemotePlayer({ id }: { id: string }) {
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     c.h += dh * k;
     speed.current += (target.m - speed.current) * k;
-    g.current.position.set(c.x, 0, c.z);
+    air.current = onTrampoline(c.x, c.z) ? air.current + dt : 0;
+    g.current.position.set(c.x, air.current ? bounce(air.current).y : 0, c.z);
     // hidden while riding over the sea, and when on another island
     const seen = onLand(c.x, c.z) && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 170;
     g.current.visible = seen;
@@ -76,7 +80,7 @@ function RemotePlayer({ id }: { id: string }) {
   if (!peer) return null;
   const t = Date.now();
   const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
-  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status ? "sit" : null);
+  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status === GOLF_STATUS ? "golf" : peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (

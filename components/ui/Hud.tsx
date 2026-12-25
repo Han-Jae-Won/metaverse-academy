@@ -23,6 +23,7 @@ import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
 import { FishLine } from "./FishLine";
+import { isGolf } from "@/lib/leisure";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -50,6 +51,7 @@ const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.Gu
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
 const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.MonsterPanel), { ssr: false });
 const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
+const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
@@ -105,6 +107,8 @@ export function Hud() {
               ? "🎣 낚시터"
             : nearby === "retro"
               ? "🪀 추억의 놀이마당"
+            : isGolf(nearby)
+              ? nearby === "golf" ? "⛳ 파크 골프" : `⛳ ${nearby!.slice(5)}번 홀에서`
             : nearBuilding
               ? `${nearBuilding.emoji} ${nearBuilding.label}`
               : nearLandmark
@@ -129,6 +133,8 @@ export function Hud() {
               ? "낚시하기"
             : nearby === "retro"
               ? "놀기"
+            : isGolf(nearby)
+              ? "치기"
             : nearby === "portal"
               ? "이동하기"
               : nearLandmark || nearAnimal
@@ -381,6 +387,7 @@ export function Hud() {
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
+      {isGolf(panel) && <GolfPanel />}
       {panel === "fishbook" && <FishBookPanel />}
       {panel === "ranking" && <RankingPanel />}
       <RetentionLayer />

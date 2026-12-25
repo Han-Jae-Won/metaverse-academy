@@ -2,15 +2,17 @@ import type { Region } from "../landmarks";
 
 /**
  * The world map: a village island in the middle of the sea and one island per continent.
+ * The play island (park golf and games) lies just south of the village, over a footbridge.
  * Asia and Europe are linked to the village (and to each other) by sea railways; everywhere else you fly.
  * Coordinates are [x, z] with north at -z. Nothing here depends on three.js.
  */
-export type ZoneId = "village" | Region;
+export type ZoneId = "village" | "park" | Region;
 export type Vec2 = [number, number];
 export type Zone = { id: ZoneId; name: string; emoji: string; pos: Vec2; r: number; grass: string; sand: string };
 
 export const ZONES: Zone[] = [
   { id: "village", name: "학원 마을", emoji: "🏡", pos: [0, 0], r: 74, grass: "#86a552", sand: "#ead9b0" },
+  { id: "park", name: "놀이섬", emoji: "⛳", pos: [0, 160], r: 68, grass: "#7fa84f", sand: "#ead9b0" },
   { id: "asia", name: "아시아", emoji: "🌏", pos: [-190, -300], r: 100, grass: "#84a452", sand: "#e6d6ae" },
   { id: "europe", name: "유럽", emoji: "🏰", pos: [-560, -90], r: 100, grass: "#7b9f55", sand: "#e3d8bb" },
   { id: "africa", name: "아프리카", emoji: "🦁", pos: [-560, 480], r: 74, grass: "#c0a65c", sand: "#ecd29a" },
@@ -41,15 +43,25 @@ export function zoneAt(x: number, z: number): Zone {
   return best;
 }
 
+/** Footbridge from the village to the play island. It runs along x = 0, from the first z to the second. */
+export const BRIDGE = { from: 69, to: 96, half: 2 };
+const onBridge = (x: number, z: number) => Math.abs(x) <= BRIDGE.half - 0.4 && z >= BRIDGE.from && z <= BRIDGE.to;
+
 /** How close to the water you can walk. */
 const SHORE = 1.5;
 export function onLand(x: number, z: number) {
+  return onBridge(x, z) || onIsland(x, z);
+}
+function onIsland(x: number, z: number) {
   const zone = zoneAt(x, z);
   const dx = x - zone.pos[0];
   const dz = z - zone.pos[1];
   return Math.hypot(dx, dz) <= coastR(zone, Math.atan2(dz, dx)) - SHORE + 0.01;
 }
 export function clampToLand(x: number, z: number): Vec2 {
+  if (z > BRIDGE.from && z < BRIDGE.to && Math.abs(x) < BRIDGE.half + 2 && !onIsland(x, z)) {
+    return [Math.max(0.4 - BRIDGE.half, Math.min(BRIDGE.half - 0.4, x)), z];
+  }
   const zone = zoneAt(x, z);
   const dx = x - zone.pos[0];
   const dz = z - zone.pos[1];
@@ -73,6 +85,7 @@ function makeHub(zone: Zone, kind: Hub["kind"], out: Vec2): Hub {
   return { zone: zone.id, kind, out, building: at(22), spot: at(26.4), drop: at(30), runway: at(12.5) };
 }
 export const HUBS: Hub[] = ZONES.flatMap((z) => {
+  if (z.id === "park") return [];
   if (z.id === "village") return [makeHub(z, "station", [-1, 0]), makeHub(z, "airport", [1, 0])];
   const home = unit(-z.pos[0], -z.pos[1]);
   if (TRAIN_ZONES.includes(z.id)) return [makeHub(z, "station", home), makeHub(z, "airport", [-home[0], -home[1]])];
@@ -111,9 +124,14 @@ export function trackY(s: number, d: number) {
   return 0.12 + (TRACK_TOP - 0.12) * u * u * (3 - 2 * u);
 }
 
+/** The play island has no station or airport of its own: its travellers use the village's. */
+export const travelZone = (id: ZoneId): ZoneId => (id === "park" ? "village" : id);
+
 /** How you get from one island to another. */
 export type TripMode = "plane" | "train" | "car";
-export function modeBetween(a: ZoneId, b: ZoneId): TripMode {
+export function modeBetween(from: ZoneId, to: ZoneId): TripMode {
+  const a = travelZone(from);
+  const b = travelZone(to);
   if (a === b) return "car";
   return TRAIN_ZONES.includes(a) && TRAIN_ZONES.includes(b) ? "train" : "plane";
 }
@@ -158,6 +176,8 @@ export function villageLanes(pond: boolean): Vec2[][] {
     // down to the fishing pond
     [[31, 6.1], [31, 15.5]],
     pond ? [[0, 8], [0, 17], [7.6, 21], [7.6, 31], [0, 38], [0, 46]] : [[0, 8], [0, 46]],
+    // on to the bridge to the play island
+    [[0, 46], [0, BRIDGE.from + 1]],
     [[-4.7, -6.4], [-8, -14], [-8, -34], [0, -46], [0, -68]],
   ];
 }
