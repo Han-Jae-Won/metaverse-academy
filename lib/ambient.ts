@@ -6,7 +6,7 @@ export type SoundId = "rain" | "waves" | "bowl" | "forest" | "campfire";
 let ctx: AudioContext | null = null;
 let stopCurrent: (() => void) | null = null;
 
-function audio() {
+export function audio() {
   if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;

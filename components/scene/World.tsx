@@ -35,6 +35,7 @@ import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
 import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
+import { BandStage } from "./BandStage";
 import { Waves } from "./Waves";
 import { StreetLamps } from "./StreetLamps";
 import { clearOfLamps, lampsOf } from "./lampPlan";
@@ -106,6 +107,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <RetroCorner lampsOn={lampsOn} />
       <ReadingTree lampsOn={lampsOn} leaves={hall.theme.leaves} />
       <PizzaShop lampsOn={lampsOn} />
+      <BandStage lampsOn={lampsOn} />
       <ScienceLab lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />

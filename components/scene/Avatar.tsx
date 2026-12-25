@@ -15,7 +15,7 @@ type Props = {
   emote?: Emote;
   /** 0..1 — how fast the avatar is walking, drives the leg/arm swing. */
   speedRef?: React.RefObject<number>;
-  /** Angle of the golf club during the "golf" pose: below zero is the backswing. */
+  /** Angle of the golf club during the "golf" pose: below zero is the backswing. In the "band" pose, which hand strikes and how hard: see strike(). */
   swingRef?: React.RefObject<number>;
   /** Do small random gestures while standing still, at this pace. */
   idle?: IdlePace;
@@ -137,6 +137,17 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         bry = a * 0.45;
         bx = 0.12;
         if (club.current) club.current.rotation.z = a;
+        break;
+      }
+      case "band": {
+        const hit = swingRef?.current ?? 0;
+        al = -1.05 + Math.max(0, -hit) * 0.4;
+        ar = -1.05 + Math.max(0, hit) * 0.4;
+        alz = 0.12;
+        arz = -0.12;
+        // sways along
+        bz = Math.sin(e * 2.6) * 0.045;
+        by = Math.abs(hit) * 0.05;
         break;
       }
       case "heart":

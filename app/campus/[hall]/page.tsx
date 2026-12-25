@@ -20,6 +20,8 @@ import { PIZZA_STATUS } from "@/lib/pizza";
 import { LAB_STATUS } from "@/lib/lab";
 import { SAIL_STATUS, SURF_STATUS, useSea } from "@/lib/seaPlay";
 import { GOLF_STATUS, isGolf } from "@/lib/leisure";
+import { heldInstrument, useBand } from "@/lib/band";
+import { bandStatus } from "@/lib/bandNotes";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
   ssr: false,
@@ -63,7 +65,7 @@ export default function CampusPage() {
     if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : panel === "books" ? BOOK_STATUS : panel === "pizza" ? PIZZA_STATUS : panel?.startsWith("lab") ? LAB_STATUS : panel === "surf" ? SURF_STATUS : null);
+    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : panel === "books" ? BOOK_STATUS : panel === "pizza" ? PIZZA_STATUS : panel?.startsWith("lab") ? LAB_STATUS : panel === "surf" ? SURF_STATUS : panel === "band" ? bandStatus(heldInstrument(useBand.getState(), useStore.getState().owned)) : null);
     const myStatus = () => playing(useStore.getState().panel) ?? (useSea.getState().sailing ? SAIL_STATUS : null) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);
@@ -78,9 +80,10 @@ export default function CampusPage() {
       if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look || playing(st.panel) !== playing(prev.panel)) {
         pushProfile();
       }
-      if (st.emote && st.emote !== prev.emote && st.emote !== "fish" && st.emote !== "golf" && st.emote !== "surf") sendEmote(st.emote);
+      if (st.emote && st.emote !== prev.emote && st.emote !== "fish" && st.emote !== "golf" && st.emote !== "surf" && st.emote !== "band") sendEmote(st.emote);
     });
     const unsubSea = useSea.subscribe((s, prev) => s.sailing !== prev.sailing && pushProfile());
+    const unsubBand = useBand.subscribe((b, prev) => b.inst !== prev.inst && pushProfile());
     const unsubStudy = useStudy.subscribe(pushProfile);
     // Refresh overhead study countdown for remote peers every 10 seconds while studying
     const studySync = setInterval(() => {
@@ -91,6 +94,7 @@ export default function CampusPage() {
       unsub();
       unsubStudy();
       unsubSea();
+      unsubBand();
       clearInterval(studySync);
       leaveLobby();
       disconnect();

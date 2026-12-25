@@ -1,4 +1,5 @@
 import { PROMENADE_R } from "@/lib/world/map";
+import { BAND_POS } from "@/lib/bandNotes";
 
 /** Where everything in the outer village stands. Angles are degrees from +x (east) toward +z (south). */
 const polar = (deg: number, r: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r];
@@ -67,6 +68,13 @@ export const PIZZA_ENTRY: [number, number] = [PIZZA_POS[0], PIZZA_POS[1] + 4.8];
 /** Kept free for the shop, its tables and the view of them from the south. */
 export const PIZZA_LOT: [number, number, number, number] = [20, 32, -32, -18];
 
+/** Open-air stage beside the fountain, facing south. BAND_ENTRY is where you step up to play. */
+export const BAND_ENTRY: [number, number] = [BAND_POS[0], BAND_POS[1] + 3.3];
+/** Places on the stage, the middle one first. */
+export const BAND_SEATS: [number, number][] = [0, -1.6, 1.6, -3.1, 3.1].map((dx) => [BAND_POS[0] + dx, BAND_POS[1] - 0.6 + Math.abs(dx) * 0.2]);
+/** Kept free for the stage and the view of it from the plaza. */
+export const BAND_LOT: [number, number, number, number] = [2.6, 11.4, -19, -10.5];
+
 /** Science lab on the lawn by the railway station, facing south. LAB_ENTRY is where you step up to the bench. */
 export const LAB_POS: [number, number] = [-33.5, -14];
 export const LAB_ENTRY: [number, number] = [LAB_POS[0], LAB_POS[1] + 4.8];
@@ -86,6 +94,7 @@ export const SOLIDS: [number, number, number][] = [
   [...BOOK_POS, 1.9],
   ...[-1, 1].map((e): [number, number, number] => [BOOK_POS[0] + e * 3.7, BOOK_POS[1] + 1.1, 1.3]),
   ...[-2, 2].map((dx): [number, number, number] => [PIZZA_POS[0] + dx, PIZZA_POS[1], 2.5]),
+  ...[-2.2, 0, 2.2].map((dx): [number, number, number] => [BAND_POS[0] + dx, BAND_POS[1] - 3, 1.2]),
   ...[-2, 2].map((dx): [number, number, number] => [LAB_POS[0] + dx, LAB_POS[1], 2.5]),
 ];
 
@@ -102,6 +111,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !inBox(x, z, BOOK_LOT, 0) &&
     Math.hypot(x - MY_HOUSE_ENTRY[0], z - MY_HOUSE_ENTRY[1]) > 2.2 + gap &&
     !inBox(x, z, PIZZA_LOT, 0) &&
+    !inBox(x, z, BAND_LOT, 0) &&
     !inBox(x, z, LAB_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)

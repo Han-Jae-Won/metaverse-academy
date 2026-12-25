@@ -16,6 +16,9 @@ import { DECK_Y, SailBoat, rock } from "./Boat";
 import { SEA_Y } from "./Islands";
 import { Board } from "./Surf";
 import { Pet } from "./Pet";
+import { Held } from "./BandStage";
+import { strike } from "@/lib/band";
+import { bandOf } from "@/lib/bandNotes";
 import { ChatBubble } from "./Player";
 
 const BUBBLE_MS = 6000;
@@ -39,6 +42,7 @@ function RemotePlayer({ id }: { id: string }) {
   const peer = usePeers((s) => s.peers[id]);
   const g = useRef<Group>(null);
   const speed = useRef(0);
+  const hand = useRef(0);
   const air = useRef(0);
   const cur = useRef<{ x: number; z: number; h: number } | null>(null);
   const tag = useRef<HTMLDivElement>(null);
@@ -74,6 +78,7 @@ function RemotePlayer({ id }: { id: string }) {
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     c.h += dh * k;
     speed.current += (target.m - speed.current) * k;
+    hand.current = strike(id);
     air.current = onTrampoline(c.x, c.z) ? air.current + dt : 0;
     const sway = rock(clock.elapsedTime + c.x);
     g.current.position.set(c.x, sailing ? DECK_Y + sway.y : surfing ? SEA_Y + 0.15 + sway.y : air.current ? bounce(air.current).y : 0, c.z);
@@ -87,8 +92,9 @@ function RemotePlayer({ id }: { id: string }) {
 
   if (!peer) return null;
   const t = Date.now();
+  const playing = bandOf(peer.status);
   const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
-  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status === GOLF_STATUS ? "golf" : surfing ? "surf" : peer.status ? "sit" : null);
+  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status === GOLF_STATUS ? "golf" : surfing ? "surf" : playing ? "band" : peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
@@ -98,7 +104,8 @@ function RemotePlayer({ id }: { id: string }) {
       {sailing && <SailBoat tone={peer.color} />}
       {surfing && <Board tone={peer.color} />}
       <group position={[0, 0, sailing ? -1.05 : 0]}>
-      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} idle="player" />
+      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} swingRef={hand} idle="player" />
+      {playing && emote === "band" && <Held kind={playing} />}
       </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div ref={tag} className="flex flex-col items-center gap-1">
