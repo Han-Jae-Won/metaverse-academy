@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
-import { Fountain, Lamps, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
+import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
@@ -29,6 +29,8 @@ import { SeaLife } from "./SeaLife";
 import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
 import { Waves } from "./Waves";
+import { StreetLamps } from "./StreetLamps";
+import { clearOfLamps, lampsOf } from "./lampPlan";
 import { Trees, type Tree } from "./Trees";
 import { Bridge, Park } from "./Park";
 import { Village, villageLawn } from "./Village";
@@ -55,6 +57,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Treasures />
       <OxArena />
       <RandomScenes />
+      <StreetLamps hall={hall} lampsOn={lampsOn} />
       <WhenNear zone="village">
         <Home hall={hall} lampsOn={lampsOn} />
         <Bridge />
@@ -90,7 +93,6 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Campfire lampsOn={lampsOn} />
       <FishingPond lampsOn={lampsOn} />
       <RetroCorner lampsOn={lampsOn} />
-      <Lamps lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />
@@ -188,6 +190,7 @@ function openLawn(hall: Hall) {
 function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree[] {
   const rnd = seeded(42);
   const lawn = villageLawn(hall.kind === "meditation");
+  const lamps = lampsOf("village", hall);
   const out: Tree[] = [];
   for (let deg = 66; deg < 370; deg += 8) {
     const a = (deg * Math.PI) / 180;
@@ -195,7 +198,7 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const r = PROMENADE_R + (Math.sin(a) < 0 ? 3.6 : -3.4);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (free(x, z) && lawn(x, z, 1.3)) out.push({ x, z, s: 0.95 + rnd() * 0.3, kind: "blossom", rot: rnd() * 6 });
+    if (free(x, z) && lawn(x, z, 1.3) && clearOfLamps(lamps, x, z)) out.push({ x, z, s: 0.95 + rnd() * 0.3, kind: "blossom", rot: rnd() * 6 });
   }
   for (let guard = 0; out.length < 170 && guard < 9000; guard++) {
     const a = rnd() * Math.PI * 2;
@@ -203,7 +206,7 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     // keep the view from the starting point open
-    if ((z > 8 && z < 34 && Math.abs(x) < 12) || !free(x, z) || !lawn(x, z, 1.8)) continue;
+    if ((z > 8 && z < 34 && Math.abs(x) < 12) || !free(x, z) || !lawn(x, z, 1.8) || !clearOfLamps(lamps, x, z)) continue;
     // open grass where animals roam, so trees do not hide them
     if (ANIMAL_HOMES.some((h) => h.zone === "village" && Math.hypot(h.home[0] - x, h.home[1] + 1.5 - z) < h.roam + 2)) continue;
     if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 2.2)) continue;

@@ -241,10 +241,11 @@ export function Player() {
       // from behind and to the side, so you see what comes next; more from behind on an upright phone
       // and lower while the tall card is up, so it does not cover you
       const { phase } = useSea.getState();
-      const low = phase === "ride" ? 0 : !tall ? 3 : phase === "ready" ? 5 : 2.4;
+      // on a phone the look follows big jumps up, or the score bar would hide you
+      const low = phase === "ride" ? (tall ? -Math.max(0, s.y - 2.4) * 1.5 : 0) : !tall ? 3 : phase === "ready" ? 5 : 2.4;
       if (tall) camera.position.set(s.x - 11.5, 5.6, SURF_SPOT[1] + 5.4);
       else camera.position.set(s.x - 6.6, 4.8, SURF_SPOT[1] + 11.5);
-      surfLook.current += (low - surfLook.current) * Math.min(1, dt * 4);
+      surfLook.current += (low - surfLook.current) * Math.min(1, dt * 6);
       camera.lookAt(s.x + (tall ? 5.2 : 3.4), (tall ? -0.6 : 0.7) - surfLook.current, SURF_SPOT[1] + 1);
       st.setNearby(null);
       return;
