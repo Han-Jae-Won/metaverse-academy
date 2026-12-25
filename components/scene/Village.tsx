@@ -26,7 +26,6 @@ export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Lanes lines={lanes} />
       <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={ROAD_WIDTH} />
       <Cottages lampsOn={lampsOn} />
-      <PromenadeLamps lampsOn={lampsOn} />
       <Market />
       <Fair lampsOn={lampsOn} />
       <Windmill />
@@ -86,33 +85,6 @@ function Cottages({ lampsOn }: { lampsOn: boolean }) {
     <>
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={panes} material={windowMat} raycast={() => null} />
-    </>
-  );
-}
-
-function PromenadeLamps({ lampsOn }: { lampsOn: boolean }) {
-  const [posts, bulbs] = useMemo(() => {
-    const k = new Kit();
-    const g = new Kit();
-    for (let deg = 70; deg <= 364; deg += 14) {
-      const a = (deg * Math.PI) / 180;
-      const at: Vec2 = [Math.cos(a) * (PROMENADE_R + 2.2), Math.sin(a) * (PROMENADE_R + 2.2)];
-      if (!clearOfTransit(...at, 0)) continue;
-      k.frame(at);
-      g.frame(at);
-      k.pole(0.16, 0.2, 0.2, METAL, 0, 0, 0);
-      k.pole(0.05, 0.07, 2.9, METAL);
-      k.pole(0.3, 0.3, 0.07, METAL, 0, 3.24, 0, 14);
-      g.pole(0.18, 0.13, 0.34, "#fff1cf", 0, 2.9, 0, 12);
-    }
-    return [k.bake(), g.bake()];
-  }, []);
-  return (
-    <>
-      <mesh geometry={posts} material={furnitureMat} castShadow raycast={() => null} />
-      <mesh geometry={bulbs} raycast={() => null}>
-        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={lampsOn ? 2.2 : 0.25} />
-      </mesh>
     </>
   );
 }

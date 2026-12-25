@@ -118,37 +118,6 @@ export function Fountain() {
   );
 }
 
-/** Slim street lamps around the plaza, clear of the boards at the south side. */
-const LAMP_ANGLES = [22.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((d) => (d * Math.PI) / 180);
-
-export function Lamps({ lampsOn = false }: { lampsOn?: boolean }) {
-  const [posts, bulbs] = useMemo(() => {
-    const p: Part[] = [];
-    const g: Part[] = [];
-    for (const a of LAMP_ANGLES) {
-      const x = Math.cos(a) * 8.9;
-      const z = Math.sin(a) * 8.9;
-      p.push({ geo: new CylinderGeometry(0.2, 0.24, 0.18, 14), color: "#2a333b", at: [x, 0.09, z] });
-      p.push({ geo: new CylinderGeometry(0.05, 0.07, 3.1, 10), color: "#2a333b", at: [x, 1.65, z] });
-      p.push({ geo: new CylinderGeometry(0.34, 0.34, 0.07, 20), color: "#2a333b", at: [x, 3.56, z] });
-      g.push({ geo: new CylinderGeometry(0.2, 0.15, 0.36, 16), color: "#fff1cf", at: [x, 3.35, z] });
-    }
-    return [bake(p), bake(g)];
-  }, []);
-  return (
-    <>
-      <mesh geometry={posts} material={furnitureMat} castShadow />
-      <mesh geometry={bulbs}>
-        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={lampsOn ? 2.2 : 0.25} />
-      </mesh>
-      {lampsOn &&
-        [0, 1, 3, 5].map((i) => (
-          <pointLight key={i} position={[Math.cos(LAMP_ANGLES[i]) * 8.9, 3.1, Math.sin(LAMP_ANGLES[i]) * 8.9]} color="#ffd9a0" intensity={11} distance={16} decay={2} />
-        ))}
-    </>
-  );
-}
-
 /** Curved flower beds and benches hugging the plaza between the walks. */
 export function PlazaGarden({ accent }: { accent: string }) {
   const { beds, plants } = useMemo(() => {
