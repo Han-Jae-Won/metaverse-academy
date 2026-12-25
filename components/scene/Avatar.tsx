@@ -2,9 +2,11 @@
 
 import { forwardRef, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, type Group } from "three";
+import { DoubleSide, Quaternion, Vector3, type Group } from "three";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
+import { REST, newIdle, stepIdle, type IdlePace, type IdleState } from "@/lib/idle";
+import { reducedMotion } from "@/lib/motion";
 
 type Props = {
   color: string;
@@ -13,10 +15,12 @@ type Props = {
   emote?: Emote;
   /** 0..1 — how fast the avatar is walking, drives the leg/arm swing. */
   speedRef?: React.RefObject<number>;
+  /** Do small random gestures while standing still, at this pace. */
+  idle?: IdlePace;
 };
 
 /** A friendly bean-shaped student. The parent controls position/rotation. */
-export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef }, ref) {
+export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef, idle }, ref) {
   const body = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
@@ -28,6 +32,8 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
   const heart = useRef<Group>(null);
   const flap = useRef<Group>(null);
   const balloon = useRef<Group>(null);
+  const idling = useRef<IdleState | null>(null);
+  const pose = useRef({ ...REST });
 
   useFrame((_, dt) => {
     const speed = speedRef?.current ?? 0;
@@ -48,6 +54,22 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       by = 0,
       bry = 0;
     const e = emoteT.current;
+    const p = pose.current;
+    if (idle && !emote && !reducedMotion()) {
+      idling.current ??= newIdle(idle);
+      stepIdle(idling.current, Math.min(dt, 0.1), speed < 0.05, idle, p);
+      al += p.al;
+      ar += p.ar;
+      alz = p.alz;
+      arz = p.arz;
+      by = p.by;
+      bx = p.bx;
+      bry = p.bry;
+      bz = p.bz;
+    } else {
+      Object.assign(p, REST);
+      idling.current = null;
+    }
     switch (emote) {
       case "wave":
         ar = -Math.PI + 0.2;
@@ -86,6 +108,12 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         legX = -1.45;
         al = ar = -0.5;
         break;
+      case "fish":
+        ar = -1.15 + Math.sin(e * 1.6) * 0.03;
+        arz = 0.1;
+        al = -0.95;
+        alz = -0.55;
+        break;
       case "heart":
         al = -1.9;
         ar = -1.9;
@@ -105,10 +133,10 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       armR.current.rotation.set(ar, 0, arz);
     }
     if (legL.current && legR.current) {
-      legL.current.rotation.x = emote === "sit" ? legX : swing;
-      legR.current.rotation.x = emote === "sit" ? legX : -swing;
+      legL.current.rotation.x = emote === "sit" ? legX : swing + p.ll;
+      legR.current.rotation.x = emote === "sit" ? legX : -swing + p.lr;
       const sy = emote === "sit" ? 0.13 : 0.55;
-      legL.current.position.y = legR.current.position.y = sy;
+      legL.current.position.y = legR.current.position.y = sy + p.by;
     }
     if (body.current) {
       body.current.position.y = by + Math.abs(Math.sin(t.current)) * 0.06 * speed;
@@ -180,6 +208,7 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         <Hat hat={hat} />
         <Outfit kind={look?.outfit} />
         <Accessory kind={look?.acc} flap={flap} balloon={balloon} />
+        {emote === "fish" && <Rod />}
         {/* floating heart for the heart emote */}
         <group ref={heart} visible={false}>
           <mesh position={[-0.12, 0, 0]}>
@@ -212,6 +241,31 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
     </group>
   );
 });
+
+/** Tip of the fishing rod, seen from the avatar (it faces +z). */
+export const ROD_TIP: [number, number, number] = [0.42, 2.9, 2.55];
+const ROD_HAND = new Vector3(0.45, 1.16, 0.5);
+const rodTurn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...ROD_TIP).sub(ROD_HAND).normalize());
+const rodLength = new Vector3(...ROD_TIP).distanceTo(ROD_HAND);
+
+function Rod() {
+  return (
+    <group position={ROD_HAND} quaternion={rodTurn}>
+      <mesh position={[0, rodLength / 2, 0]} castShadow>
+        <cylinderGeometry args={[0.012, 0.035, rodLength, 6]} />
+        <meshStandardMaterial color="#b07f52" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, -0.05, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 0.5, 8]} />
+        <meshStandardMaterial color="#2a333b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.3, -0.09]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.08, 12]} />
+        <meshStandardMaterial color="#d6d9db" metalness={0.6} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
 
 /** Default haircut, shown whenever no hat covers the head. */
 function Hair() {

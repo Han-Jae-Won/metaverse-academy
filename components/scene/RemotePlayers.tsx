@@ -7,6 +7,7 @@ import type { Group } from "three";
 import { onLand } from "@/lib/world/map";
 import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
+import { FISHING_STATUS } from "@/lib/fishing";
 import { Avatar } from "./Avatar";
 import { Pet } from "./Pet";
 import { ChatBubble } from "./Player";
@@ -75,14 +76,14 @@ function RemotePlayer({ id }: { id: string }) {
   if (!peer) return null;
   const t = Date.now();
   const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
-  const emote: Emote = rawEmote ?? (peer.status ? "sit" : null);
+  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
     <>
     {peer.look?.pet && <Pet kind={peer.look.pet} follow={g} />}
     <group ref={g} position={[0, -100, 0]}>
-      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} />
+      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} idle="player" />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div ref={tag} className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}

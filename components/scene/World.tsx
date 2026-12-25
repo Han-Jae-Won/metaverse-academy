@@ -7,16 +7,18 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Lamps, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
+import { RandomScenes } from "./RandomScenes";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
+import { FishingPond } from "./FishingPond";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
@@ -37,6 +39,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Landmarks />
       <Treasures />
       <OxArena />
+      <RandomScenes />
       <WhenNear zone="village">
         <Home hall={hall} lampsOn={lampsOn} />
       </WhenNear>
@@ -65,6 +68,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <GuestbookBoard />
       <StudyZone lampsOn={lampsOn} />
       <Campfire lampsOn={lampsOn} />
+      <FishingPond lampsOn={lampsOn} />
       <Lamps lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
@@ -149,6 +153,7 @@ function openLawn(hall: Hall) {
     }) &&
     Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) > 6 &&
     Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
+    !nearPond(x, z, 1.5) &&
     !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
@@ -190,4 +195,10 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     if (clearOfVillage(x, z, 1.5) && clearOfTransit(x, z, 1.5) && Math.abs(x) > 4) out.push({ x, z, s: 0.95 + rnd() * 0.4, kind: "palm", rot: rnd() * 6 });
   }
   return out;
+}
+
+/** On the pond, its deck, or where the camera stands behind someone fishing. */
+function nearPond(x: number, z: number, gap: number) {
+  const [px, pz] = FISHING_POS;
+  return Math.hypot(x - px, z - pz) < FISHING_RADIUS + gap || distToSegment(x, z, [px, pz], [FISHING_ENTRY[0], FISHING_ENTRY[1] - 6]) < 3 + gap;
 }

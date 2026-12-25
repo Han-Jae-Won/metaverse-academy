@@ -41,7 +41,7 @@ export function Pet({ kind, follow }: { kind: string; follow: React.RefObject<Ob
 
   return (
     <group ref={g}>
-      <group ref={body}>{MODELS[kind]?.()}</group>
+      <group ref={body}>{PET_MODELS[kind]?.()}</group>
     </group>
   );
 }
@@ -58,7 +58,7 @@ const eyes = (y: number, z: number, gap = 0.08) => (
   </>
 );
 
-const MODELS: Record<string, () => React.ReactNode> = {
+export const PET_MODELS: Record<string, () => React.ReactNode> = {
   chick: () => (
     <>
       <mesh position={[0, 0.25, 0]} castShadow>

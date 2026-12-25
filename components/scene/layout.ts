@@ -35,6 +35,17 @@ export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
 
+/**
+ * Fishing pond. Move it by changing FISHING_POS; everything else follows.
+ * The deck is on the north bank and anglers look south, so keep about 11 units free on that side for the camera.
+ */
+export const FISHING_POS: [number, number] = [31, 27];
+export const FISHING_RADIUS = 6.5;
+/** Where you step in to start, on the land side of the deck. */
+export const FISHING_ENTRY: [number, number] = [FISHING_POS[0], FISHING_POS[1] - FISHING_RADIUS - 3];
+/** Places to stand at the edge of the deck, so several people can fish side by side. */
+export const FISHING_SEATS: [number, number][] = [0, -2.3, 2.3].map((dx) => [FISHING_POS[0] + dx, FISHING_POS[1] - FISHING_RADIUS]);
+
 /** Flower beds around the plaza, as [from, to] angles that keep clear of the walks. */
 export const FLOWER_BEDS: [number, number][] = [
   [172, 206],
@@ -70,6 +81,7 @@ function syncSpatialEngine() {
   const circles: { x: number; z: number; r: number }[] = [
     { x: 0, z: 0, r: FOUNTAIN_RADIUS },
     { x: CAMPFIRE_POS[0], z: CAMPFIRE_POS[1], r: 1.35 },
+    { x: FISHING_POS[0], z: FISHING_POS[1], r: FISHING_RADIUS - 0.5 },
     ...BENCHES.map(([x, z]) => ({ x, z, r: 0.7 })),
     ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[1], r: LANDMARK_RADIUS })),
     ...SOLIDS.map(([x, z, r]) => ({ x, z, r })),

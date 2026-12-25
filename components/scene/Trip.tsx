@@ -87,6 +87,7 @@ export function endTrip() {
 const ease = (u: number) => u * u * (3 - 2 * u);
 const clamp01 = (u: number) => Math.max(0, Math.min(1, u));
 const CRUISE = 36;
+const CLIMB = 85;
 
 function place(t: Trip, u: number): [number, number, number] {
   const e = ease(clamp01(u));
@@ -95,7 +96,10 @@ function place(t: Trip, u: number): [number, number, number] {
     const [b, c] = t.bend;
     const v = 1 - e;
     const at = (i: 0 | 1) => v * v * v * t.from[i] + 3 * v * v * e * b[i] + 3 * v * e * e * c[i] + e * e * e * t.to[i];
-    return [at(0), 0.9 + CRUISE * Math.min(ease(clamp01((u - 0.14) / 0.3)), ease(clamp01((0.88 - u) / 0.3))), at(1)];
+    const p: Vec2 = [at(0), at(1)];
+    // climb by distance, not time, so that every flight is above the rooftops once it leaves the runway
+    const height = (end: Vec2) => ease(clamp01((dist(p, end) - 18) / CLIMB));
+    return [p[0], 0.9 + CRUISE * Math.min(height(t.from), height(t.to)), p[1]];
   }
   // the engine leads two coaches, which must still be on the rails at the start
   const s = t.mode === "train" ? 12 + (d - 13) * e : d * e;
