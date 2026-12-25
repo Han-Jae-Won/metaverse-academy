@@ -254,7 +254,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
 }
 
 const PrivacyLink = () => (
-  <Link href="/privacy" target="_blank" className="text-sm text-slate-500 underline hover:text-ink">
+  <Link href="/privacy" target="_blank" className="inline-flex items-center text-sm text-slate-500 underline hover:text-ink pointer-coarse:min-h-11">
     어떤 정보를 저장하나요?
   </Link>
 );

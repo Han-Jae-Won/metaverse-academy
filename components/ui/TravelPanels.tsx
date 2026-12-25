@@ -211,7 +211,7 @@ export function LandmarkPanel({ id }: { id: string }) {
               <li key={p.en} className="flex items-start gap-3">
                 <button
                   onClick={() => speakEn(p.en)}
-                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-slate-100"
+                  className="mt-0.5 shrink-0 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-slate-100 pointer-coarse:h-11 pointer-coarse:w-11"
                   aria-label="발음 듣기"
                 >
                   🔊

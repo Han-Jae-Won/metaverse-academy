@@ -1,22 +1,44 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 export function Modal({ title, children, wide }: { title: ReactNode; children: ReactNode; wide?: boolean }) {
   const setPanel = useStore((s) => s.setPanel);
+  // On touch screens the title can be pulled down to close the window.
+  const from = useRef<number | null>(null);
+  const [pull, setPull] = useState(0);
+  const grab = (e: PointerEvent) => {
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
+    from.current = e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const drag = (e: PointerEvent) => from.current !== null && setPull(Math.max(0, e.clientY - from.current));
+  const drop = (close: boolean) => {
+    from.current = null;
+    setPull(0);
+    if (close) setPanel(null);
+  };
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 backdrop-blur-[3px] sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 pb-[var(--kb,0px)] pt-[var(--vt,0px)] backdrop-blur-[3px] sm:items-center sm:px-4">
       <div
         role="dialog"
         aria-modal="true"
-        className={`rise flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl ${
+        className={`rise flex max-h-[min(90dvh,calc(100dvh-var(--kb,0px)-var(--vt,0px)-0.5rem))] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl ${
           wide ? "max-w-4xl" : "max-w-2xl"
-        }`}
+        } short:max-h-[calc(100dvh-var(--kb,0px)-var(--vt,0px)-0.5rem)]`}
+        style={pull ? { transform: `translateY(${pull}px)` } : undefined}
       >
-        <div className="flex items-center justify-between px-5 pb-2 pt-4 sm:px-7 sm:pt-6">
-          <h2 className="text-[22px] font-bold tracking-tight text-ink">{title}</h2>
+        <div
+          className="relative flex touch-none items-center justify-between gap-2 px-5 pb-2 pt-4 sm:px-7 sm:pt-6 short:pb-0 short:pt-2"
+          onPointerDown={grab}
+          onPointerMove={drag}
+          onPointerUp={() => drop(pull > 90)}
+          onPointerCancel={() => drop(false)}
+        >
+          <span aria-hidden className="absolute left-1/2 top-2 hidden h-1 w-10 -translate-x-1/2 rounded-full bg-ink/20 pointer-coarse:block" />
+          <h2 className="min-w-0 break-keep text-[22px] font-bold tracking-tight text-ink max-sm:text-xl short:text-lg">{title}</h2>
           <button
             onClick={() => setPanel(null)}
             className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-ink"
@@ -25,7 +47,7 @@ export function Modal({ title, children, wide }: { title: ReactNode; children: R
             <X size={22} />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-7">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-7">{children}</div>
       </div>
     </div>
   );

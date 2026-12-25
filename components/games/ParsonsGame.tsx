@@ -73,10 +73,10 @@ export default function ParsonsGame({ onExit }: GameProps) {
   return (
     <div className="space-y-4">
       <TopBar left={`문제 ${idx + 1}/${items.length}`} mid={<span className="text-amber-700">{cur.title}</span>} right={`⭐ ${score}`} />
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 short:grid-cols-2">
         <div>
           <div className="mb-1 text-sm font-semibold text-slate-500">코드 조각 (눌러서 옮기기)</div>
-          <div className="min-h-40 space-y-2 rounded-2xl bg-slate-100 p-3">
+          <div className="min-h-24 sm:min-h-40 short:min-h-24 space-y-2 rounded-2xl bg-slate-100 p-3">
             {pool.map((l) => (
               <button
                 key={l.id}
@@ -85,7 +85,7 @@ export default function ParsonsGame({ onExit }: GameProps) {
                   setBuilt([...built, l]);
                   setResult(null);
                 }}
-                className="block w-full rounded-lg bg-white px-3 py-2 text-left font-mono text-sm whitespace-pre text-slate-800 shadow-sm hover:bg-amber-50"
+                className="block w-full rounded-lg bg-white px-3 py-2 text-left pointer-coarse:min-h-11 font-mono text-sm whitespace-pre text-slate-800 shadow-sm hover:bg-amber-50"
               >
                 {l.text}
               </button>
@@ -95,7 +95,7 @@ export default function ParsonsGame({ onExit }: GameProps) {
         <div>
           <div className="mb-1 text-sm font-semibold text-slate-500">내 프로그램 (누르면 빼기)</div>
           <div
-            className={`min-h-40 space-y-1 rounded-2xl bg-slate-900 p-3 ${
+            className={`min-h-24 sm:min-h-40 short:min-h-24 space-y-1 rounded-2xl bg-slate-900 p-3 ${
               result === "right" ? "ring-4 ring-emerald-400" : result === "wrong" ? "ring-4 ring-rose-400" : ""
             }`}
           >
@@ -108,7 +108,7 @@ export default function ParsonsGame({ onExit }: GameProps) {
                   setPool([...pool, l]);
                   setResult(null);
                 }}
-                className="flex w-full gap-3 rounded px-2 py-1 text-left font-mono text-sm text-emerald-200 hover:bg-slate-700"
+                className="flex w-full items-center gap-3 rounded px-2 py-1 text-left pointer-coarse:min-h-10 font-mono text-sm text-emerald-200 hover:bg-slate-700"
               >
                 <span className="w-4 text-right text-slate-500">{i + 1}</span>
                 <span className="whitespace-pre">{l.text}</span>

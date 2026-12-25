@@ -72,18 +72,18 @@ export function ShopPanel() {
 
   return (
     <Modal title="🛍️ 상점">
-      <div className="mb-3 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3">
         <span className="text-sm text-slate-700">
           강의, 게임, 보물찾기로 코인을 모아요 · 모은 아이템 {ownedCount}/{SHOP_ITEMS.length}
         </span>
-        <span className="text-xl font-extrabold text-amber-600">🪙 {coins}</span>
+        <span className="shrink-0 whitespace-nowrap text-xl font-extrabold text-amber-600">🪙 {coins}</span>
       </div>
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
         {SHOP_TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold pointer-coarse:min-h-11 ${
               tab === t.id ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >

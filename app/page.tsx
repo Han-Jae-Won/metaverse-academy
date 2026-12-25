@@ -82,8 +82,8 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-24 max-w-md sm:mt-20">
-            <h1 className="break-keep text-[34px] font-bold leading-[1.18] tracking-tight sm:text-5xl">걸어 다니며 배우는
+          <div className="mt-24 max-w-md sm:mt-20 short:mt-3">
+            <h1 className="break-keep text-[34px] font-bold leading-[1.18] tracking-tight sm:text-5xl short:text-3xl">걸어 다니며 배우는
               <br />
               3D 캠퍼스
             </h1>
@@ -122,7 +122,7 @@ export default function Home() {
                     key={c}
                     type="button"
                     onClick={() => setColor(c)}
-                    className={`h-9 w-9 rounded-full border-2 transition ${color === c ? "border-white ring-2 ring-white/50" : "border-transparent"}`}
+                    className={`h-9 w-9 rounded-full border-2 transition pointer-coarse:h-11 pointer-coarse:w-11 ${color === c ? "border-white ring-2 ring-white/50" : "border-transparent"}`}
                     style={{ background: c }}
                     aria-label={`캐릭터 색 ${i + 1}`}
                     aria-pressed={color === c}

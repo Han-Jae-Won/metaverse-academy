@@ -63,9 +63,9 @@ export function MyRoomPanel() {
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => setPanel("shop")}>
-              🛍️ 소품 사러 가기
+              🛍️ 소품 사기
             </Button>
-            <Button onClick={shareRoom}>🔗 내 공부방 링크 공유</Button>
+            <Button onClick={shareRoom}>🔗 링크 공유</Button>
           </div>
         </div>
 

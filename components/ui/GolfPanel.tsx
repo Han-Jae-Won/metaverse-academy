@@ -94,7 +94,7 @@ export function GolfPanel() {
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       />
-      <div className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md sm:bottom-5">
+      <div className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md sm:bottom-5 short:bottom-2 short:left-auto short:right-2 short:mx-0 short:max-h-[calc(100dvh-1rem)] short:w-[25rem] short:overflow-y-auto short:rounded-3xl">
         <div className="glass rise rounded-3xl !bg-white/95 p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-base font-bold text-ink">
@@ -175,7 +175,7 @@ function HowTo() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-sm break-keep text-slate-600">
+      <p className="short:hidden mt-3 text-sm break-keep text-slate-600">
         적은 횟수로 구멍에 넣을수록 좋아요. 흰 말뚝 밖으로 나가면 {OB_PENALTY}타, 연못에 빠지면 {WATER_PENALTY}타가 더해져요.
       </p>
       <button onClick={() => useLeisure.setState({ knowsGolf: true })} className="mt-3 min-h-14 w-full rounded-2xl bg-accent text-lg font-bold text-white hover:brightness-110">

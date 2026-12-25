@@ -88,21 +88,21 @@ export function GuestbookPanel() {
             onChange={(e) => setText(e.target.value)}
             maxLength={80}
             placeholder="예: 오늘 파이썬 3강까지 끝내고 잔다! 🔥"
-            className="flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-400"
+            className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-base pointer-fine:text-sm outline-none focus:border-sky-400"
           />
-          <Button disabled={!text.trim() || busy}>{busy ? "등록 중..." : "남기기"}</Button>
+          <Button disabled={!text.trim() || busy} className="shrink-0 whitespace-nowrap">{busy ? "등록 중..." : "남기기"}</Button>
         </form>
 
         <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
           <button
             onClick={() => setFilterHall("all")}
-            className={`whitespace-nowrap rounded-full px-3 py-1 ${filterHall === "all" ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600"}`}
+            className={`whitespace-nowrap rounded-full px-3 py-1 pointer-coarse:min-h-10 pointer-coarse:px-4 ${filterHall === "all" ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600"}`}
           >
             전체 ({entries.length})
           </button>
           <button
             onClick={() => setFilterHall(hallId)}
-            className={`whitespace-nowrap rounded-full px-3 py-1 ${filterHall === hallId ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600"}`}
+            className={`whitespace-nowrap rounded-full px-3 py-1 pointer-coarse:min-h-10 pointer-coarse:px-4 ${filterHall === hallId ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600"}`}
           >
             {HALLS[hallId].emoji} {HALLS[hallId].name}만 보기
           </button>
@@ -113,7 +113,7 @@ export function GuestbookPanel() {
         ) : visible.length === 0 ? (
           <div className="py-8 text-center text-sm text-slate-400">아직 글이 없어요. 첫 번째 다짐을 남겨 보세요!</div>
         ) : (
-          <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+          <div className="space-y-2 sm:max-h-80 sm:overflow-y-auto sm:pr-1 short:max-h-none">
             {visible.map((it) => {
               const h = HALLS[it.hall];
               const liked = !!likedIds[it.id];
@@ -129,7 +129,7 @@ export function GuestbookPanel() {
                   <div className="mt-2 flex justify-end">
                     <button
                       onClick={() => like(it.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition pointer-coarse:min-h-10 pointer-coarse:px-4 ${
                         liked ? "bg-rose-100 text-rose-600" : "bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-500"
                       }`}
                     >

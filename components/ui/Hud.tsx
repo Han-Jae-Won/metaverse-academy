@@ -17,6 +17,7 @@ import { useGraphics } from "@/lib/graphics";
 import { spatial } from "@/lib/wasmSpatial";
 import { EMOTE_ICONS, myEmotes } from "@/lib/shop";
 import { Joystick } from "./Joystick";
+import { useBackButton } from "./useBackButton";
 import { rideHome, skipTrip, useTrip } from "@/components/scene/Trip";
 import { useZone } from "@/lib/zone";
 import { usePhoto } from "@/components/scene/PhotoBooth";
@@ -72,6 +73,7 @@ export function Hud() {
   const playEmote = useStore((s) => s.playEmote);
   const owned = useStore((s) => s.owned);
   const emotes = myEmotes(owned);
+  useBackButton();
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -156,7 +158,7 @@ export function Hud() {
     return () => clearTimeout(t);
   }, []);
   useEffect(() => {
-    if (window.innerWidth < 640) setCardOpen(false);
+    if (isPhone()) setCardOpen(false);
   }, []);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
@@ -164,7 +166,9 @@ export function Hud() {
   return (
     <>
       {/* top-left: profile + progress (folds into a small chip on phones) */}
-      <div className="glass fixed left-2 top-2 z-20 w-auto rounded-2xl px-3 py-1 sm:left-4 sm:top-4 sm:w-60 sm:px-4 sm:py-2">
+      <div
+        className={`glass fixed left-2 top-2 max-h-[calc(100dvh-1rem)] w-auto overflow-y-auto rounded-2xl px-3 py-1 sm:left-4 sm:top-4 sm:w-60 sm:px-4 sm:py-2 short:left-2 short:top-2 short:w-auto short:px-3 short:py-1 ${cardOpen ? "z-[31] pointer-coarse:!bg-white/95" : "z-20"}`}
+      >
         <button
           onClick={() => setCardOpen(!cardOpen)}
           className="flex h-10 w-full items-center justify-between gap-2 text-sm font-bold"
@@ -175,10 +179,10 @@ export function Hud() {
             {HALLS[hallId].name}
           </span>
           {!cardOpen && <CoinCount n={coins} />}
-          <ChevronDown size={16} className={`text-slate-400 transition ${cardOpen ? "rotate-180" : ""}`} />
+          <ChevronDown size={16} className={`text-slate-400 max-[389px]:hidden transition ${cardOpen ? "rotate-180" : ""}`} />
         </button>
         {cardOpen && (
-          <div className="w-52 pb-3 sm:w-auto sm:pb-2">
+          <div className="w-52 pb-3 sm:w-auto sm:pb-2 short:w-56">
             <LevelBadge />
             {editingName ? (
               <form
@@ -195,9 +199,9 @@ export function Hud() {
                   maxLength={12}
                   autoFocus
                   placeholder="새 닉네임"
-                  className="w-full rounded-lg border border-accent bg-white px-2 py-0.5 text-xs outline-none"
+                  className="w-full rounded-lg border border-accent bg-white px-2 py-0.5 text-base outline-none pointer-fine:text-xs"
                 />
-                <button className="rounded-lg bg-accent px-2 py-0.5 text-xs font-bold text-white">확인</button>
+                <button className="shrink-0 rounded-lg bg-accent px-3 py-0.5 text-xs font-bold text-white pointer-coarse:min-h-10">확인</button>
               </form>
             ) : (
               <div className="flex items-center justify-between">
@@ -207,7 +211,7 @@ export function Hud() {
                     setEditingName(true);
                   }}
                   title="닉네임 변경"
-                  className="flex items-center gap-1 truncate font-bold hover:text-accent"
+                  className="flex items-center gap-1 truncate font-bold hover:text-accent pointer-coarse:min-h-10"
                 >
                   <span className="truncate">{name || "학생"}</span>
                   <Pencil size={12} className="shrink-0 text-slate-400" aria-label={isGuest ? "닉네임 정하기" : "닉네임 변경"} />
@@ -215,7 +219,7 @@ export function Hud() {
                 <CoinCount n={coins} />
               </div>
             )}
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-3 space-y-2.5 pointer-coarse:[&_button]:min-h-10 pointer-coarse:[&_button]:items-center">
               <TreasureLine />
               <MonsterLine />
               <FishLine />
@@ -256,18 +260,18 @@ export function Hud() {
             <div className="mt-3 grid grid-cols-2 gap-1.5 text-[13px] font-semibold">
               <button
                 onClick={() => setPanel("myroom")}
-                className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10"
+                className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
               >
                 내 공부방
               </button>
               <button
                 onClick={() => setPanel("guestbook")}
-                className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10"
+                className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
               >
                 방명록
               </button>
-              <RankingButton className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10" />
-              <AccountButton short className="min-h-9 rounded-lg bg-ink/5 py-1 hover:bg-ink/10" />
+              <RankingButton className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10" />
+              <AccountButton short className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10" />
             </div>
           </div>
         )}
@@ -282,10 +286,10 @@ export function Hud() {
       <PhotoModal />
 
       {/* top-right: daily + OX + travel + time + help + graphics/engine */}
-      <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4">
+      <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4 short:right-2 short:top-2">
         <DailyButton />
         <OxTriggerButton />
-        <HomeButton />
+        <HomeButton className="max-sm:hidden" />
         <button onClick={() => setPanel("travel")} className="hud-btn" aria-label="명소 가기">
           <Plane />
           <span className="hidden lg:inline">세계 명소</span>
@@ -317,9 +321,9 @@ export function Hud() {
 
       {/* bottom: emotes */}
       {!panel && (
-        <div className="fixed bottom-6 right-3 z-20 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
+        <div className="fixed bottom-6 right-3 z-20 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 short:bottom-4 short:left-auto short:right-3 short:translate-x-0">
           <div
-            className={`glass gap-1 rounded-2xl p-1.5 sm:flex sm:max-w-[60vw] sm:overflow-x-auto ${emotesOpen ? "rise grid grid-cols-4" : "hidden"}`}
+            className={`glass gap-1 rounded-2xl p-1.5 sm:flex sm:max-w-[60vw] sm:overflow-x-auto ${emotesOpen ? "rise grid grid-cols-4 short:flex" : "hidden short:hidden"}`}
           >
             {emotes.map((id, i) => (
               <button
@@ -341,7 +345,7 @@ export function Hud() {
           </div>
           <button
             onClick={() => setEmotesOpen((o) => !o)}
-            className="glass flex h-14 w-14 items-center justify-center rounded-full sm:hidden"
+            className="glass flex h-14 w-14 items-center justify-center rounded-full sm:hidden short:flex"
             aria-label={emotesOpen ? "동작 닫기" : "동작과 친구 초대"}
             aria-expanded={emotesOpen}
           >
@@ -351,10 +355,12 @@ export function Hud() {
       )}
 
       <ChatBox />
-      <Minimap />
+      <Minimap>
+        <HomeButton className="glass !h-12 !rounded-2xl sm:hidden" />
+      </Minimap>
 
       {toast && (
-        <div className="glass-dark rise fixed inset-x-4 top-[4.5rem] z-50 mx-auto w-fit max-w-md rounded-2xl px-5 py-2.5 text-center text-sm font-semibold">
+        <div className="glass-dark rise pointer-events-none fixed inset-x-4 top-[4.5rem] short:top-2 z-50 mx-auto w-fit max-w-md rounded-2xl px-5 py-2.5 text-center text-sm font-semibold">
           {toast}
         </div>
       )}
@@ -395,6 +401,9 @@ export function Hud() {
   );
 }
 
+/** A phone, upright or sideways. Panels that would cover the view start folded there. */
+export const isPhone = () => window.matchMedia("(width < 40rem), ((height < 30rem) and (pointer: coarse))").matches;
+
 function CoinCount({ n }: { n: number }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold tabular-nums" aria-label={`코인 ${n}개`}>
@@ -430,7 +439,7 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
         <SlidersHorizontal />
       </button>
       {open && (
-        <div className="glass rise absolute right-0 top-14 w-[min(19rem,calc(100vw-1rem))] rounded-2xl !bg-white/95 p-4 text-sm">
+        <div className="glass rise absolute right-0 top-14 w-[min(19rem,calc(100vw-1rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl !bg-white/95 p-4 text-sm">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-base font-bold">화면 설정</span>
             <button onClick={() => setOpen(false)} className="-mr-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="설정 닫기">
@@ -558,7 +567,7 @@ function OxBanner() {
   if (!snap.active || !snap.question) return null;
 
   return (
-    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 glass-dark rounded-2xl px-5 py-4 text-center sm:top-20">
+    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 glass-dark rounded-2xl px-5 py-4 text-center sm:top-20 short:top-16 short:max-w-md short:py-2">
       <div className="flex items-center justify-between text-xs font-bold text-amber-300">
         <span>
           {snap.isPractice ? "🎯 연습 OX 퀴즈" : "📢 매시 정각 단체 OX"} · {snap.round}/{snap.totalRounds} ({snap.question.category})
@@ -566,7 +575,7 @@ function OxBanner() {
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-white">⏱️ {snap.secondsLeft}초</span>
           {snap.isPractice && (
-            <button onClick={stopPractice} className="text-slate-300 hover:text-white">
+            <button onClick={stopPractice} className="-my-2 -mr-3 flex h-11 w-11 items-center justify-center text-base text-slate-300 hover:text-white" aria-label="연습 퀴즈 그만하기">
               ✕
             </button>
           )}
@@ -581,7 +590,7 @@ function OxBanner() {
           {!myZone && (
             <button
               onClick={() => (teleportRequest.current = [OX_O_POS[0] + 5.2, OX_O_POS[1] + 4.3])}
-              className="rounded-full bg-white/20 px-2.5 py-0.5 font-bold hover:bg-white/30"
+              className="shrink-0 whitespace-nowrap rounded-full bg-white/20 px-3.5 py-0.5 font-bold hover:bg-white/30 pointer-coarse:min-h-11"
             >
               광장으로 이동
             </button>
@@ -635,7 +644,7 @@ function FocusBanner() {
     return (
       <div className="fixed left-1/2 top-16 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap glass-dark rounded-full py-2 pl-5 pr-2 text-xs font-semibold sm:top-20 sm:text-sm">
         <span>🔥 불멍 중 · {mm}:{ss}</span>
-        <button onClick={stop} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs hover:bg-white/30">
+        <button onClick={stop} className="rounded-full bg-white/20 px-3.5 py-0.5 text-xs hover:bg-white/30 pointer-coarse:min-h-10">
           일어나기
         </button>
       </div>
@@ -651,7 +660,7 @@ function FocusBanner() {
       <span>
         📖 {subject} 집중 중 · {mm}:{ss}
       </span>
-      <button onClick={stop} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs hover:bg-white/30">
+      <button onClick={stop} className="rounded-full bg-white/20 px-3.5 py-0.5 text-xs hover:bg-white/30 pointer-coarse:min-h-10">
         그만하기
       </button>
     </div>
@@ -661,14 +670,14 @@ function FocusBanner() {
 const TRIP_LABEL = { plane: "✈️ 비행기", train: "🚆 기차", car: "🚗 자동차" } as const;
 
 /** Back to the village, shown while you are on another island. */
-function HomeButton() {
+function HomeButton({ className = "" }: { className?: string }) {
   const away = useZone((s) => s.here !== "village");
   const riding = useTrip((s) => !!s.active);
   if (!away || riding) return null;
   return (
-    <button onClick={rideHome} className="hud-btn !bg-accent !text-white" aria-label="마을로 돌아가기">
+    <button onClick={rideHome} className={`hud-btn !bg-accent !text-white ${className}`} aria-label="마을로 돌아가기">
       <House />
-      <span className="hidden sm:inline">마을로</span>
+      <span>마을로</span>
     </button>
   );
 }

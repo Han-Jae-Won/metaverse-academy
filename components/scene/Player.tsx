@@ -26,7 +26,10 @@ import { tap } from "@/lib/ambient";
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
 /** Touch stick input, -1..1 (y down = toward the camera). */
-export const joystick = { x: 0, y: 0 };
+/** `run` is on while the stick is pulled past its rim; `touch` marks a touch screen, which has no Shift key. */
+export const joystick = { x: 0, y: 0, run: false, touch: false };
+/** On touch screens, tapping a spot farther than this makes you run there. */
+const RUN_DISTANCE = 10;
 /** Set to jump the player somewhere (quick travel); consumed on the next frame. */
 export const teleportRequest: { current: [number, number] | null } = { current: null };
 
@@ -158,6 +161,7 @@ export function Player() {
     const dt = Math.min(rawDt, 0.1);
     const st = useStore.getState();
     const k = keys.current;
+    let farTap = false;
     if (teleportRequest.current) {
       const [tx, tz] = teleportRequest.current;
       const far = Math.hypot(tx - camTarget.current.x, tz - camTarget.current.z) > 30;
@@ -294,11 +298,12 @@ export function Player() {
         else {
           dx = tx / d;
           dz = tz / d;
+          farTap = joystick.touch && d > RUN_DISTANCE;
         }
       }
     }
     const len = Math.hypot(dx, dz);
-    const running = k.ShiftLeft || k.ShiftRight;
+    const running = k.ShiftLeft || k.ShiftRight || joystick.run || farTap;
     const v = (running ? RUN : WALK) * Math.min(1, Math.max(len, moveTarget.current ? 1 : 0.35));
     if (len > 0.05) {
       if (useStudy.getState().mode !== "idle") useStudy.getState().stop();
