@@ -32,6 +32,11 @@ export function PlazaPanel() {
           {hall.kind === "feed" && <p>건물마다 인터넷에서 바로 가져온 최신 정보가 있어요. 정보는 몇 분마다 새로 고쳐져요.</p>}
         </section>
         <section>
+          <h3 className="mb-2 font-bold">📖 마을 이야기: 꺼진 등대</h3>
+          <p className="mb-3">머리 위에 노란 느낌표가 뜬 주민을 찾아가 보세요. 영어와 파이썬으로 부탁을 들어주면 이야기가 이어지고, 마지막에는 등대가 다시 켜져요. 지도에도 느낌표로 보여요.</p>
+          <Button onClick={() => setPanel("story")}>이야기 책 열기</Button>
+        </section>
+        <section>
           <h3 className="mb-2 font-bold">👾 복습 몬스터</h3>
           <p>퀴즈에서 틀린 문제는 며칠 뒤 캠퍼스에 몬스터로 나타나요. 지도의 보라색 점을 찾아가 문제를 맞히면 코인을 받아요. 세 번 이기면 완전 정복!</p>
         </section>

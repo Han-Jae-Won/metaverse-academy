@@ -30,6 +30,8 @@ import { isGolf } from "@/lib/leisure";
 import { useSea } from "@/lib/seaPlay";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
 import { SeaBar } from "./SeaBar";
+import { StoryLine, StoryNotice, StoryReturn } from "./StoryLine";
+import { villagerOf, type VillagerId } from "@/lib/storyChapters";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -65,6 +67,8 @@ const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), 
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
 const BooksPanel = dynamic(() => import("./BooksPanel").then((m) => m.BooksPanel), { ssr: false });
+const VillagerPanel = dynamic(() => import("./StoryPanel").then((m) => m.VillagerPanel), { ssr: false });
+const StoryBookPanel = dynamic(() => import("./StoryPanel").then((m) => m.StoryBookPanel), { ssr: false });
 const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
@@ -111,6 +115,7 @@ export function Hud() {
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
   const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
   const nearAnimal = nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === nearby) : undefined;
+  const nearVillager = nearby?.startsWith("villager:") ? villagerOf(nearby.slice(9) as VillagerId) : undefined;
   const nearbyLabel =
     nearby === "plaza"
       ? "📋 안내판"
@@ -150,7 +155,9 @@ export function Hud() {
                 ? `${nearLandmark.emoji} ${nearLandmark.name}`
                 : nearAnimal
                   ? `${nearAnimal.emoji} ${nearAnimal.name}`
-                  : "";
+                  : nearVillager
+                    ? `${nearVillager.emoji} ${nearVillager.name}`
+                    : "";
   const nearbyAction =
     nearby === "plaza"
       ? "읽기"
@@ -182,7 +189,9 @@ export function Hud() {
               ? "이동하기"
               : nearLandmark || nearAnimal
                 ? "구경하기"
-                : "들어가기";
+                : nearVillager
+                  ? "만나기"
+                  : "들어가기";
 
   const hall = HALLS[hallId];
   const [cardOpen, setCardOpen] = useState(true);
@@ -261,6 +270,7 @@ export function Hud() {
               </div>
             )}
             <div className="mt-3 space-y-2.5 pointer-coarse:[&_button]:min-h-10 pointer-coarse:[&_button]:items-center">
+              <StoryLine />
               <TreasureLine />
               <MonsterLine />
               <FishLine />
@@ -327,6 +337,8 @@ export function Hud() {
       <TripBanner />
       <SeaBar />
       <MonsterNotice />
+      <StoryNotice />
+      <StoryReturn />
       <ArrivalGuide />
       <FocusBanner />
       <OxBanner />
@@ -458,6 +470,8 @@ export function Hud() {
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
       {panel === "books" && <BooksPanel />}
+      {panel?.startsWith("villager:") && <VillagerPanel key={panel} id={panel.slice(9) as VillagerId} />}
+      {panel === "story" && <StoryBookPanel />}
       {panel === "pizza" && <PizzaPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
@@ -757,7 +771,7 @@ function TripBanner() {
       {cut > 0 && <div key={cut} className="trip-cut" aria-hidden />}
       {active && (
         <div className="fixed left-1/2 top-[7.75rem] z-30 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full py-1.5 pl-5 pr-1.5 text-sm font-semibold glass-dark sm:top-20">
-          {RIDES[active.mode].emoji} {RIDES[active.mode].name} · {active.name} 가는 중
+          {active.ride ?? `${RIDES[active.mode].emoji} ${RIDES[active.mode].name}`} · {active.name} 가는 중
           <button onClick={skipTrip} className="min-h-9 rounded-full bg-white/20 px-3.5 text-[13px] hover:bg-white/30">
             바로 도착
           </button>

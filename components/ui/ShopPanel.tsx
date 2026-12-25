@@ -130,7 +130,7 @@ export function ShopPanel() {
           );
         })}
       </div>
-      {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리와 엔진, 🚁 헬리콥터 몸통, 🎈 열기구 줄무늬, 🚆 기차 기관차, 🚗 자동차 색이 바뀌어요.</p>}
+      {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리와 엔진, 🚁 헬리콥터 몸통, 🎈 열기구 줄무늬, 🚆 기차, 🚗 자동차 색이 바뀌어요.</p>}
       {tab === "room" && (
         <div className="rounded-2xl bg-slate-50 p-5 text-center">
           <div className="text-4xl">🛋️</div>

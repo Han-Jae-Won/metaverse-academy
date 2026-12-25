@@ -9,8 +9,11 @@ import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { ROAD_WIDTH } from "@/lib/traffic";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
+import { useStory } from "@/lib/story";
+import { LIGHT_CHAPTER } from "@/lib/storyChapters";
 import { CAROUSEL, FERRIS, FIELDS, HOUSES, LIGHTHOUSE, MY_HOUSE, MY_HOUSE_ENTRY, PARASOLS, STALLS, TENTS, WINDMILL, clearOfVillage, faceIn } from "./villagePlan";
 
 const WHITE = "#f8f3e9";
@@ -24,7 +27,7 @@ export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
   return (
     <>
       <Lanes lines={lanes} />
-      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={3} />
+      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={ROAD_WIDTH} />
       <Cottages lampsOn={lampsOn} />
       <MyHouse />
       <Market />
@@ -333,6 +336,8 @@ function FlowerField() {
 }
 
 function Beach({ lampsOn }: { lampsOn: boolean }) {
+  // dark until the village story gets it going again
+  const lit = useStory((s) => s.done.includes(LIGHT_CHAPTER));
   const [geo, lamp] = useMemo(() => {
     const k = new Kit();
     PARASOLS.forEach((p, i) => {
@@ -365,7 +370,7 @@ function Beach({ lampsOn }: { lampsOn: boolean }) {
     <>
       <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={lamp} raycast={() => null}>
-        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={lampsOn ? 3 : 0.3} />
+        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={!lit ? 0 : lampsOn ? 3 : 0.6} />
       </mesh>
       <NearLabel at={[0, -70]} y={4.4} within={40}>
         <span>🏖️</span> 바닷가
