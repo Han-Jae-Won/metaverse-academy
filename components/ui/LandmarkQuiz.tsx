@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { LANDMARKS, type Landmark } from "@/lib/landmarks";
+import { useMemo, useState, type ReactNode } from "react";
+import { LANDMARKS, LANDMARK_REWARD, type Landmark } from "@/lib/landmarks";
 import { QUIZ_REWARD, useAdventure } from "@/lib/adventure";
 import { speakEn } from "@/lib/speech";
+import { useStore } from "@/lib/store";
 
 type Q = { prompt: string; en?: string; options: string[]; answer: number };
 
@@ -62,12 +63,15 @@ function makeQuiz(l: Landmark, round: number): Q[] {
   ];
 }
 
-/** Three quick questions about a landmark. Two right answers pass (+coins, first time only). */
-export function LandmarkQuiz({ l }: { l: Landmark }) {
+/**
+ * Three quick questions about a landmark. Two right answers pass (+coins, first time only)
+ * and earn the passport stamp; `stamp` is shown with the result.
+ */
+export function LandmarkQuiz({ l, open, onOpen, stamp }: { l: Landmark; open: boolean; onOpen: () => void; stamp: ReactNode }) {
+  const stamped = useStore((s) => s.stamps.includes(l.id));
   const passed = useAdventure((s) => s.quizDone.includes(l.id));
   const passQuiz = useAdventure((s) => s.passQuiz);
   const [round, setRound] = useState(0);
-  const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -76,10 +80,10 @@ export function LandmarkQuiz({ l }: { l: Landmark }) {
   if (!open)
     return (
       <button
-        onClick={() => setOpen(true)}
+        onClick={onOpen}
         className="w-full rounded-2xl border-2 border-violet-200 bg-violet-50 p-3 text-left font-bold text-violet-900 hover:border-violet-400"
       >
-        🧠 명소 퀴즈 3문제 {passed ? "· ✅ 통과" : `· 2개 맞히면 +${QUIZ_REWARD}`}
+        🧠 명소 퀴즈 3문제 {passed ? "· ✅ 통과" : stamped ? `· 2개 맞히면 +${QUIZ_REWARD}` : `· 2개 맞히면 여권 도장 (+${QUIZ_REWARD + LANDMARK_REWARD})`}
       </button>
     );
 
@@ -91,6 +95,7 @@ export function LandmarkQuiz({ l }: { l: Landmark }) {
         <div className="mt-1 font-bold text-violet-900">
           {quiz.length}문제 중 {score}개 맞혔어요! {ok ? (passed ? "통과!" : "") : "2개 맞히면 통과예요."}
         </div>
+        {passed && <div className="mt-3">{stamp}</div>}
         <button
           onClick={() => {
             setRound(round + 1);

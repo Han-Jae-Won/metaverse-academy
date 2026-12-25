@@ -6,19 +6,22 @@ import { monsterSpots, nearestMonster } from "@/components/scene/Monsters";
 import { daysUntil, useMonsters } from "@/lib/review";
 import { useStore } from "@/lib/store";
 
+/** Jumps next to the closest monster. */
+export function goToMonster() {
+  const near = nearestMonster();
+  if (!near) return;
+  const [x, z] = monsterSpots.get(near.key)!;
+  const k = 1 - 2.4 / Math.hypot(x, z);
+  teleportRequest.current = [x * k, z * k];
+}
+
 /** Review monsters in the profile card. Pressing it jumps next to the closest one. */
 export function MonsterLine() {
   const { waiting, next } = useMonsters();
   if (waiting.length > 0)
     return (
       <button
-        onClick={() => {
-          const near = nearestMonster();
-          if (!near) return;
-          const [x, z] = monsterSpots.get(near.key)!;
-          const k = 1 - 2.4 / Math.hypot(x, z);
-          teleportRequest.current = [x * k, z * k];
-        }}
+        onClick={goToMonster}
         className="flex w-full justify-between rounded-lg bg-violet-100 px-2 py-1 text-xs font-bold text-violet-800 hover:bg-violet-200"
       >
         <span>👾 복습 몬스터 {waiting.length}마리</span>

@@ -5,8 +5,10 @@ import { persist } from "zustand/middleware";
 import { useStore } from "./store";
 import { usePeers } from "./multiplayer";
 import { LANDMARKS } from "./landmarks";
+import { useAdventure } from "./adventure";
 import { useContent } from "./content-client";
 import { COURSE_IDS } from "./content";
+import { roomCollection } from "./room";
 import { isRestoring } from "./account/restoring";
 
 /* ------------------------------------------------------------------ */
@@ -72,7 +74,7 @@ export const levelUpReward = (level: number) => level * 10;
 /* Daily missions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "surf" | "bottle" | "story";
+export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "pizza" | "surf" | "bottle" | "story";
 
 type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -92,7 +94,7 @@ export const MISSIONS: MissionDef[] = [
     id: "stamp1",
     counter: "stamp",
     target: 1,
-    text: "새 여권 도장 1개 받기",
+    text: "명소 퀴즈를 풀고 새 여권 도장 1개 받기",
     emoji: "🛂",
     available: () => useStore.getState().stamps.length < LANDMARKS.length,
   },
@@ -101,6 +103,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "coins60", counter: "coins", target: 60, text: "코인 60개 모으기", emoji: "🪙" },
   { id: "fish3", counter: "fish", target: 3, text: "낚시터에서 3번 낚기", emoji: "🎣" },
   { id: "retro2", counter: "retro", target: 2, text: "놀이마당에서 옛날 놀이 2판 하기", emoji: "🪀" },
+  { id: "pizza1", counter: "pizza", target: 1, text: "피자 가게 한 번 열기", emoji: "🍕" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
   { id: "bottle2", counter: "bottle", target: 2, text: "배를 타고 유리병 편지 2개 찾기", emoji: "🍾" },
@@ -147,10 +150,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "allgames", emoji: "🧭", name: "다 해봤어", desc: "미니게임 10종 모두 해 보기", reward: 80, goal: 10, value: (x) => Object.keys(x.s.bestScores).length },
   { id: "stamp5", emoji: "🛂", name: "여행자", desc: "여권 도장 5개", reward: 40, goal: 5, value: (x) => x.s.stamps.length },
   { id: "stampAll", emoji: "🌏", name: "세계 일주", desc: `여권 도장 ${LANDMARKS.length}개 전부`, reward: 150, goal: LANDMARKS.length, value: (x) => x.s.stamps.length },
+  { id: "postcard1", emoji: "💌", name: "첫 엽서", desc: "명소 사진 엽서 1장 만들기", reward: 15, goal: 1, value: () => useAdventure.getState().postcards.length },
+  { id: "postcard20", emoji: "📮", name: "엽서 수집가", desc: "명소 20곳의 엽서 만들기", reward: 80, goal: 20, value: () => useAdventure.getState().postcards.length },
   { id: "fish1", emoji: "🎣", name: "첫 손맛", desc: "낚시터에서 1번 낚기", reward: 15, goal: 1, value: (x) => x.r.counters.fish ?? 0 },
   { id: "fish50", emoji: "🐟", name: "강태공", desc: "낚시터에서 50번 낚기", reward: 100, goal: 50, value: (x) => x.r.counters.fish ?? 0 },
   { id: "retro1", emoji: "🪀", name: "골목대장", desc: "옛날 놀이 1판", reward: 15, goal: 1, value: (x) => x.r.counters.retro ?? 0 },
   { id: "retro30", emoji: "🪨", name: "추억 부자", desc: "옛날 놀이 30판", reward: 80, goal: 30, value: (x) => x.r.counters.retro ?? 0 },
+  { id: "pizza1", emoji: "🍕", name: "개업 축하", desc: "피자 가게 1번 열기", reward: 15, goal: 1, value: (x) => x.r.counters.pizza ?? 0 },
+  { id: "pizza20", emoji: "👨‍🍳", name: "동네 맛집", desc: "피자 가게 20번 열기", reward: 80, goal: 20, value: (x) => x.r.counters.pizza ?? 0 },
   { id: "golf1", emoji: "⛳", name: "첫 홀", desc: "파크 골프 1홀 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.golf ?? 0 },
   { id: "golf45", emoji: "🏌️", name: "필드의 단골", desc: "파크 골프 45홀 마치기", reward: 100, goal: 45, value: (x) => x.r.counters.golf ?? 0 },
   { id: "surf1", emoji: "🏄", name: "첫 파도", desc: "서핑 1번 타기", reward: 15, goal: 1, value: (x) => x.r.counters.surf ?? 0 },
@@ -166,6 +173,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "level5", emoji: "⭐", name: "우등생", desc: "레벨 5 달성", reward: 50, goal: 5, value: (x) => levelOf(x.r.xp) },
   { id: "level10", emoji: "🌟", name: "장학생", desc: "레벨 10 달성", reward: 150, goal: 10, value: (x) => levelOf(x.r.xp) },
   { id: "shop1", emoji: "🛍️", name: "첫 쇼핑", desc: "상점에서 아이템 사기", reward: 15, goal: 1, value: (x) => x.s.owned.length },
+  { id: "room10", emoji: "🛋️", name: "우리 집 자랑", desc: "내 방 가구·벽지 10개 모으기", reward: 50, goal: 10, value: (x) => roomCollection(x.s.owned) },
   { id: "chat10", emoji: "💬", name: "수다쟁이", desc: "채팅 10번", reward: 30, goal: 10, value: (x) => x.r.counters.chat ?? 0 },
 ];
 

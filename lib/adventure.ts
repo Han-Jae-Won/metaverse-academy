@@ -2,14 +2,14 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { LANDMARKS, REGIONS, viewDir, viewPoint, type Region } from "./landmarks";
+import { LANDMARKS, LANDMARK_REWARD, REGIONS, viewDir, viewPoint, type Landmark, type Region } from "./landmarks";
 import { PROMENADE_GAP, PROMENADE_R, clearOfTransit } from "./world/map";
 import { useStore, today } from "./store";
 import { FIELD_REWARD } from "./fieldMissions";
 
 /**
  * Exploration extras kept apart from the main store:
- * landmark quizzes, continent badges and the daily treasure hunt.
+ * landmark quizzes, stamp dates, continent badges and the daily treasure hunt.
  */
 export const QUIZ_REWARD = 10;
 export const REGION_BONUS = 50;
@@ -22,9 +22,15 @@ type State = {
   /** Landmarks whose field mission is finished. */
   fieldDone: string[];
   badges: Region[];
+  /** Day (YYYY-MM-DD) each passport stamp was given. Stamps from before dates were kept have none. */
+  stampDays: Record<string, string>;
+  /** Landmarks with a postcard in the album at least once. */
+  postcards: string[];
   treasure: { date: string; got: number[] };
   passQuiz: (landmarkId: string) => void;
   passField: (landmarkId: string) => void;
+  /** Stamps the passport. Earned by passing the quiz of the place. */
+  stampPassport: (l: Landmark) => void;
   checkRegion: (region: Region) => void;
   collectTreasure: (i: number) => void;
 };
@@ -35,6 +41,8 @@ export const useAdventure = create<State>()(
       quizDone: [],
       fieldDone: [],
       badges: [],
+      stampDays: {},
+      postcards: [],
       treasure: { date: "", got: [] },
       passQuiz: (id) => {
         if (get().quizDone.includes(id)) return;
@@ -45,6 +53,12 @@ export const useAdventure = create<State>()(
         if (get().fieldDone.includes(id)) return;
         set({ fieldDone: [...get().fieldDone, id] });
         useStore.getState().addCoins(FIELD_REWARD, "현장 미션 성공! 🎒");
+      },
+      stampPassport: (l) => {
+        if (!get().quizDone.includes(l.id) || useStore.getState().stamps.includes(l.id)) return;
+        set({ stampDays: { ...get().stampDays, [l.id]: today() } });
+        useStore.getState().stamp(l.id, LANDMARK_REWARD);
+        get().checkRegion(l.region);
       },
       checkRegion: (region) => {
         if (get().badges.includes(region)) return;
@@ -65,7 +79,7 @@ export const useAdventure = create<State>()(
         if (got.length === TREASURE_COUNT) setTimeout(() => useStore.getState().addCoins(TREASURE_ALL_BONUS, "오늘의 보물 전부 찾았어요! 🏆"), 1300);
       },
     }),
-    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, fieldDone: s.fieldDone, badges: s.badges, treasure: s.treasure }) },
+    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, fieldDone: s.fieldDone, badges: s.badges, stampDays: s.stampDays, postcards: s.postcards, treasure: s.treasure }) },
   ),
 );
 

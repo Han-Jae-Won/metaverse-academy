@@ -1,18 +1,19 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Group } from "three";
+import { ConeGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Group } from "three";
 import { JETTY, PROMENADE_GAP, PROMENADE_R, villageLanes, zoneOf, clearOfTransit, coastR, distToSegment, type Vec2 } from "@/lib/world/map";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
+import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
-import { furnitureMat } from "./Plaza";
+import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { useStory } from "@/lib/story";
 import { LIGHT_CHAPTER } from "@/lib/storyChapters";
-import { CAROUSEL, FERRIS, FIELDS, HOUSES, LIGHTHOUSE, PARASOLS, STALLS, TENTS, WINDMILL, clearOfVillage, faceIn } from "./villagePlan";
+import { CAROUSEL, FERRIS, FIELDS, HOUSES, LIGHTHOUSE, MY_HOUSE, MY_HOUSE_ENTRY, PARASOLS, STALLS, TENTS, WINDMILL, clearOfVillage, faceIn } from "./villagePlan";
 
 const WHITE = "#f8f3e9";
 const METAL = "#2a333b";
@@ -27,6 +28,7 @@ export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Lanes lines={lanes} />
       <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={3} />
       <Cottages lampsOn={lampsOn} />
+      <MyHouse />
       <Market />
       <Fair lampsOn={lampsOn} />
       <Windmill />
@@ -86,6 +88,35 @@ function Cottages({ lampsOn }: { lampsOn: boolean }) {
     <>
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={panes} material={windowMat} raycast={() => null} />
+    </>
+  );
+}
+
+/** The cottage that is yours: a letterbox and bunting in your colour, and the way into "내 방". */
+function MyHouse() {
+  const near = useStore((s) => s.nearby === "myroom");
+  const tone = useStore((s) => s.bodyColor);
+  const geo = useMemo(() => {
+    const h = MY_HOUSE;
+    const k = new Kit().frame(h.pos, faceIn(h.pos));
+    const front = h.d / 2;
+    k.box(0.09, 0.95, 0.09, OAK, 1.05, 0.48, front + 2.05);
+    k.box(0.36, 0.3, 0.5, tone, 1.05, 1.08, front + 2.05).box(0.38, 0.05, 0.52, WHITE, 1.05, 1.25, front + 2.05);
+    k.box(0.03, 0.26, 0.05, "#d6504f", 1.26, 1.24, front + 1.95);
+    for (let i = 0; i < 9; i++) {
+      const x = (i - 4) * (h.w / 9);
+      k.add(new ConeGeometry(0.17, 0.32, 3).rotateX(Math.PI), i % 2 ? WHITE : tone, x, 0.02 + h.h - 0.25 * (1 - ((i - 4) / 4) ** 2), front + 0.12);
+    }
+    return k.bake();
+  }, [tone]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <>
+      <mesh geometry={geo} material={furnitureMat} castShadow raycast={() => null} />
+      <PlaceLabel position={[MY_HOUSE.pos[0], MY_HOUSE.h + 3, MY_HOUSE.pos[1]]} scale={20}>
+        <span>🏠</span> 내 방
+      </PlaceLabel>
+      <SpotRing at={MY_HOUSE_ENTRY} near={near} />
     </>
   );
 }
