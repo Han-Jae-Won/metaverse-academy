@@ -10,13 +10,17 @@ import { monsterSpots } from "@/components/scene/Monsters";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { LANDMARKS, ringRoads } from "@/lib/landmarks";
-import { HUBS, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, type Vec2 } from "@/lib/world/map";
+import { HALF_HOLE, HOLES, teeOf } from "@/lib/golf";
+import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/park";
+import { BRIDGE, HUBS, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { CAROUSEL, FERRIS, HOUSES, PARASOLS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 164; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
 const EXTENT = 62;
+
+const mapUp = (x: number, z: number) => (zoneAt(x, z).id === "park" ? -1 : 1);
 
 /** Top-down map of the campus. Click a spot to walk there; M toggles it. */
 export function Minimap() {
@@ -52,32 +56,37 @@ export function Minimap() {
     const s = SIZE / 2 / EXTENT;
     let cx = 0,
       cz = 0;
-    const X = (x: number) => SIZE / 2 + (x - cx) * s;
-    const Z = (z: number) => SIZE / 2 + (z - cz) * s;
+    // up on the map is the way the camera looks: north, but south on the play island
+    let up = 1;
+    const X = (x: number) => SIZE / 2 + (x - cx) * s * up;
+    const Z = (z: number) => SIZE / 2 + (z - cz) * s * up;
 
     let raf = 0;
     const draw = () => {
       cx = myPos.x;
       cz = myPos.z;
+      up = mapUp(cx, cz);
       g.clearRect(0, 0, SIZE, SIZE);
       g.fillStyle = "#8fc0cc";
       g.fillRect(0, 0, SIZE, SIZE);
-      // the island we are on, with its beach
+      // the island we are on, with its beach; the village and the play island are neighbours, so they come together
       const zone = zoneAt(cx, cz);
       const [ox, oz] = zone.pos;
-      for (const [inset, fill] of [
-        [0, zone.sand],
-        [7, zone.id === "village" ? "#a9c18d" : zone.grass],
-      ] as const) {
-        g.fillStyle = fill;
-        g.beginPath();
-        for (let i = 0; i < 90; i++) {
-          const a = (i / 90) * Math.PI * 2;
-          const r = coastR(zone, a) - inset;
-          g.lineTo(X(ox + Math.cos(a) * r), Z(oz + Math.sin(a) * r));
+      const home = zone.id === "village" || zone.id === "park";
+      for (const land of home ? [zoneOf("village"), zoneOf("park")] : [zone])
+        for (const [inset, fill] of [
+          [0, land.sand],
+          [7, home ? "#a9c18d" : land.grass],
+        ] as const) {
+          g.fillStyle = fill;
+          g.beginPath();
+          for (let i = 0; i < 90; i++) {
+            const a = (i / 90) * Math.PI * 2;
+            const r = coastR(land, a) - inset;
+            g.lineTo(X(land.pos[0] + Math.cos(a) * r), Z(land.pos[1] + Math.sin(a) * r));
+          }
+          g.fill();
         }
-        g.fill();
-      }
       // railways, runways and ring roads
       const line = (pts: Vec2[], color: string, width: number) => {
         g.strokeStyle = color;
@@ -90,15 +99,16 @@ export function Minimap() {
         g.strokeStyle = "#e9e3d6";
         g.lineWidth = 2.6 * s;
         g.beginPath();
-        g.arc(X(ox), Z(oz), r * s, (from * Math.PI) / 180, (to * Math.PI) / 180);
+        g.arc(X(home ? 0 : ox), Z(home ? 0 : oz), r * s, (from * Math.PI) / 180 + (up < 0 ? Math.PI : 0), (to * Math.PI) / 180 + (up < 0 ? Math.PI : 0));
         g.stroke();
       };
       for (const l of RAIL_LINES) line([l.from, l.to], "#6b7280", 2.4);
-      const hubs = HUBS.filter((h) => h.zone === zone.id);
+      const hubs = HUBS.filter((h) => h.zone === (home ? "village" : zone.id));
       for (const h of hubs) if (h.kind === "airport") line(runwayEnds(h), "#565d63", 8);
-      if (zone.id === "village") {
+      if (zone.id === "village" || zone.id === "park") {
         ring(PROMENADE_R, PROMENADE_GAP[1], 360 + PROMENADE_GAP[0]);
         for (const lane of villageLanes(PENS.some((p) => p.id === "pond"))) line(lane, "#e9e3d6", 2.4);
+        drawPark(line);
         drawCampus();
       } else {
         for (const r of ringRoads(zone.id)) ring(r);
@@ -137,8 +147,8 @@ export function Minimap() {
       // me: arrow pointing where I face
       const mx = X(myPos.x),
         mz = Z(myPos.z);
-      const fx = Math.sin(myPos.h),
-        fz = Math.cos(myPos.h);
+      const fx = Math.sin(myPos.h) * up,
+        fz = Math.cos(myPos.h) * up;
       g.fillStyle = bodyColor;
       g.strokeStyle = "#0f172a";
       g.lineWidth = 1.5;
@@ -151,6 +161,31 @@ export function Minimap() {
       g.stroke();
       raf = requestAnimationFrame(draw);
     };
+    function drawPark(line: (pts: Vec2[], color: string, width: number) => void) {
+      line([[0, BRIDGE.from], [0, BRIDGE.to]], "#c79a6b", 4);
+      line([[0, BRIDGE.to], GOLF_ENTRY], "#e9e3d6", 2.6);
+      g.lineCap = g.lineJoin = "round";
+      for (const h of HOLES) line(h.line.map(([x, z]): Vec2 => [PARK[0] + x, PARK[1] + z]), "#7dab49", HALF_HOLE * 2);
+      g.lineCap = "butt";
+      g.lineJoin = "miter";
+      g.fillStyle = "#6ca84f";
+      g.fillRect(X(PITCH.pos[0] - PITCH.halfX), Z(PITCH.pos[1] - PITCH.halfZ), PITCH.halfX * 2 * s * up, PITCH.halfZ * 2 * s * up);
+      g.fillStyle = "#4f7d3a";
+      g.fillRect(X(MAZE[0] - 9.2), Z(MAZE[1] - 9.2), 18.4 * s * up, 18.4 * s * up);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = "#0f172a";
+      g.font = "bold 11px sans-serif";
+      HOLES.forEach((h, i) => {
+        const [x, z] = teeOf(h);
+        g.fillText(String(i + 1), X(PARK[0] + x), Z(PARK[1] + z));
+      });
+      g.font = "12px sans-serif";
+      g.fillText("⛳", X(CLUBHOUSE.pos[0]), Z(CLUBHOUSE.pos[1]));
+      g.fillText("⚽", X(PITCH.pos[0]), Z(PITCH.pos[1]));
+      g.fillText("🌿", X(MAZE[0]), Z(MAZE[1]));
+      g.fillText("🤸", X(TRAMPOLINES[1][0]), Z(TRAMPOLINES[1][1]));
+    }
     function drawCampus() {
       // paths
       g.strokeStyle = "#e9e3d6";
@@ -201,7 +236,7 @@ export function Minimap() {
       for (const b of BUILDINGS) {
         const [w, , d] = b.size;
         g.fillStyle = b.roof;
-        g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s, d * s);
+        g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s * up, d * s * up);
         g.font = "14px sans-serif";
         g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
       }
@@ -243,7 +278,7 @@ export function Minimap() {
             className="cursor-pointer rounded-xl"
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
-              const s = SIZE / 2 / EXTENT;
+              const s = (SIZE / 2 / EXTENT) * mapUp(myPos.x, myPos.z);
               const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
               const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
               if (onLand(x, z)) moveTarget.current = [x, z];

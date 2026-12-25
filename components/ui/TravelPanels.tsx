@@ -8,7 +8,7 @@ import {
   REGIONS,
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
-import { rideHome, rideToLandmark } from "@/components/scene/Trip";
+import { rideHome, rideToPark, rideToLandmark } from "@/components/scene/Trip";
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
@@ -59,8 +59,20 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
         >
           <span>🏡 마을로 돌아가기</span>
           <span className="text-sm font-medium">
-            {zoneOf(here).name}에서 {MODE[modeBetween(here, "village")].name}로
+            {here === "park" ? "다리 건너 바로" : `${zoneOf(here).name}에서 ${MODE[modeBetween(here, "village")].name}로`}
           </span>
+        </button>
+      )}
+      {here !== "park" && !query && (
+        <button
+          onClick={() => {
+            setPanel(null);
+            rideToPark();
+          }}
+          className="mb-4 flex min-h-12 w-full items-center justify-between rounded-2xl bg-slate-100 px-4 py-3 text-left font-bold text-ink hover:bg-slate-200"
+        >
+          <span>⛳ 놀이섬 가기</span>
+          <span className="text-sm font-medium text-slate-600">파크 골프, 축구, 트램펄린, 미로</span>
         </button>
       )}
       {!query && <FieldMissionList onGo={go} />}
