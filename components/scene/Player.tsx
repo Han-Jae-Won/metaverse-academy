@@ -17,6 +17,7 @@ import { nearestMonster } from "./Monsters";
 import { endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
+import { RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
@@ -447,6 +448,10 @@ export function Player() {
     const dFishing = Math.hypot(FISHING_ENTRY[0] - pos.current[0], FISHING_ENTRY[1] - pos.current[1]);
     if (!near && dFishing < 2.6) near = "fishing";
     if (!inCircle && dFishing < 1.4) inCircle = "fishing";
+
+    const dRetro = Math.hypot(RETRO_ENTRY[0] - pos.current[0], RETRO_ENTRY[1] - pos.current[1]);
+    if (!near && dRetro < 2.6) near = "retro";
+    if (!inCircle && dRetro < 1.4) inCircle = "retro";
 
     if (!near && inPark) {
       const dGolf = Math.hypot(GOLF_ENTRY[0] - pos.current[0], GOLF_ENTRY[1] - pos.current[1]);

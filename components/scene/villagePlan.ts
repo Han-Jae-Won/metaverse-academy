@@ -44,6 +44,12 @@ export const PARASOLS = [277, 282, 287, 292, 262].map((deg) => polar(deg, 69.5))
 /** Kept free for the fishing pond, its deck and the camera, as [x from, x to, z from, z to]. */
 export const POND_LOT: [number, number, number, number] = [22, 40, 10, 36];
 
+/** Retro corner: shop at RETRO_POS facing south with its yard in front. RETRO_ENTRY is where you step in to play. */
+export const RETRO_POS: [number, number] = [-29.5, 19.5];
+export const RETRO_ENTRY: [number, number] = [RETRO_POS[0] + 0.4, RETRO_POS[1] + 5.6];
+/** Kept free for the shop, the yard and the view of them from the south. */
+export const RETRO_LOT: [number, number, number, number] = [-38, -21.5, 16.5, 34];
+
 /** Solid things, as [x, z, radius]. */
 export const SOLIDS: [number, number, number][] = [
   ...HOUSES.map((h): [number, number, number] => [...h.pos, Math.max(h.w, h.d) / 2 + 0.3]),
@@ -53,6 +59,7 @@ export const SOLIDS: [number, number, number][] = [
   [...CAROUSEL, 4.3],
   [...WINDMILL, 2.6],
   [...LIGHTHOUSE, 2.2],
+  ...[-3, 0, 3].map((dx): [number, number, number] => [RETRO_POS[0] + dx, RETRO_POS[1], 2.4]),
 ];
 
 const inBox = (x: number, z: number, [x0, x1, z0, z1]: [number, number, number, number], pad: number) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
@@ -64,6 +71,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     Math.hypot(x - FERRIS[0], z - FERRIS[1]) > 8 + gap &&
     !FIELDS.some((f) => inBox(x, z, f, gap)) &&
     !inBox(x, z, POND_LOT, 0) &&
+    !inBox(x, z, RETRO_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
   );

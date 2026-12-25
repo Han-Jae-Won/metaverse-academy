@@ -14,6 +14,7 @@ import { joinLobby, leaveLobby } from "@/lib/lobby";
 import { claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { FISHING_STATUS } from "@/lib/fishing";
+import { RETRO_STATUS } from "@/lib/retro";
 import { GOLF_STATUS, isGolf } from "@/lib/leisure";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
@@ -58,7 +59,7 @@ export default function CampusPage() {
     if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : null);
+    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : null);
     const myStatus = () => playing(useStore.getState().panel) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);

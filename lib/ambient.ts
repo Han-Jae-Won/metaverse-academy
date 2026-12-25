@@ -95,6 +95,26 @@ export function tap(freq = 520, gain = 0.3, when = 0) {
   }
 }
 
+/** A short beep like an old game machine. */
+export function blip(freq: number, seconds = 0.08, { to = freq, when = 0, gain = 0.05, type = "square" as OscillatorType } = {}) {
+  try {
+    const c = audio();
+    const t = c.currentTime + when;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + seconds);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + seconds + 0.02);
+  } catch {
+    // no sound on this device
+  }
+}
+
 export function playAmbient(id: SoundId, volume = 0.6) {
   stopAmbient();
   const c = audio();

@@ -53,6 +53,7 @@ const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.Monste
 const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
 const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
+const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -104,6 +105,8 @@ export function Hud() {
               ? "👾 복습 몬스터와"
             : nearby === "fishing"
               ? "🎣 낚시터"
+            : nearby === "retro"
+              ? "🪀 추억의 놀이마당"
             : isGolf(nearby)
               ? nearby === "golf" ? "⛳ 파크 골프" : `⛳ ${nearby!.slice(5)}번 홀에서`
             : nearBuilding
@@ -128,6 +131,8 @@ export function Hud() {
               ? "대결하기"
             : nearby === "fishing"
               ? "낚시하기"
+            : nearby === "retro"
+              ? "놀기"
             : isGolf(nearby)
               ? "치기"
             : nearby === "portal"
@@ -381,6 +386,7 @@ export function Hud() {
       {panel === "account" && <AccountPanel />}
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
+      {panel === "retro" && <RetroPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "fishbook" && <FishBookPanel />}
       {panel === "ranking" && <RankingPanel />}
