@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FIELD_MISSIONS, FIELD_REWARD, type BuildStep, type ChooseStep, type CodeStep, type FieldMission as Mission } from "@/lib/fieldMissions";
+import { FIELD_MISSIONS, FIELD_REWARD, type BuildStep, type ChooseStep, type CodeStep, type FieldMission as Mission, type Step } from "@/lib/fieldMissions";
 import { runCases, type CaseResult } from "@/lib/fieldRunner";
 import { useAdventure } from "@/lib/adventure";
 import { useContent } from "@/lib/content-client";
@@ -58,29 +58,56 @@ export function FieldMission({ landmarkId, onBack }: { landmarkId: string; onBac
       </div>
     );
 
-  const s = m.steps[step];
-  const last = step === m.steps.length - 1;
+  return <StepRunner steps={m.steps} step={step} host={m.host} intro={m.intro} lessons={[m.lesson]} back="← 명소" onBack={onBack} onNext={next} endLabel="미션 마치기" />;
+}
+
+/** One step at a time, with progress, a way back and the lesson to look things up in. Village stories use it as well. */
+export function StepRunner({
+  steps,
+  step,
+  host,
+  intro,
+  lessons,
+  back,
+  onBack,
+  onNext,
+  endLabel,
+}: {
+  steps: Step[];
+  step: number;
+  host?: Mission["host"];
+  intro?: string;
+  lessons: Mission["lesson"][];
+  back: string;
+  onBack: () => void;
+  onNext: () => void;
+  endLabel: string;
+}) {
+  const s = steps[step];
+  const label = step === steps.length - 1 ? endLabel : "다음 →";
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-200">
-          ← 명소
+        <button onClick={onBack} className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-200 pointer-coarse:min-h-10">
+          {back}
         </button>
-        <ProgressBar value={step / m.steps.length} color="bg-accent" />
+        <ProgressBar value={step / steps.length} color="bg-accent" />
         <span className="shrink-0 text-sm font-bold text-slate-500">
-          {step + 1} / {m.steps.length}
+          {step + 1} / {steps.length}
         </span>
       </div>
-      {step === 0 && <p className="text-slate-600">{m.intro}</p>}
-      {s.kind === "choose" && <Choose key={step} s={s} host={m.host} onNext={next} last={last} />}
-      {s.kind === "build" && <Build key={step} s={s} host={m.host} onNext={next} last={last} />}
-      {s.kind === "code" && <Code key={step} s={s} onNext={next} last={last} />}
-      <Review lesson={m.lesson} />
+      {step === 0 && intro && <p className="text-slate-600">{intro}</p>}
+      {s.kind === "choose" && <Choose key={step} s={s} host={host} onNext={onNext} label={label} />}
+      {s.kind === "build" && <Build key={step} s={s} host={host} onNext={onNext} label={label} />}
+      {s.kind === "code" && <Code key={step} s={s} onNext={onNext} label={label} />}
+      {lessons.map((l) => (
+        <Review key={l.id} lesson={l} />
+      ))}
     </div>
   );
 }
 
-type StepProps<T> = { s: T; onNext: () => void; last: boolean };
+type StepProps<T> = { s: T; onNext: () => void; label: string };
 
 function Says({ s, host }: { s: ChooseStep | BuildStep; host: Mission["host"] }) {
   const [ko, setKo] = useState(false);
@@ -120,17 +147,17 @@ function Feedback({ ok, children }: { ok: boolean; children: React.ReactNode }) 
   );
 }
 
-function NextButton({ onNext, last }: { onNext: () => void; last: boolean }) {
+function NextButton({ onNext, label }: { onNext: () => void; label: string }) {
   return (
     <div className="flex justify-end">
       <Button variant="success" onClick={onNext}>
-        {last ? "미션 마치기" : "다음 →"}
+        {label}
       </Button>
     </div>
   );
 }
 
-function Choose({ s, host, onNext, last }: StepProps<ChooseStep> & { host: Mission["host"] }) {
+function Choose({ s, host, onNext, label }: StepProps<ChooseStep> & { host: Mission["host"] }) {
   const options = useMemo(() => shuffle(s.options), [s]);
   const right = s.options[0].text;
   const [tried, setTried] = useState<string[]>([]);
@@ -161,12 +188,12 @@ function Choose({ s, host, onNext, last }: StepProps<ChooseStep> & { host: Missi
         })}
       </div>
       {picked && <Feedback ok={solved}>{solved ? "⭕ 잘 통했어요!" : `${s.options.find((o) => o.text === picked)?.why} 다시 골라 보세요.`}</Feedback>}
-      {solved && <NextButton onNext={onNext} last={last} />}
+      {solved && <NextButton onNext={onNext} label={label} />}
     </div>
   );
 }
 
-function Build({ s, host, onNext, last }: StepProps<BuildStep> & { host: Mission["host"] }) {
+function Build({ s, host, onNext, label }: StepProps<BuildStep> & { host: Mission["host"] }) {
   const tiles = useMemo(() => shuffle([...s.answer, ...s.extra]), [s]);
   const [line, setLine] = useState<number[]>([]);
   const [result, setResult] = useState<"right" | "wrong" | null>(null);
@@ -215,7 +242,7 @@ function Build({ s, host, onNext, last }: StepProps<BuildStep> & { host: Mission
       )}
       {result && <Feedback ok={solved}>{solved ? "⭕ 완벽한 문장이에요!" : `조금 달라요. 힌트: ${s.hint}`}</Feedback>}
       {solved ? (
-        <NextButton onNext={onNext} last={last} />
+        <NextButton onNext={onNext} label={label} />
       ) : (
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => change([])} disabled={!line.length}>
@@ -230,9 +257,15 @@ function Build({ s, host, onNext, last }: StepProps<BuildStep> & { host: Mission
   );
 }
 
-const show = (v: unknown) => (Array.isArray(v) ? `[${v.map((x) => JSON.stringify(x)).join(", ")}]` : JSON.stringify(v));
+/** A value the way Python writes it. */
+const show = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(show).join(", ")}]`
+    : typeof v === "object" && v !== null
+      ? `{${Object.entries(v).map(([k, x]) => `${show(k)}: ${show(x)}`).join(", ")}}`
+      : JSON.stringify(v);
 
-function Code({ s, onNext, last }: StepProps<CodeStep>) {
+function Code({ s, onNext, label }: StepProps<CodeStep>) {
   const [code, setCode] = useState(s.starter);
   const area = useRef<HTMLTextAreaElement>(null);
   const [busy, setBusy] = useState(false);
@@ -331,7 +364,7 @@ function Code({ s, onNext, last }: StepProps<CodeStep>) {
       {solved && (
         <>
           <Feedback ok>🎉 {s.success}</Feedback>
-          <NextButton onNext={onNext} last={last} />
+          <NextButton onNext={onNext} label={label} />
         </>
       )}
     </div>
