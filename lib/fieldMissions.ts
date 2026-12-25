@@ -34,7 +34,7 @@ export type CodeStep = {
   story: string;
   starter: string;
   /** Each case puts these variables in place before the student's code runs. */
-  cases: { vars: Record<string, string | number | (string | number)[]>; expect: string }[];
+  cases: { vars: Record<string, string | number | (string | number)[] | Record<string, string | number>>; expect: string }[];
   hint: string;
   success: string;
 };

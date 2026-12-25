@@ -74,7 +74,7 @@ export const levelUpReward = (level: number) => level * 10;
 /* Daily missions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "pizza" | "surf" | "bottle";
+export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "pizza" | "surf" | "bottle" | "story";
 
 type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -164,6 +164,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "surf30", emoji: "🌊", name: "파도의 친구", desc: "서핑 30번 타기", reward: 80, goal: 30, value: (x) => x.r.counters.surf ?? 0 },
   { id: "bottle1", emoji: "🍾", name: "첫 편지", desc: "바다에서 유리병 편지 1개 찾기", reward: 15, goal: 1, value: (x) => x.r.counters.bottle ?? 0 },
   { id: "bottle40", emoji: "⛵", name: "바다의 우체부", desc: "유리병 편지 40개 찾기", reward: 100, goal: 40, value: (x) => x.r.counters.bottle ?? 0 },
+  { id: "story1", emoji: "📖", name: "마을의 새 친구", desc: "마을 이야기 1장 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.story ?? 0 },
+  { id: "story7", emoji: "🗼", name: "바다를 밝힌 사람", desc: "마을 이야기 \"꺼진 등대\" 끝까지 마치기", reward: 100, goal: 7, value: (x) => x.r.counters.story ?? 0 },
   { id: "streak3", emoji: "🔥", name: "작심삼일 돌파", desc: "3일 연속 출석", reward: 30, goal: 3, value: (x) => x.r.bestStreak },
   { id: "streak7", emoji: "💎", name: "개근상", desc: "7일 연속 출석", reward: 100, goal: 7, value: (x) => x.r.bestStreak },
   { id: "days30", emoji: "📅", name: "단골 학생", desc: "총 30일 출석", reward: 200, goal: 30, value: (x) => x.r.totalDays },

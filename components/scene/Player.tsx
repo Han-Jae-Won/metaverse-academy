@@ -28,6 +28,8 @@ import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
 import { boat, surf, useSea } from "@/lib/seaPlay";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { Board, surfer } from "./Surf";
+import { useStory } from "@/lib/story";
+import { VILLAGERS, isAshore } from "@/lib/storyChapters";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -540,6 +542,11 @@ export function Player() {
         const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
         if (d < 2) near = `golf:${i + 1}`;
       });
+    }
+
+    if (!near) {
+      const v = VILLAGERS.find(({ spot: [x, z] }) => Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.9);
+      if (v && isAshore(v.id, useStory.getState())) near = `villager:${v.id}`;
     }
 
     const monster = nearestMonster();
