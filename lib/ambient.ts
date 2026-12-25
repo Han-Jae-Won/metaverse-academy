@@ -75,6 +75,42 @@ export function splash(gain = 0.25) {
   }
 }
 
+/** The far-off thump of a firework, with a little crackle after it. */
+export function boom(gain = 0.25) {
+  try {
+    const c = audio();
+    const t = c.currentTime + 0.12;
+    const thump = noise(c, 1);
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(420, t);
+    lp.frequency.exponentialRampToValueAtTime(60, t + 0.7);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain * 2, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+    thump.connect(lp).connect(g).connect(c.destination);
+    thump.start(t);
+    thump.stop(t + 0.9);
+    const spit = noise(c, 1);
+    const hp = c.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 3200;
+    const cg = c.createGain();
+    cg.gain.setValueAtTime(0, t);
+    for (let i = 0; i < 14; i++) {
+      const at = t + 0.35 + i * 0.07 + Math.random() * 0.04;
+      cg.gain.setValueAtTime(gain * 0.18 * Math.random(), at);
+      cg.gain.setValueAtTime(0, at + 0.018);
+    }
+    spit.connect(hp).connect(cg).connect(c.destination);
+    spit.start(t);
+    spit.stop(t + 1.6);
+  } catch {
+    // no sound on this device
+  }
+}
+
 /** A short wooden knock: a club on a ball, a ball on a post. */
 export function tap(freq = 520, gain = 0.3, when = 0) {
   try {

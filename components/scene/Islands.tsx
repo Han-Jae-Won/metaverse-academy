@@ -24,6 +24,7 @@ import {
 } from "@/lib/world/map";
 import { bake, type Part } from "./bake";
 import { Kit } from "./kit";
+import { clearOfLamps, lampsOf } from "./lampPlan";
 import { seeded } from "./layout";
 import { weathered } from "./materials";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
@@ -358,6 +359,7 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
     return { at: l.pos, v, end: [v[0] + f[0] * 30, v[1] + f[1] * 30] as Vec2 };
   });
   const roads = ringRoads(region);
+  const lamps = lampsOf(region);
   const rnd = seeded(42 + Math.round(Math.abs(zone.pos[0]) + zone.r));
   const out: Tree[] = [];
   for (let guard = 0; out.length < count && guard < 9000; guard++) {
@@ -366,7 +368,7 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
     if (roads.some((q) => Math.abs(q - r) < 2.8)) continue;
     const x = zone.pos[0] + Math.cos(a) * r;
     const z = zone.pos[1] + Math.sin(a) * r;
-    if (!clearOfTransit(x, z, 2.5)) continue;
+    if (!clearOfTransit(x, z, 2.5) || !clearOfLamps(lamps, x, z)) continue;
     if (HUBS.some((h) => h.zone === zone.id && distToSegment(x, z, zone.pos, h.spot) < 3)) continue;
     if (sites.some((s) => Math.hypot(x - s.at[0], z - s.at[1]) < 8.5 || distToSegment(x, z, s.v, s.end) < 3)) continue;
     // palms like the beach

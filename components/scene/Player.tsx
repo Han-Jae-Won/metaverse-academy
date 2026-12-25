@@ -12,6 +12,8 @@ import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
+import { useFireworks } from "@/lib/fireworks";
+import { reducedMotion } from "@/lib/motion";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
@@ -388,7 +390,8 @@ export function Player() {
       const s = Math.sin(parkTurn.current);
       const c = Math.cos(parkTurn.current);
       farOffset.set(s * CAM_OFFSET.z, CAM_OFFSET.y, c * CAM_OFFSET.z);
-      lookAt.set(-3 * s, 2.1, -3 * c);
+      // tip the view up a little while there are fireworks to watch
+      lookAt.set(-3 * s, useFireworks.getState().show && !reducedMotion() ? 5 : 2.1, -3 * c);
     }
     if (snapView.current) {
       snapView.current = false;

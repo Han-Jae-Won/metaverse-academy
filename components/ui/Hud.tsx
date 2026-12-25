@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChevronDown, CircleHelp, House, Moon, Pencil, Plane, SlidersHorizontal, Smile, Sun, Sunrise, Sunset, UserPlus, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleHelp, House, Moon, Pencil, Plane, SlidersHorizontal, Smile, Sparkles, Sun, Sunrise, Sunset, UserPlus, X, type LucideIcon } from "lucide-react";
 import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, streak, today, useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, OX_O_POS } from "@/components/scene/layout";
@@ -28,6 +28,8 @@ import { isGolf } from "@/lib/leisure";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
+import { launchFireworks } from "@/lib/fireworks";
+import { sendFireworks } from "@/lib/multiplayer";
 import { kstPhase, paletteFor, useTimeOfDay, type TimeMode, type TimePhase } from "@/lib/timeOfDay";
 import { useStudy } from "@/lib/study";
 import { AccountButton, AccountPanel } from "./AccountPanel";
@@ -341,6 +343,18 @@ export function Hud() {
                 <span className="absolute bottom-0 right-1 hidden text-[10px] font-semibold text-slate-400 sm:inline">{i + 1}</span>
               </button>
             ))}
+            <button
+              onClick={() => {
+                const seed = launchFireworks();
+                if (seed === null) useStore.getState().showToast("🎆 지금 불꽃놀이 중이에요. 하늘을 보세요!");
+                else sendFireworks(seed);
+                setEmotesOpen(false);
+              }}
+              className="hud-btn max-sm:col-span-4 sm:h-11"
+              title="불꽃놀이 쏘아 올리기 (같은 캠퍼스 친구에게도 보여요)"
+            >
+              <Sparkles /> 불꽃놀이
+            </button>
             <button onClick={() => shareInvite(hallId)} className="hud-btn max-sm:col-span-4 sm:h-11" title="친구 초대 링크 보내기 (하루 한 번 코인)">
               <UserPlus /> 초대
             </button>
@@ -348,7 +362,7 @@ export function Hud() {
           <button
             onClick={() => setEmotesOpen((o) => !o)}
             className="glass flex h-14 w-14 items-center justify-center rounded-full sm:hidden short:flex"
-            aria-label={emotesOpen ? "동작 닫기" : "동작과 친구 초대"}
+            aria-label={emotesOpen ? "동작 닫기" : "동작, 불꽃놀이, 친구 초대"}
             aria-expanded={emotesOpen}
           >
             {emotesOpen ? <X size={24} /> : <Smile size={26} />}
