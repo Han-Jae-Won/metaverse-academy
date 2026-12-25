@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
+import { AnimalNpcs } from "./AnimalNpcs";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
@@ -20,6 +21,7 @@ import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
 import { RetroCorner } from "./RetroCorner";
+import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
@@ -81,6 +83,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Lamps lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
+      <AnimalNpcs zone="village" />
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
@@ -191,6 +194,8 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const z = Math.sin(a) * r;
     // keep the view from the starting point open
     if ((z > 8 && z < 34 && Math.abs(x) < 12) || !free(x, z) || !lawn(x, z, 1.8)) continue;
+    // open grass where animals roam, so trees do not hide them
+    if (ANIMAL_HOMES.some((h) => h.zone === "village" && Math.hypot(h.home[0] - x, h.home[1] + 1.5 - z) < h.roam + 2)) continue;
     if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 2.2)) continue;
     const k = rnd();
     out.push({ x, z, s: 0.7 + rnd() * 0.6, kind: k < 0.42 ? "pine" : k < 0.8 ? "broad" : k < 0.9 ? "autumn" : "blossom", rot: rnd() * 6 });

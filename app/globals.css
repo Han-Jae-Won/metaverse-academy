@@ -108,6 +108,34 @@ input:focus-visible {
   }
 }
 
+/* Little symbols floating up while an animal greets you. */
+.animal-pop {
+  position: absolute;
+  bottom: 100%;
+  font-size: 22px;
+  opacity: 0;
+  animation: animal-pop 1.5s ease-out 2;
+}
+@keyframes animal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-52px) scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animal-pop {
+    animation: none;
+  }
+}
+
 /* White flash that covers the jump between walking and riding. */
 .trip-cut {
   position: fixed;

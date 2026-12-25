@@ -6,6 +6,7 @@ import { BUILDINGS, CAMPFIRE_POS, FISHING_POS, FISHING_RADIUS, FOUNTAIN_RADIUS, 
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
+import { animalSpots } from "@/components/scene/AnimalNpcs";
 import { monsterSpots } from "@/components/scene/Monsters";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
@@ -132,6 +133,10 @@ export function Minimap() {
       });
       // review monsters
       for (const [mx, mz] of monsterSpots.values()) dot(mx, mz, 4, "#a855f7", "#ffffff");
+      // roaming animals
+      g.font = "11px sans-serif";
+      g.fillStyle = "#0f172a";
+      for (const a of animalSpots.values()) g.fillText(a.emoji, X(a.x), Z(a.z));
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
       // other students
