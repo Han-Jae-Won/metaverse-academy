@@ -19,7 +19,7 @@ import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
-import { MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
+import { LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
@@ -532,6 +532,8 @@ export function Player() {
     if (!near && dHouse < 2.4) near = "myroom";
     const dPizza = Math.hypot(PIZZA_ENTRY[0] - pos.current[0], PIZZA_ENTRY[1] - pos.current[1]);
     if (!near && dPizza < 2.6) near = "pizza";
+    const dLab = Math.hypot(LAB_ENTRY[0] - pos.current[0], LAB_ENTRY[1] - pos.current[1]);
+    if (!near && dLab < 2.6) near = "lab";
 
     const moored = useSea.getState().moored;
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";

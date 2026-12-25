@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { NextLesson } from "./today";
 
 /** What someone picked on the entrance page, carried out once the campus has opened. */
-export type Arrival = { kind: "course"; start: NextLesson | null } | { kind: "monster" } | { kind: "treasure" };
+export type Arrival = { kind: "course"; start: NextLesson | null } | { kind: "monster" } | { kind: "plant" } | { kind: "treasure" };
 
 export const useArrival = create<{
   waiting: Arrival | null;

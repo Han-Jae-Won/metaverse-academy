@@ -199,3 +199,23 @@ input:focus-visible {
     opacity: 0;
   }
 }
+
+/* Water falling from the can in the science lab. */
+.lab-drop {
+  animation: lab-drop 0.62s linear infinite;
+}
+@keyframes lab-drop {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-6px, 132px);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-drop {
+    animation: none;
+  }
+}

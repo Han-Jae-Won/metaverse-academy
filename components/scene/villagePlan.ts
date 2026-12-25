@@ -61,6 +61,12 @@ export const PIZZA_ENTRY: [number, number] = [PIZZA_POS[0], PIZZA_POS[1] + 4.8];
 /** Kept free for the shop, its tables and the view of them from the south. */
 export const PIZZA_LOT: [number, number, number, number] = [20, 32, -32, -18];
 
+/** Science lab on the lawn by the railway station, facing south. LAB_ENTRY is where you step up to the bench. */
+export const LAB_POS: [number, number] = [-33.5, -14];
+export const LAB_ENTRY: [number, number] = [LAB_POS[0], LAB_POS[1] + 4.8];
+/** Kept free for the lab, its garden and the view of them from the south. */
+export const LAB_LOT: [number, number, number, number] = [-39.5, -27.5, -17, -4];
+
 /** Solid things, as [x, z, radius]. */
 export const SOLIDS: [number, number, number][] = [
   ...HOUSES.map((h): [number, number, number] => [...h.pos, Math.max(h.w, h.d) / 2 + 0.3]),
@@ -72,6 +78,7 @@ export const SOLIDS: [number, number, number][] = [
   [...LIGHTHOUSE, 2.2],
   ...[-3, 0, 3].map((dx): [number, number, number] => [RETRO_POS[0] + dx, RETRO_POS[1], 2.4]),
   ...[-2, 2].map((dx): [number, number, number] => [PIZZA_POS[0] + dx, PIZZA_POS[1], 2.5]),
+  ...[-2, 2].map((dx): [number, number, number] => [LAB_POS[0] + dx, LAB_POS[1], 2.5]),
 ];
 
 const inBox = (x: number, z: number, [x0, x1, z0, z1]: [number, number, number, number], pad: number) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
@@ -86,6 +93,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !inBox(x, z, RETRO_LOT, 0) &&
     Math.hypot(x - MY_HOUSE_ENTRY[0], z - MY_HOUSE_ENTRY[1]) > 2.2 + gap &&
     !inBox(x, z, PIZZA_LOT, 0) &&
+    !inBox(x, z, LAB_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
   );
