@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Group } from "three";
-import { PROMENADE_GAP, PROMENADE_R, villageLanes, zoneOf, clearOfTransit, coastR, distToSegment, type Vec2 } from "@/lib/world/map";
+import { JETTY, PROMENADE_GAP, PROMENADE_R, villageLanes, zoneOf, clearOfTransit, coastR, distToSegment, type Vec2 } from "@/lib/world/map";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { Kit } from "./kit";
@@ -352,9 +352,9 @@ function Beach({ lampsOn }: { lampsOn: boolean }) {
     k.pole(0.8, 0.8, 0.16, METAL, 0, 10.1, 0, 16);
     k.cone(0.95, 0.8, "#c8553d", 0, 10.2, 0, 16);
     // jetty for the sailing boats
-    k.frame([0, -77]);
-    for (let i = 0; i < 24; i++) k.box(2.6, 0.12, 0.56, i % 3 ? "#ad7f55" : "#c2946a", 0, 0.2, -9 + i * 0.62);
-    for (const z of [-4, 0, 4]) for (const e of [-1.2, 1.2]) k.pole(0.12, 0.14, 2.6, "#7f5539", e, -1.9, z, 7);
+    k.frame([0, JETTY.from]);
+    for (let i = 0; i < 24; i++) k.box(JETTY.half * 2, 0.1, 0.56, i % 3 ? "#ad7f55" : "#c2946a", 0, 0, 0.28 + i * 0.62);
+    for (const z of [0.4, 4.6, 8.8, 13]) for (const e of [-1, 1]) k.pole(0.12, 0.14, 2.5, "#7f5539", e * (JETTY.half + 0.05), -1.9, z, 7);
     const l = new Kit().frame(LIGHTHOUSE).pole(0.6, 0.6, 1.3, "#fff1cf", 0, 8.8, 0, 14);
     return [k.bake(), l.bake()];
   }, []);
@@ -372,14 +372,13 @@ function Beach({ lampsOn }: { lampsOn: boolean }) {
 }
 
 const BOATS: { at: Vec2; yaw: number; tone: string; roam: number }[] = [
-  { at: [4, -80], yaw: 0.2, tone: "#c8553d", roam: 0 },
   { at: [-4.2, -78], yaw: -0.4, tone: "#2f7f79", roam: 0 },
   { at: [26, -96], yaw: 1.2, tone: "#e9b44c", roam: 9 },
   { at: [92, -44], yaw: 2.2, tone: "#5b6fb0", roam: 12 },
   { at: [-30, -96], yaw: 1.5, tone: "#c8553d", roam: 14 },
 ];
 
-/** Little sailing boats: two at the jetty, the rest drifting off shore. */
+/** Little sailing boats: one at the jetty, the rest drifting off shore. */
 function Boats() {
   const g = useRef<Group>(null);
   const hulls = useMemo(

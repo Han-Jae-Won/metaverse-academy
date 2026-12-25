@@ -72,7 +72,7 @@ export const levelUpReward = (level: number) => level * 10;
 /* Daily missions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro";
+export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "surf" | "bottle";
 
 type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -102,6 +102,8 @@ export const MISSIONS: MissionDef[] = [
   { id: "fish3", counter: "fish", target: 3, text: "낚시터에서 3번 낚기", emoji: "🎣" },
   { id: "retro2", counter: "retro", target: 2, text: "놀이마당에서 옛날 놀이 2판 하기", emoji: "🪀" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
+  { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
+  { id: "bottle2", counter: "bottle", target: 2, text: "배를 타고 유리병 편지 2개 찾기", emoji: "🍾" },
   { id: "shop", counter: "shop", target: 1, text: "상점 구경하기", emoji: "🛍️" },
   { id: "hall2", counter: "hall", target: 2, text: "회화관과 코딩관 모두 가 보기", emoji: "🚪" },
 ];
@@ -151,6 +153,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "retro30", emoji: "🪨", name: "추억 부자", desc: "옛날 놀이 30판", reward: 80, goal: 30, value: (x) => x.r.counters.retro ?? 0 },
   { id: "golf1", emoji: "⛳", name: "첫 홀", desc: "파크 골프 1홀 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.golf ?? 0 },
   { id: "golf45", emoji: "🏌️", name: "필드의 단골", desc: "파크 골프 45홀 마치기", reward: 100, goal: 45, value: (x) => x.r.counters.golf ?? 0 },
+  { id: "surf1", emoji: "🏄", name: "첫 파도", desc: "서핑 1번 타기", reward: 15, goal: 1, value: (x) => x.r.counters.surf ?? 0 },
+  { id: "surf30", emoji: "🌊", name: "파도의 친구", desc: "서핑 30번 타기", reward: 80, goal: 30, value: (x) => x.r.counters.surf ?? 0 },
+  { id: "bottle1", emoji: "🍾", name: "첫 편지", desc: "바다에서 유리병 편지 1개 찾기", reward: 15, goal: 1, value: (x) => x.r.counters.bottle ?? 0 },
+  { id: "bottle40", emoji: "⛵", name: "바다의 우체부", desc: "유리병 편지 40개 찾기", reward: 100, goal: 40, value: (x) => x.r.counters.bottle ?? 0 },
   { id: "streak3", emoji: "🔥", name: "작심삼일 돌파", desc: "3일 연속 출석", reward: 30, goal: 3, value: (x) => x.r.bestStreak },
   { id: "streak7", emoji: "💎", name: "개근상", desc: "7일 연속 출석", reward: 100, goal: 7, value: (x) => x.r.bestStreak },
   { id: "days30", emoji: "📅", name: "단골 학생", desc: "총 30일 출석", reward: 200, goal: 30, value: (x) => x.r.totalDays },

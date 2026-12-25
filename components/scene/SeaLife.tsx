@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Color, Object3D, type InstancedMesh } from "three";
-import { ZONES, coastR } from "@/lib/world/map";
+import { offshore } from "@/lib/world/map";
+import { SURF_SPOT } from "@/lib/sea";
 import { reducedMotion } from "@/lib/motion";
 import { dolphinGeo, fishGeo } from "./fishModel";
 import { SEA_Y } from "./Islands";
@@ -40,17 +41,6 @@ function rand(i: number, j: number, n: number) {
   return s - Math.floor(s);
 }
 
-/** How far a point lies out at sea; negative on land. */
-function offshore(x: number, z: number) {
-  let best = Infinity;
-  for (const zone of ZONES) {
-    const dx = x - zone.pos[0];
-    const dz = z - zone.pos[1];
-    best = Math.min(best, Math.hypot(dx, dz) - coastR(zone, Math.atan2(dz, dx)));
-  }
-  return best;
-}
-
 function cellsAround(cx: number, cz: number): Cell[] {
   const out: Cell[] = [];
   for (const [x, z] of BY_THE_BRIDGE) {
@@ -67,7 +57,7 @@ function cellsAround(cx: number, cz: number): Cell[] {
       const d = Math.hypot(x - cx, z - cz);
       if (d > SIGHT) continue;
       const off = offshore(x, z);
-      if (off < SHORE_GAP || underBridge(x, z) || BY_THE_BRIDGE.some((b) => Math.hypot(b[0] - x, b[1] - z) < 11)) continue;
+      if (off < SHORE_GAP || Math.hypot(x - SURF_SPOT[0], z - SURF_SPOT[1]) < 34 || underBridge(x, z) || BY_THE_BRIDGE.some((b) => Math.hypot(b[0] - x, b[1] - z) < 11)) continue;
       const pod = off > 15 && rand(i, j, 3) < 0.2;
       out.push({ x, z, d, seed: rand(i, j, 4), pod, school: !pod && rand(i, j, 5) < 0.75, jumper: !pod && rand(i, j, 6) < 0.6 });
     }
