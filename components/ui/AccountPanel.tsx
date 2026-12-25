@@ -228,7 +228,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
         className="w-full"
         disabled={busy}
         onClick={() =>
-          window.confirm("기록을 저장한 뒤 이 기기에서 지워요. 감사 일기도 함께 지워져요. 학습 코드를 적어 뒀나요?") && run(logout)
+          window.confirm("기록을 저장한 뒤 이 기기에서 지워요. 감사 일기와 엽서첩도 함께 지워져요. 학습 코드를 적어 뒀나요?") && run(logout)
         }
       >
         로그아웃 (함께 쓰는 컴퓨터라면 꼭!)

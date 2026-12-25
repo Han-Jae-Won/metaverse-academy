@@ -21,7 +21,7 @@ import { useBackButton } from "./useBackButton";
 import { rideHome, skipTrip, useTrip } from "@/components/scene/Trip";
 import { useZone } from "@/lib/zone";
 import { zoneOf } from "@/lib/world/map";
-import { usePhoto } from "@/components/scene/PhotoBooth";
+import { POSE_SECONDS, usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
 import { FishLine } from "./FishLine";
@@ -63,6 +63,8 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
+const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -81,6 +83,7 @@ export function Hud() {
   const playEmote = useStore((s) => s.playEmote);
   const owned = useStore((s) => s.owned);
   const emotes = myEmotes(owned);
+  const aiming = usePhoto((s) => !!s.aim);
   useBackButton();
 
   const [editingName, setEditingName] = useState(false);
@@ -286,6 +289,12 @@ export function Hud() {
             </div>
             <div className="mt-3 grid grid-cols-2 gap-1.5 text-[13px] font-semibold">
               <button
+                onClick={() => setPanel("passport")}
+                className="col-span-2 min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
+              >
+                내 여권과 엽서첩
+              </button>
+              <button
                 onClick={() => setPanel("myroom")}
                 className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
               >
@@ -311,7 +320,7 @@ export function Hud() {
       <OxBanner />
       <PerfBadge />
       <Joystick />
-      <PhotoModal />
+      <PhotoCountdown />
 
       {/* top-right: daily + OX + travel + time + help + graphics/engine */}
       <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4 short:right-2 short:top-2">
@@ -330,7 +339,7 @@ export function Hud() {
       </div>
 
       {/* bottom-centre: enter prompt (on phones it sits between the chat and the stick) */}
-      {nearby && !panel && (
+      {nearby && !panel && !aiming && (
         <div className="fixed bottom-36 left-1/2 z-20 -translate-x-1/2 sm:bottom-24">
           <button
             onClick={() => setPanel(nearby)}
@@ -430,6 +439,8 @@ export function Hud() {
       {panel === "guestbook" && <GuestbookPanel />}
       {panel === "study" && <StudyPanel />}
       {panel === "myroom" && <MyRoomPanel />}
+      {(panel === "passport" || panel === "album") && <PassportPanel tab={panel} />}
+      {panel === "postcard" && <PostcardPanel />}
       {panel === "account" && <AccountPanel />}
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
@@ -758,43 +769,22 @@ function TreasureLine() {
   );
 }
 
-/** Shows a souvenir photo with save and share buttons. */
-function PhotoModal() {
-  const { url, title } = usePhoto();
-  if (!url) return null;
-  const close = () => usePhoto.setState({ url: null });
-  const share = async () => {
-    try {
-      const blob = await (await fetch(url)).blob();
-      const file = new File([blob], "metaverse-academy.jpg", { type: "image/jpeg" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title });
-        return;
-      }
-    } catch {}
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "metaverse-academy.jpg";
-    a.click();
-  };
+/** Counts down to a landmark picture, so you can pose. */
+function PhotoCountdown() {
+  const aim = usePhoto((s) => s.aim);
+  const [left, setLeft] = useState(POSE_SECONDS);
+  useEffect(() => {
+    if (!aim) return;
+    const tick = () => setLeft(Math.max(1, Math.ceil((aim.at - performance.now()) / 1000)));
+    tick();
+    const t = setInterval(tick, 100);
+    return () => clearInterval(t);
+  }, [aim]);
+  if (!aim) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={close}>
-      <div className="w-full max-w-xl rounded-3xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-2 font-bold text-slate-800">📸 기념사진</div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt={title} className="w-full rounded-xl shadow" />
-        <div className="mt-3 flex justify-end gap-2">
-          <button onClick={close} className="rounded-full bg-slate-100 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-200">
-            닫기
-          </button>
-          <a href={url} download="metaverse-academy.jpg" className="rounded-full bg-accent px-4 py-2 font-semibold text-white hover:brightness-110">
-            💾 저장
-          </a>
-          <button onClick={share} className="rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 hover:bg-amber-300">
-            📤 공유
-          </button>
-        </div>
-      </div>
+    <div role="status" className="glass-dark rise pointer-events-none fixed inset-x-0 top-20 z-30 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-2xl px-5 py-3 short:top-16">
+      <span className="text-3xl font-extrabold tabular-nums">{left}</span>
+      <span className="text-sm font-semibold">곧 찍어요. 동작 버튼으로 포즈를 잡아 보세요!</span>
     </div>
   );
 }
