@@ -97,7 +97,7 @@ const PALETTES: Record<TimePhase, TimePalette> = {
     sunIntensity: 0.75,
     hemiSky: "#5b78c4",
     hemiGround: "#2a3550",
-    hemiIntensity: 0.75,
+    hemiIntensity: 0.95,
     skyTint: "#1b2947",
     skyMix: 0.92,
     zenith: "#070d1f",
