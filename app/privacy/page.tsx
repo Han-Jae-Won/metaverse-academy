@@ -22,14 +22,14 @@ export default function PrivacyPage() {
           <ul className="list-inside list-disc">
             <li>별명과 캐릭터 꾸미기 (별명에는 진짜 이름을 쓰지 마세요)</li>
             <li>강의 진도, 시험 점수, 수료증, 게임 최고 점수</li>
-            <li>코인, 아이템, 여권 도장, 출석과 미션 기록, 명상과 집중 시간</li>
+            <li>코인, 아이템, 여권 도장과 받은 날짜, 출석과 미션 기록, 명상과 집중 시간</li>
             <li>초대 링크로 왔다면 초대한 친구의 별명</li>
           </ul>
           <p className="mt-2">학습 코드는 원래 글자를 알아볼 수 없게 바꿔서 저장해요. 그래서 잃어버린 코드를 저희가 찾아 드릴 수는 없어요.</p>
         </section>
         <section>
           <h2 className="font-bold text-ink">이 기기에만 남는 것</h2>
-          <p>감사 일기는 서버로 보내지 않아요. 학습 코드를 받지 않으면 위의 학습 기록도 이 기기에만 남아요.</p>
+          <p>감사 일기와 엽서첩의 사진은 서버로 보내지 않아요. 어느 명소의 엽서를 만들었는지만 학습 기록에 남아요. 학습 코드를 받지 않으면 위의 학습 기록도 이 기기에만 남아요.</p>
         </section>
         <section>
           <h2 className="font-bold text-ink">다른 사람에게 보이는 것</h2>

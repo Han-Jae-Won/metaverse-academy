@@ -46,3 +46,13 @@ test("daily progress comes whole from the later day", () => {
   const t = mergeSaves(null, { adventure: { treasure: { date: "2026-12-24", got: [1] } } }, { adventure: { treasure: { date: "2026-12-23", got: [2, 3] } } });
   assert.deepEqual(t.adventure.treasure, { date: "2026-12-24", got: [1] });
 });
+
+test("stamp days and postcards from both devices are kept", () => {
+  const adv = (o) => ({ adventure: o });
+  const m = mergeSaves(
+    adv({ quizDone: [] }),
+    adv({ quizDone: [], stampDays: { eiffel: "2026-12-25" }, postcards: ["eiffel"] }),
+    adv({ quizDone: [], stampDays: { bigben: "2026-12-24" }, postcards: ["bigben"] }),
+  );
+  assert.deepEqual(m, adv({ quizDone: [], stampDays: { bigben: "2026-12-24", eiffel: "2026-12-25" }, postcards: ["bigben", "eiffel"] }));
+});

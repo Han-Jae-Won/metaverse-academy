@@ -12,6 +12,7 @@ import { useRetro } from "../retro";
 import { usePizza } from "../pizza";
 import { useLeisure } from "../leisure";
 import { useSea } from "../seaPlay";
+import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
 
@@ -261,7 +262,10 @@ export async function login(code: string, keepLocal: boolean) {
     }
     const remote = await api<Remote>("/save");
     // What is on this device belongs to someone else's account: never mix it in.
-    if (!keepLocal || previous) resetStores();
+    if (!keepLocal || previous) {
+      resetStores();
+      await clearCards().catch(() => {});
+    }
     writeLocal(remote.save.main ? mergeSaves(null, readLocal(), remote.save) : readLocal());
     useAccount.setState({ ...loggedOut, accountId: id, rev: remote.rev, base: remote.save.main ? remote.save : null });
   });
@@ -287,7 +291,9 @@ export function clearDevice() {
   timer = undefined;
   useAccount.setState(loggedOut);
   resetStores();
-  window.location.href = "/";
+  const leave = () => (window.location.href = "/");
+  // the postcard pictures too, but never get stuck here because of them
+  Promise.race([clearCards(), new Promise((r) => setTimeout(r, 1500))]).then(leave, leave);
 }
 
 export async function replaceCode() {
