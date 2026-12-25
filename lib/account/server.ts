@@ -16,7 +16,7 @@ const SESSION_DAYS = 180;
 /** Browsers refuse background (keepalive) requests over 64 KB, so saves must stay below that. */
 export const MAX_SAVE_BYTES = 60_000;
 /** Sections a save may contain. The gratitude journal is private and never leaves the device. */
-const SECTIONS = ["main", "adventure", "retention", "invite", "review", "fishing"];
+const SECTIONS = ["main", "adventure", "retention", "invite", "review", "fishing", "retro"];
 
 export type Sql = ReturnType<typeof postgres>;
 let client: Sql | null = null;

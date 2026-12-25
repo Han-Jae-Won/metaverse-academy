@@ -11,7 +11,7 @@ import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { LANDMARKS, ringRoads } from "@/lib/landmarks";
 import { HUBS, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, type Vec2 } from "@/lib/world/map";
-import { CAROUSEL, FERRIS, HOUSES, PARASOLS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
+import { CAROUSEL, FERRIS, HOUSES, PARASOLS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 164; // css px
@@ -192,6 +192,7 @@ export function Minimap() {
         g.fillRect(X(h.pos[0]) - 3, Z(h.pos[1]) - 3, 6, 6);
       }
       g.fillStyle = "#0f172a";
+      g.fillText("🪀", X(RETRO_POS[0]), Z(RETRO_POS[1]));
       g.fillText("🎡", X(FERRIS[0]), Z(FERRIS[1]));
       g.fillText("🎠", X(CAROUSEL[0]), Z(CAROUSEL[1]));
       g.fillText("🌷", X(WINDMILL[0]), Z(WINDMILL[1]));

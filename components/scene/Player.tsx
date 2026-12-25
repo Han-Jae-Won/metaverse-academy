@@ -17,6 +17,7 @@ import { nearestMonster } from "./Monsters";
 import { endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
+import { RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -359,6 +360,10 @@ export function Player() {
     const dFishing = Math.hypot(FISHING_ENTRY[0] - pos.current[0], FISHING_ENTRY[1] - pos.current[1]);
     if (!near && dFishing < 2.6) near = "fishing";
     if (!inCircle && dFishing < 1.4) inCircle = "fishing";
+
+    const dRetro = Math.hypot(RETRO_ENTRY[0] - pos.current[0], RETRO_ENTRY[1] - pos.current[1]);
+    if (!near && dRetro < 2.6) near = "retro";
+    if (!inCircle && dRetro < 1.4) inCircle = "retro";
 
     const monster = nearestMonster();
     if (!near && monster && monster.d < 3) near = "monster";

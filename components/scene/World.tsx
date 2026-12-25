@@ -19,6 +19,7 @@ import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
+import { RetroCorner } from "./RetroCorner";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
@@ -69,6 +70,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <StudyZone lampsOn={lampsOn} />
       <Campfire lampsOn={lampsOn} />
       <FishingPond lampsOn={lampsOn} />
+      <RetroCorner lampsOn={lampsOn} />
       <Lamps lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
