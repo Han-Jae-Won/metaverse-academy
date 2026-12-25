@@ -75,6 +75,26 @@ export function splash(gain = 0.25) {
   }
 }
 
+/** A short wooden knock: a club on a ball, a ball on a post. */
+export function tap(freq = 520, gain = 0.3, when = 0) {
+  try {
+    const c = audio();
+    const t = c.currentTime + when;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq * 1.5, t);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.04);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.18);
+  } catch {
+    // no sound on this device
+  }
+}
+
 export function playAmbient(id: SoundId, volume = 0.6) {
   stopAmbient();
   const c = audio();

@@ -445,7 +445,7 @@ function Continent({ zone }: { zone: Zone }) {
 
 export function Continents() {
   const near = useZone((s) => s.near);
-  return ZONES.filter((z) => z.id !== "village" && near.includes(z.id)).map((z) => <Continent key={z.id} zone={z} />);
+  return ZONES.filter((z) => z.id !== "village" && z.id !== "park" && near.includes(z.id)).map((z) => <Continent key={z.id} zone={z} />);
 }
 
 // ── clouds passed while flying ───────────────────────────────────────────

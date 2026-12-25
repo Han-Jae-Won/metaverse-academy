@@ -14,6 +14,7 @@ import { joinLobby, leaveLobby } from "@/lib/lobby";
 import { claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { FISHING_STATUS } from "@/lib/fishing";
+import { GOLF_STATUS, isGolf } from "@/lib/leisure";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
   ssr: false,
@@ -57,7 +58,8 @@ export default function CampusPage() {
     if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    const myStatus = () => (useStore.getState().panel === "fishing" ? FISHING_STATUS : currentFocusStatus(useStudy.getState()));
+    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : null);
+    const myStatus = () => playing(useStore.getState().panel) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);
     joinLobby(hallId);
@@ -68,10 +70,10 @@ export default function CampusPage() {
     };
 
     const unsub = useStore.subscribe((st, prev) => {
-      if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look || (st.panel === "fishing") !== (prev.panel === "fishing")) {
+      if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look || playing(st.panel) !== playing(prev.panel)) {
         pushProfile();
       }
-      if (st.emote && st.emote !== prev.emote && st.emote !== "fish") sendEmote(st.emote);
+      if (st.emote && st.emote !== prev.emote && st.emote !== "fish" && st.emote !== "golf") sendEmote(st.emote);
     });
     const unsubStudy = useStudy.subscribe(pushProfile);
     // Refresh overhead study countdown for remote peers every 10 seconds while studying
