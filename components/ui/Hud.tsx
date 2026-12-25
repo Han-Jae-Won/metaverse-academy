@@ -72,6 +72,7 @@ const StoryBookPanel = dynamic(() => import("./StoryPanel").then((m) => m.StoryB
 const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
+const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -139,6 +140,8 @@ export function Hud() {
               ? "🏠 내 방"
             : nearby === "pizza"
               ? "🍕 피자 가게"
+            : nearby === "lab"
+              ? "🧪 과학 실험실"
             : nearby === "boat"
               ? "⛵ 배"
             : nearby === "surf"
@@ -472,6 +475,7 @@ export function Hud() {
       {panel?.startsWith("villager:") && <VillagerPanel key={panel} id={panel.slice(9) as VillagerId} />}
       {panel === "story" && <StoryBookPanel />}
       {panel === "pizza" && <PizzaPanel />}
+      {panel?.startsWith("lab") && <LabPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
       {panel === "band" && <BandPanel />}

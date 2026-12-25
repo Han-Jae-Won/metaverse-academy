@@ -10,6 +10,7 @@ import { useReview } from "../review";
 import { useFishing } from "../fishing";
 import { useRetro } from "../retro";
 import { usePizza } from "../pizza";
+import { useLab } from "../lab";
 import { useLeisure } from "../leisure";
 import { useSea } from "../seaPlay";
 import { useBand } from "../band";
@@ -51,7 +52,7 @@ export const useAccount = create<AccountState>()(
 /* ---------------- reading and writing the game's stores ---------------- */
 
 /** To save another store with the account, add it here and to SECTIONS in server.ts. */
-const STORES = { main: useStore, adventure: useAdventure, retention: useRetention, invite: useShare, review: useReview, fishing: useFishing, leisure: useLeisure, retro: useRetro, pizza: usePizza, sea: useSea, band: useBand, story: useStory };
+const STORES = { main: useStore, adventure: useAdventure, retention: useRetention, invite: useShare, review: useReview, fishing: useFishing, leisure: useLeisure, retro: useRetro, pizza: usePizza, lab: useLab, sea: useSea, band: useBand, story: useStory };
 type Section = keyof typeof STORES;
 type AnyStore = {
   getState: () => object;
