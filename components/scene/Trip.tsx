@@ -6,7 +6,7 @@ import { create } from "zustand";
 import type { Group } from "three";
 import { viewPoint, type Landmark } from "@/lib/landmarks";
 import { myPos } from "@/lib/multiplayer";
-import { RAIL_LINES, RUNWAY_LENGTH, hubOf, modeBetween, trackY, zoneAt, zoneOf, type Hub, type TripMode, type Vec2, type ZoneId } from "@/lib/world/map";
+import { RAIL_LINES, RUNWAY_LENGTH, hubOf, modeBetween, trackY, travelZone, zoneAt, zoneOf, type Hub, type TripMode, type Vec2, type ZoneId } from "@/lib/world/map";
 
 /**
  * Riding to another island: by train along the sea railway, or by plane from runway to runway.
@@ -41,8 +41,16 @@ function strip(h: Hub, goal: Vec2): Vec2 {
 function start(to: ZoneId, dest: Vec2, name: string) {
   if (trip.current) return;
   const here: Vec2 = [myPos.x, myPos.z];
-  const zone = zoneAt(...here).id;
-  const mode = modeBetween(zone, to);
+  const at = zoneAt(...here).id;
+  const mode = modeBetween(at, to);
+  if (mode === "car" && at !== to) {
+    // over the footbridge: too short for a ride, so just a fade
+    trip.current = { mode, from: here, to: dest, dest, t0: performance.now(), dur: 0 };
+    useTrip.setState((s) => ({ cut: s.cut + 1 }));
+    return;
+  }
+  const zone = travelZone(at);
+  to = travelZone(to);
   let ride: Pick<Trip, "from" | "to" | "bend">;
   let sec: number;
   if (mode === "train") {
@@ -69,8 +77,11 @@ function start(to: ZoneId, dest: Vec2, name: string) {
 }
 
 export const rideToLandmark = (l: Landmark) => start(l.region, viewPoint(l), l.name);
+/** To the play island. From another continent you travel by way of the village. */
+export const rideToPark = () => start("park", [0, 101], zoneOf("park").name);
 export function rideHome() {
   const from = zoneAt(myPos.x, myPos.z).id;
+  if (from === "park") return start("village", [0, 62], zoneOf("village").name);
   const hub = hubOf("village", modeBetween(from, "village") === "train" ? "station" : "airport")!;
   start("village", hub.drop, zoneOf("village").name);
 }

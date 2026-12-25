@@ -32,7 +32,7 @@ import { Trees, type Tree, type TreeKind } from "./Trees";
 import { trip } from "./Trip";
 
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
-const SEA_Y = -0.35;
+export const SEA_Y = -0.35;
 /** Islands this far from the shore are lost in the haze, so they are not mounted at all. */
 const SIGHT = 190;
 
@@ -445,7 +445,7 @@ function Continent({ zone }: { zone: Zone }) {
 
 export function Continents() {
   const near = useZone((s) => s.near);
-  return ZONES.filter((z) => z.id !== "village" && near.includes(z.id)).map((z) => <Continent key={z.id} zone={z} />);
+  return ZONES.filter((z) => z.id !== "village" && z.id !== "park" && near.includes(z.id)).map((z) => <Continent key={z.id} zone={z} />);
 }
 
 // ── clouds passed while flying ───────────────────────────────────────────

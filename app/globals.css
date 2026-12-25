@@ -80,6 +80,12 @@ body {
 }
 }
 
+/* Fishing coach: let go */
+button[data-coach="release"] {
+  background: #e2e8f0;
+  color: #334155;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {

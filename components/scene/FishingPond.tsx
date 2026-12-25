@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import {
   BoxGeometry,
   BufferAttribute,
@@ -27,6 +28,7 @@ import { useStore } from "@/lib/store";
 import { ROD_TIP } from "./Avatar";
 import { bake, type Part } from "./bake";
 import { FISHING_ENTRY, FISHING_POS, FISHING_RADIUS as R, seeded } from "./layout";
+import { fishGeo } from "./fishModel";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 
 const flat = [-Math.PI / 2, 0, 0] as [number, number, number];
@@ -107,16 +109,6 @@ function pondGeometry() {
   return bake(parts);
 }
 
-const fishGeo = (() => {
-  const parts: Part[] = [
-    { geo: new SphereGeometry(0.3, 14, 10).scale(0.42, 0.62, 1.25), color: "#ffffff" },
-    { geo: new ConeGeometry(0.24, 0.32, 4).scale(0.25, 1, 1), color: "#e8e8e8", at: [0, 0, -0.46], rot: [Math.PI / 2, 0, 0] },
-    { geo: new ConeGeometry(0.14, 0.24, 4).scale(0.25, 1, 1.2), color: "#e8e8e8", at: [0, 0.22, 0], rot: [-0.4, 0, 0] },
-    { geo: new SphereGeometry(0.04, 6, 6), color: "#101010", at: [0.1, 0.05, 0.24] },
-    { geo: new SphereGeometry(0.04, 6, 6), color: "#101010", at: [-0.1, 0.05, 0.24] },
-  ];
-  return bake(parts);
-})();
 const shadowGeo = new SphereGeometry(0.3, 10, 6).scale(0.5, 0.02, 1.4);
 
 const SHADOWS = 6;
@@ -181,6 +173,7 @@ function Tackle() {
   const float = useRef<Group>(null);
   const ripples = useRef<(Mesh | null)[]>([]);
   const fish = useRef<Mesh>(null);
+  const biting = useFishing((s) => s.phase === "bite");
   const seen = useRef<{ phase: FishingPhase; at: number }>({ phase: "ready", at: 0 });
   const line = useMemo(() => {
     const g = new BufferGeometry();
@@ -270,6 +263,10 @@ function Tackle() {
           <cylinderGeometry args={[0.02, 0.02, 0.2, 6]} />
           <meshStandardMaterial color="#ffffff" />
         </mesh>
+        {/* cannot be missed: something is on the hook */}
+        <Html position={[0, 1.15, 0]} center zIndexRange={[12, 0]} style={{ pointerEvents: "none", display: biting ? "block" : "none" }}>
+          <div className="flex h-14 w-14 animate-bounce items-center justify-center rounded-full bg-rose-600 text-4xl font-black text-white shadow-lg">!</div>
+        </Html>
       </group>
       {Array.from({ length: RIPPLES }, (_, i) => (
         <mesh key={i} ref={(el) => void (ripples.current[i] = el)} rotation={flat} visible={false} raycast={() => null}>
