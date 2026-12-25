@@ -75,9 +75,13 @@ export function pickSize(f: Fish, rnd: () => number = Math.random) {
  * The fish pulls left and right on a bar (0..1). Holding the button moves your zone right,
  * letting go lets it drift left. Keep the fish inside the zone until `progress` reaches 1.
  */
+/** practice: the first lesson. guided: the next few, while the button still coaches. */
+export type Fight = Rarity | "practice" | "guided";
 export type Reel = { fish: number; fishV: number; aim: number; turnIn: number; zone: number; zoneV: number; width: number; progress: number };
 
-const FIGHT: Record<Rarity, { width: number; speed: number; rest: number }> = {
+const FIGHT: Record<Fight, { width: number; speed: number; rest: number }> = {
+  practice: { width: 0.46, speed: 0.2, rest: 2 },
+  guided: { width: 0.42, speed: 0.24, rest: 1.8 },
   junk: { width: 0.36, speed: 0.15, rest: 1.6 },
   common: { width: 0.33, speed: 0.32, rest: 1.3 },
   uncommon: { width: 0.29, speed: 0.46, rest: 1.1 },
@@ -85,17 +89,22 @@ const FIGHT: Record<Rarity, { width: number; speed: number; rest: number }> = {
   legend: { width: 0.22, speed: 0.75, rest: 0.85 },
 };
 
-export function startReel(rarity: Rarity): Reel {
-  return { fish: 0.5, fishV: 0, aim: 0.5, turnIn: 0.7, zone: 0.5, zoneV: 0, width: FIGHT[rarity].width, progress: 0.35 };
+export function startReel(fight: Fight): Reel {
+  return { fish: 0.5, fishV: 0, aim: 0.5, turnIn: 0.7, zone: 0.5, zoneV: 0, width: FIGHT[fight].width, progress: 0.35 };
 }
 
 export function inZone(r: Reel) {
   return Math.abs(r.fish - r.zone) <= r.width / 2;
 }
 
+/** What a good player would do now: hold to go right, let go to drift left. Looks a moment ahead, because the zone keeps gliding. */
+export function shouldHold(r: Reel) {
+  return r.zone + r.zoneV * 0.35 < r.fish;
+}
+
 /** Advances the fight by `dt` seconds (changes `r`). */
-export function stepReel(r: Reel, rarity: Rarity, holding: boolean, dt: number, rnd: () => number = Math.random) {
-  const f = FIGHT[rarity];
+export function stepReel(r: Reel, fight: Fight, holding: boolean, dt: number, rnd: () => number = Math.random) {
+  const f = FIGHT[fight];
   r.turnIn -= dt;
   if (r.turnIn <= 0) {
     r.aim = 0.08 + rnd() * 0.84;
@@ -112,5 +121,7 @@ export function stepReel(r: Reel, rarity: Rarity, holding: boolean, dt: number, 
     r.zone = Math.max(half, Math.min(1 - half, r.zone));
     r.zoneV = 0;
   }
-  r.progress = Math.max(0, Math.min(1, r.progress + (inZone(r) ? 0.27 : -0.22) * dt));
+  // the fish never gets away while you are learning
+  const floor = fight === "practice" ? 0.12 : 0;
+  r.progress = Math.max(floor, Math.min(1, r.progress + (inZone(r) ? 0.27 : -0.22) * dt));
 }

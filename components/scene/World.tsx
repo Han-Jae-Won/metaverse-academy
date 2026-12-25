@@ -22,6 +22,7 @@ import { FishingPond } from "./FishingPond";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
+import { SeaLife } from "./SeaLife";
 import { Trees, type Tree } from "./Trees";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
@@ -33,6 +34,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
     <>
       <ZoneTracker />
       <Sea />
+      <SeaLife />
       <Railways />
       <Continents />
       <FlightClouds />

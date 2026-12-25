@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CATCHES, FISH, RARITY, pickCatch, pickSize, startReel, stepReel } from "../lib/fish.ts";
+import { CATCHES, FISH, RARITY, pickCatch, pickSize, shouldHold, startReel, stepReel } from "../lib/fish.ts";
 
 function seeded(seed) {
   let s = seed;
@@ -38,9 +38,27 @@ function winRate(rarity, holds) {
   return wins / 300;
 }
 
+test("someone who only follows the button, half a second late, still lands the fish they learn on", () => {
+  for (const fight of ["practice", "guided"]) {
+    let wins = 0;
+    for (let n = 1; n <= 300; n++) {
+      const rnd = seeded(n * 7919);
+      const r = startReel(fight);
+      const seen = Array(30).fill(false);
+      for (let i = 0; i < 60 * 40 && r.progress > 0 && r.progress < 1; i++) {
+        seen.push(shouldHold(r));
+        stepReel(r, fight, seen.shift(), 1 / 60, rnd);
+      }
+      if (r.progress >= 1) wins++;
+    }
+    assert.ok(wins / 300 > 0.95, `${fight} ${wins / 300}`);
+  }
+});
+
 test("fights are fair: easy fish almost always, the legend often, doing nothing never", () => {
-  const aim = (r) => r.zone + r.zoneV * 0.35 < r.fish;
+  const aim = shouldHold;
   const rates = Object.fromEntries(Object.keys(RARITY).map((k) => [k, winRate(k, aim)]));
+  assert.equal(winRate("practice", aim), 1);
   // someone young: a slower eye, and a quarter of the looks are plain guesses
   const child = (r, rnd) => (rnd() < 0.25 ? rnd() < 0.5 : r.zone < r.fish);
   assert.ok(winRate("common", child) > 0.8);

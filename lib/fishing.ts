@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { splash } from "./ambient";
-import { FISH, RARITY, pickCatch, pickSize, startReel, type Fish, type Reel } from "./fish";
+import { FISH, RARITY, pickCatch, pickSize, startReel, type Fight, type Fish, type Reel } from "./fish";
 import { useRetention } from "./retention";
 import { today, useStore } from "./store";
 import { kstPhase, useTimeOfDay, type TimePhase } from "./timeOfDay";
@@ -13,6 +13,9 @@ export const NEW_FISH_BONUS = 5;
 export const BOOK_BONUS = 100;
 /** Catches that pay coins each day. After that the guide still fills up. */
 export const PAID_CATCHES = 15;
+/** The first catch is a lesson: nothing can go wrong. After that the button still says when to hold for a few more. */
+export const PRACTICE = 1;
+export const COACHED = 3;
 /** Shown over your head to everyone else while you fish. */
 export const FISHING_STATUS = "🎣 낚시 중";
 
@@ -27,6 +30,8 @@ type State = {
   best: Record<string, number>;
   bookDone: boolean;
   paid: { date: string; n: number };
+  /** Things landed since the lesson started; see PRACTICE and COACHED. */
+  learned: number;
 
   phase: FishingPhase;
   hooked: Fish | null;
@@ -38,6 +43,8 @@ type State = {
   hook: () => void;
   land: () => void;
   lose: (why: Miss) => void;
+  /** Start the lesson again. */
+  relearn: () => void;
   /** Take the line in, for example when you walk away. */
   reset: () => void;
 };
@@ -58,6 +65,7 @@ export const useFishing = create<State>()(
       best: {},
       bookDone: false,
       paid: { date: "", n: 0 },
+      learned: 0,
       phase: "ready",
       hooked: null,
       miss: null,
@@ -69,12 +77,15 @@ export const useFishing = create<State>()(
       },
       bite: () => {
         splash(0.3);
-        set({ phase: "bite", hooked: pickCatch(waterPhase()) });
+        let hooked = pickCatch(waterPhase());
+        // the lesson ends with a real, common fish; the big ones wait until you know how
+        while (practising(get()) ? hooked.rarity !== "common" : coached(get()) && RARITY[hooked.rarity].coins > RARITY.uncommon.coins) hooked = pickCatch(waterPhase());
+        set({ phase: "bite", hooked });
       },
       hook: () => {
         const f = get().hooked;
         if (!f) return;
-        reel.current = startReel(f.rarity);
+        reel.current = startReel(fightFor(get(), f));
         set({ phase: "reel" });
       },
       land: () => {
@@ -90,6 +101,7 @@ export const useFishing = create<State>()(
         set({
           phase: "caught",
           hooked: null,
+          learned: get().learned + 1,
           last: { fish, cm, coins, isNew, record },
           paid: { date: today(), n: n + 1 },
           ...(inBook
@@ -104,14 +116,23 @@ export const useFishing = create<State>()(
         }
       },
       lose: (miss) => set({ phase: "missed", miss, hooked: null }),
+      relearn: () => set({ learned: 0, phase: "ready", hooked: null, miss: null, last: null }),
       reset: () => set({ phase: "ready", hooked: null, miss: null, last: null }),
     }),
     {
       name: "metaverse-academy-fishing-v1",
-      partialize: (s) => ({ caught: s.caught, best: s.best, bookDone: s.bookDone, paid: s.paid }),
+      partialize: (s) => ({ caught: s.caught, best: s.best, bookDone: s.bookDone, paid: s.paid, learned: s.learned }),
     },
   ),
 );
+
+export const practising = (s: Pick<State, "learned">) => s.learned < PRACTICE;
+export const coached = (s: Pick<State, "learned">) => s.learned < COACHED;
+
+/** How hard this fish pulls: gently while you are still learning. */
+export function fightFor(s: Pick<State, "learned">, fish: Fish): Fight {
+  return practising(s) ? "practice" : coached(s) ? "guided" : fish.rarity;
+}
 
 export function paidToday(s: Pick<State, "paid">) {
   return s.paid.date === today() ? s.paid.n : 0;
