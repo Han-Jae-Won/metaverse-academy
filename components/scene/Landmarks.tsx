@@ -16,7 +16,7 @@ import { myPos } from "@/lib/multiplayer";
 import { useGraphics } from "@/lib/graphics";
 
 /** Draw distance for models, rings, and name tags. */
-const SHOW_MODEL = 95;
+const SHOW_MODEL = 125;
 const SHOW_RING = 45;
 const SHOW_LABEL = 48;
 

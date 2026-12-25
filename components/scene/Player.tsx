@@ -14,7 +14,8 @@ import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
-import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
+import { endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
+import { HUBS } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 
@@ -56,6 +57,7 @@ export function Player() {
   const camLook = useRef(new Vector3(0, 2.1, -3));
   const steerYaw = useRef<[number, number] | null>(null);
   const lastAutoSpot = useRef<PanelId>(null);
+  const boarded = useRef<Trip | null>(null);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -142,7 +144,11 @@ export function Player() {
     const st = useStore.getState();
     const k = keys.current;
     if (teleportRequest.current) {
-      pos.current = [...teleportRequest.current];
+      const [tx, tz] = teleportRequest.current;
+      const far = Math.hypot(tx - camTarget.current.x, tz - camTarget.current.z) > 30;
+      pos.current = [tx, tz];
+      // do not sweep the camera across the sea
+      if (far) camTarget.current.set(tx, 0, tz);
       teleportRequest.current = null;
       moveTarget.current = null;
       const l = LANDMARKS.find((x) => {
@@ -155,10 +161,10 @@ export function Player() {
     // Riding a plane, train or car to a landmark
     const t = trip.current;
     if (t) {
-      const u = (performance.now() - t.t0) / t.dur;
+      const u = t.dur ? (performance.now() - t.t0) / t.dur : 1;
       if (u >= 1) {
         endTrip();
-        teleportRequest.current = t.to;
+        teleportRequest.current = t.dest;
       } else {
         const p = tripPoint(t, Math.max(0, u));
         pos.current = [p.x, p.z];
@@ -173,7 +179,11 @@ export function Player() {
         const up = t.mode === "plane" ? 7 : t.mode === "train" ? 8 : 6.5;
         const fx = Math.sin(p.yaw),
           fz = Math.cos(p.yaw);
-        camTarget.current.lerp(tmpV.set(p.x, p.y, p.z), Math.min(1, dt * 5));
+        tmpV.set(p.x, p.y, p.z);
+        if (boarded.current !== t && camTarget.current.distanceTo(tmpV) > 12) camTarget.current.copy(tmpV);
+        boarded.current = t;
+        // planes and trains outrun a loose camera
+        camTarget.current.lerp(tmpV, Math.min(1, dt * (t.mode === "car" ? 5 : 14)));
         camOffset.current.lerp(tmpV.set(-fx * back, up, -fz * back), Math.min(1, dt * 2.5));
         camLook.current.lerp(tmpV.set(fx * 8, 1.5, fz * 8), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
@@ -297,6 +307,13 @@ export function Player() {
         const d = Math.hypot(vx - pos.current[0], vz - pos.current[1]);
         if (d < 3.5) near = `landmark:${l.id}`;
         if (d < 1.55) inCircle = `landmark:${l.id}`;
+      }
+    }
+    if (!near) {
+      for (const h of HUBS) {
+        const d = Math.hypot(h.spot[0] - pos.current[0], h.spot[1] - pos.current[1]);
+        if (d < 3) near = h.kind;
+        if (d < 1.5) inCircle = h.kind;
       }
     }
     if (!near && PENS.length) {

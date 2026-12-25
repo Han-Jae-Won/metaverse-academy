@@ -1,0 +1,159 @@
+import type { Region } from "../landmarks";
+
+/**
+ * The world map: a village island in the middle of the sea and one island per continent.
+ * Asia and Europe are linked to the village (and to each other) by sea railways; everywhere else you fly.
+ * Coordinates are [x, z] with north at -z. Nothing here depends on three.js.
+ */
+export type ZoneId = "village" | Region;
+export type Vec2 = [number, number];
+export type Zone = { id: ZoneId; name: string; emoji: string; pos: Vec2; r: number; grass: string; sand: string };
+
+export const ZONES: Zone[] = [
+  { id: "village", name: "학원 마을", emoji: "🏡", pos: [0, 0], r: 74, grass: "#86a552", sand: "#ead9b0" },
+  { id: "asia", name: "아시아", emoji: "🌏", pos: [-190, -300], r: 100, grass: "#84a452", sand: "#e6d6ae" },
+  { id: "europe", name: "유럽", emoji: "🏰", pos: [-560, -90], r: 100, grass: "#7b9f55", sand: "#e3d8bb" },
+  { id: "africa", name: "아프리카", emoji: "🦁", pos: [-560, 480], r: 74, grass: "#c0a65c", sand: "#ecd29a" },
+  { id: "oceania", name: "오세아니아", emoji: "🐨", pos: [150, 640], r: 74, grass: "#c08d5a", sand: "#f3e8c8" },
+  { id: "samerica", name: "남아메리카", emoji: "🦜", pos: [820, 470], r: 74, grass: "#5f9147", sand: "#e8dcb4" },
+  { id: "namerica", name: "북아메리카", emoji: "🌎", pos: [800, -330], r: 74, grass: "#91a35c", sand: "#e2d3ab" },
+];
+const BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z])) as Record<ZoneId, Zone>;
+export const zoneOf = (id: ZoneId) => BY_ID[id];
+
+/** Distance from the zone's centre to its shoreline in a direction (angle from atan2(z, x)). Gently uneven, so islands do not look stamped. */
+export function coastR(zone: Zone, angle: number) {
+  const k = zone.pos[0] * 0.013 + zone.pos[1] * 0.007;
+  return zone.r * (1 + 0.022 * Math.sin(3 * angle + k) + 0.016 * Math.sin(5 * angle + 2 * k + 1));
+}
+
+/** The island at this point, or the closest one when over the sea. */
+export function zoneAt(x: number, z: number): Zone {
+  let best = ZONES[0];
+  let bestD = Infinity;
+  for (const zone of ZONES) {
+    const d = Math.hypot(x - zone.pos[0], z - zone.pos[1]) - zone.r;
+    if (d < bestD) {
+      bestD = d;
+      best = zone;
+    }
+  }
+  return best;
+}
+
+/** How close to the water you can walk. */
+const SHORE = 1.5;
+export function onLand(x: number, z: number) {
+  const zone = zoneAt(x, z);
+  const dx = x - zone.pos[0];
+  const dz = z - zone.pos[1];
+  return Math.hypot(dx, dz) <= coastR(zone, Math.atan2(dz, dx)) - SHORE + 0.01;
+}
+export function clampToLand(x: number, z: number): Vec2 {
+  const zone = zoneAt(x, z);
+  const dx = x - zone.pos[0];
+  const dz = z - zone.pos[1];
+  const d = Math.hypot(dx, dz);
+  const max = coastR(zone, Math.atan2(dz, dx)) - SHORE;
+  return d <= max ? [x, z] : [zone.pos[0] + (dx / d) * max, zone.pos[1] + (dz / d) * max];
+}
+
+// ── airports and stations ────────────────────────────────────────────────
+/** A stop on an island's shore. `out` points from the island centre toward the sea; buildings face the other way. */
+export type Hub = { zone: ZoneId; kind: "airport" | "station"; out: Vec2; building: Vec2; spot: Vec2; drop: Vec2; runway: Vec2 };
+export const RUNWAY_LENGTH = 40;
+
+const TRAIN_ZONES: ZoneId[] = ["village", "asia", "europe"];
+const unit = (x: number, z: number): Vec2 => {
+  const d = Math.hypot(x, z) || 1;
+  return [x / d, z / d];
+};
+function makeHub(zone: Zone, kind: Hub["kind"], out: Vec2): Hub {
+  const at = (back: number): Vec2 => [zone.pos[0] + out[0] * (zone.r - back), zone.pos[1] + out[1] * (zone.r - back)];
+  return { zone: zone.id, kind, out, building: at(22), spot: at(26.4), drop: at(30), runway: at(12.5) };
+}
+export const HUBS: Hub[] = ZONES.flatMap((z) => {
+  if (z.id === "village") return [makeHub(z, "station", [-1, 0]), makeHub(z, "airport", [1, 0])];
+  const home = unit(-z.pos[0], -z.pos[1]);
+  if (TRAIN_ZONES.includes(z.id)) return [makeHub(z, "station", home), makeHub(z, "airport", [-home[0], -home[1]])];
+  return [makeHub(z, "airport", home)];
+});
+export const hubOf = (zone: ZoneId, kind: Hub["kind"]) => HUBS.find((h) => h.zone === zone && h.kind === kind);
+
+// ── railways ─────────────────────────────────────────────────────────────
+export type RailLine = { a: ZoneId; b: ZoneId; from: Vec2; to: Vec2 };
+const PAIRS: [ZoneId, ZoneId][] = [
+  ["village", "asia"],
+  ["village", "europe"],
+  ["asia", "europe"],
+];
+/** Each station has two platforms; lines are handed out so that they never cross. */
+function platform(at: ZoneId, to: ZoneId): Vec2 {
+  const hub = hubOf(at, "station")!;
+  const z = zoneOf(at);
+  const side: Vec2 = [-hub.out[1], hub.out[0]];
+  const lean = (id: ZoneId) => {
+    const d = unit(zoneOf(id).pos[0] - z.pos[0], zoneOf(id).pos[1] - z.pos[1]);
+    return d[0] * side[0] + d[1] * side[1];
+  };
+  const other = TRAIN_ZONES.find((t) => t !== at && t !== to)!;
+  const s = lean(to) > lean(other) ? 4.5 : -4.5;
+  const r = z.r - 13;
+  return [z.pos[0] + hub.out[0] * r + side[0] * s, z.pos[1] + hub.out[1] * r + side[1] * s];
+}
+export const RAIL_LINES: RailLine[] = PAIRS.map(([a, b]) => ({ a, b, from: platform(a, b), to: platform(b, a) }));
+
+const TRACK_TOP = 6;
+const RAMP = 46;
+/** Height of the rail deck `s` units along a line of length `d`: up from the station, level over the sea, down again. */
+export function trackY(s: number, d: number) {
+  const u = Math.max(0, Math.min(1, Math.min(s, d - s) / RAMP));
+  return 0.12 + (TRACK_TOP - 0.12) * u * u * (3 - 2 * u);
+}
+
+/** How you get from one island to another. */
+export type TripMode = "plane" | "train" | "car";
+export function modeBetween(a: ZoneId, b: ZoneId): TripMode {
+  if (a === b) return "car";
+  return TRAIN_ZONES.includes(a) && TRAIN_ZONES.includes(b) ? "train" : "plane";
+}
+
+// ── keeping the ground clear ─────────────────────────────────────────────
+export function distToSegment(px: number, pz: number, [ax, az]: Vec2, [bx, bz]: Vec2) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz || 1)));
+  return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
+}
+export function runwayEnds(h: Hub): [Vec2, Vec2] {
+  const sx = (-h.out[1] * RUNWAY_LENGTH) / 2;
+  const sz = (h.out[0] * RUNWAY_LENGTH) / 2;
+  return [
+    [h.runway[0] - sx, h.runway[1] - sz],
+    [h.runway[0] + sx, h.runway[1] + sz],
+  ];
+}
+/** True when nothing built for travel (runway, terminal, station, rails) is within `gap` of the point. */
+export function clearOfTransit(x: number, z: number, gap: number) {
+  return (
+    HUBS.every(
+      (h) =>
+        distToSegment(x, z, h.building, h.drop) > gap + 4 &&
+        (h.kind === "station" || distToSegment(x, z, ...runwayEnds(h)) > gap + 4),
+    ) && RAIL_LINES.every((l) => distToSegment(x, z, l.from, l.to) > gap + 1.5)
+  );
+}
+
+// ── village streets ──────────────────────────────────────────────────────
+export const PROMENADE_R = 46;
+/** The promenade is open between these angles (degrees, from +x toward +z), where the fishing pond sits. */
+export const PROMENADE_GAP: Vec2 = [12, 62];
+/** Lanes from the plaza to the promenade. They bend round the zoo pens and the side buildings. */
+export function villageLanes(pond: boolean): Vec2[][] {
+  return [
+    [[-7.8, 1.6], [-20, 5.8], [-34, 6.2], [-46, 0]],
+    [[7.8, 1.6], [20, 5.8], [34, 6.2], [46, 0]],
+    pond ? [[0, 8], [0, 17], [7.6, 21], [7.6, 31], [0, 38], [0, 46]] : [[0, 8], [0, 46]],
+    [[-4.7, -6.4], [-8, -14], [-8, -34], [0, -46], [0, -68]],
+  ];
+}

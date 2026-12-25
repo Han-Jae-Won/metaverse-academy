@@ -36,7 +36,7 @@ export function PlazaPanel() {
         </section>
         <section>
           <h3 className="mb-2 font-bold">쉬는 시간엔</h3>
-          <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. ✈️ 명소 가기로 세계 명소를 구경하고 여권 도장도 모아 보세요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
+          <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. 마을 서쪽 🚆 기차역에서 아시아와 유럽으로, 동쪽 ✈️ 공항에서 더 먼 대륙으로 떠나 세계 명소를 구경하고 여권 도장도 모아 보세요. 북쪽으로 걸어가면 풍차 꽃밭과 놀이동산, 바닷가가 나와요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
         </section>
         <section className="rounded-2xl bg-slate-50 p-4">
           <h3 className="mb-2 font-bold">조작법</h3>

@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Map as MapIcon } from "lucide-react";
-import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, doorPoint } from "@/components/scene/layout";
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
 import { monsterSpots } from "@/components/scene/Monsters";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
-import { LANDMARKS } from "@/lib/landmarks";
+import { LANDMARKS, ringRoads } from "@/lib/landmarks";
+import { HUBS, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, type Vec2 } from "@/lib/world/map";
+import { CAROUSEL, FERRIS, HOUSES, PARASOLS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 164; // css px
@@ -58,62 +60,55 @@ export function Minimap() {
       cx = myPos.x;
       cz = myPos.z;
       g.clearRect(0, 0, SIZE, SIZE);
-      g.fillStyle = "#b9cdd2";
+      g.fillStyle = "#8fc0cc";
       g.fillRect(0, 0, SIZE, SIZE);
-      // ground
-      g.fillStyle = "#a9c18d";
-      g.beginPath();
-      g.arc(X(0), Z(0), WORLD_RADIUS * s, 0, Math.PI * 2);
-      g.fill();
-      // paths
-      g.strokeStyle = "#e9e3d6";
-      g.lineWidth = 2.4 * s;
-      for (const b of BUILDINGS) {
-        const [dx, dz] = doorPoint(b);
+      // the island we are on, with its beach
+      const zone = zoneAt(cx, cz);
+      const [ox, oz] = zone.pos;
+      for (const [inset, fill] of [
+        [0, zone.sand],
+        [7, zone.id === "village" ? "#a9c18d" : zone.grass],
+      ] as const) {
+        g.fillStyle = fill;
         g.beginPath();
-        g.moveTo(X(0), Z(0));
-        g.lineTo(X(dx), Z(dz));
-        g.stroke();
+        for (let i = 0; i < 90; i++) {
+          const a = (i / 90) * Math.PI * 2;
+          const r = coastR(zone, a) - inset;
+          g.lineTo(X(ox + Math.cos(a) * r), Z(oz + Math.sin(a) * r));
+        }
+        g.fill();
       }
-      // plaza + fountain
-      g.fillStyle = "#e9e3d6";
-      g.beginPath();
-      g.arc(X(0), Z(0), 8 * s, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#4b9fb0";
-      g.beginPath();
-      g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
-      g.fill();
-      // notice board, guestbook, study zone & campfire
-      g.fillStyle = "#a16207";
-      g.fillRect(X(NOTICE_BOARD[0]) - 2, Z(NOTICE_BOARD[1]) - 2, 4, 4);
-      g.fillStyle = "#0f172a";
-      g.fillRect(X(GUESTBOOK_POS[0]) - 2, Z(GUESTBOOK_POS[1]) - 2, 4, 4);
+      // railways, runways and ring roads
+      const line = (pts: Vec2[], color: string, width: number) => {
+        g.strokeStyle = color;
+        g.lineWidth = width * s;
+        g.beginPath();
+        for (const [x, z] of pts) g.lineTo(X(x), Z(z));
+        g.stroke();
+      };
+      const ring = (r: number, from = 0, to = 360) => {
+        g.strokeStyle = "#e9e3d6";
+        g.lineWidth = 2.6 * s;
+        g.beginPath();
+        g.arc(X(ox), Z(oz), r * s, (from * Math.PI) / 180, (to * Math.PI) / 180);
+        g.stroke();
+      };
+      for (const l of RAIL_LINES) line([l.from, l.to], "#6b7280", 2.4);
+      const hubs = HUBS.filter((h) => h.zone === zone.id);
+      for (const h of hubs) if (h.kind === "airport") line(runwayEnds(h), "#565d63", 8);
+      if (zone.id === "village") {
+        ring(PROMENADE_R, PROMENADE_GAP[1], 360 + PROMENADE_GAP[0]);
+        for (const lane of villageLanes(PENS.some((p) => p.id === "pond"))) line(lane, "#e9e3d6", 2.4);
+        drawCampus();
+      } else {
+        for (const r of ringRoads(zone.id)) ring(r);
+        for (const h of hubs) line([zone.pos, h.spot], "#e9e3d6", 2.4);
+      }
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.font = "11px sans-serif";
-      g.fillText("📖", X(STUDY_ZONE_POS[0]), Z(STUDY_ZONE_POS[1]));
-      g.fillText("🔥", X(CAMPFIRE_POS[0]), Z(CAMPFIRE_POS[1]));
-      // buildings
-      for (const b of BUILDINGS) {
-        const [w, , d] = b.size;
-        g.fillStyle = b.roof;
-        g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s, d * s);
-        g.font = "14px sans-serif";
-        g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
-      }
-      // pens and pond
-      for (const p of PENS) {
-        g.fillStyle = p.id === "pond" ? "#60a5fa" : "#d9b26f";
-        g.beginPath();
-        g.arc(X(p.pos[0]), Z(p.pos[1]), p.r * s, 0, Math.PI * 2);
-        g.fill();
-        const a = ANIMALS.find((x) => x.id === p.id);
-        if (a) {
-          g.font = "10px sans-serif";
-          g.fillText(a.emoji, X(p.pos[0]), Z(p.pos[1]));
-        }
-      }
+      g.font = "14px sans-serif";
+      g.fillStyle = "#0f172a";
+      for (const h of hubs) g.fillText(h.kind === "station" ? "🚆" : "✈️", X(h.building[0]), Z(h.building[1]));
       // landmarks
       g.font = "11px sans-serif";
       for (const l of LANDMARKS) {
@@ -156,6 +151,68 @@ export function Minimap() {
       g.stroke();
       raf = requestAnimationFrame(draw);
     };
+    function drawCampus() {
+      // paths
+      g.strokeStyle = "#e9e3d6";
+      g.lineWidth = 2.4 * s;
+      for (const b of BUILDINGS) {
+        const [dx, dz] = doorPoint(b);
+        g.beginPath();
+        g.moveTo(X(0), Z(0));
+        g.lineTo(X(dx), Z(dz));
+        g.stroke();
+      }
+      // plaza + fountain
+      g.fillStyle = "#e9e3d6";
+      g.beginPath();
+      g.arc(X(0), Z(0), 8 * s, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#4b9fb0";
+      g.beginPath();
+      g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
+      g.fill();
+      // notice board, guestbook, study zone & campfire
+      g.fillStyle = "#a16207";
+      g.fillRect(X(NOTICE_BOARD[0]) - 2, Z(NOTICE_BOARD[1]) - 2, 4, 4);
+      g.fillStyle = "#0f172a";
+      g.fillRect(X(GUESTBOOK_POS[0]) - 2, Z(GUESTBOOK_POS[1]) - 2, 4, 4);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.font = "11px sans-serif";
+      g.fillText("📖", X(STUDY_ZONE_POS[0]), Z(STUDY_ZONE_POS[1]));
+      g.fillText("🔥", X(CAMPFIRE_POS[0]), Z(CAMPFIRE_POS[1]));
+      // the outer village
+      for (const h of HOUSES) {
+        g.fillStyle = h.roof;
+        g.fillRect(X(h.pos[0]) - 3, Z(h.pos[1]) - 3, 6, 6);
+      }
+      g.fillStyle = "#0f172a";
+      g.fillText("🎡", X(FERRIS[0]), Z(FERRIS[1]));
+      g.fillText("🎠", X(CAROUSEL[0]), Z(CAROUSEL[1]));
+      g.fillText("🌷", X(WINDMILL[0]), Z(WINDMILL[1]));
+      g.fillText("🧺", X(STALLS[2].pos[0]), Z(STALLS[2].pos[1]));
+      g.fillText("🏖️", X(PARASOLS[1][0]), Z(PARASOLS[1][1]));
+      // buildings
+      for (const b of BUILDINGS) {
+        const [w, , d] = b.size;
+        g.fillStyle = b.roof;
+        g.fillRect(X(b.pos[0] - w / 2), Z(b.pos[1] - d / 2), w * s, d * s);
+        g.font = "14px sans-serif";
+        g.fillText(b.emoji, X(b.pos[0]), Z(b.pos[1]));
+      }
+      // pens and pond
+      for (const p of PENS) {
+        g.fillStyle = p.id === "pond" ? "#60a5fa" : "#d9b26f";
+        g.beginPath();
+        g.arc(X(p.pos[0]), Z(p.pos[1]), p.r * s, 0, Math.PI * 2);
+        g.fill();
+        const a = ANIMALS.find((x) => x.id === p.id);
+        if (a) {
+          g.font = "10px sans-serif";
+          g.fillText(a.emoji, X(p.pos[0]), Z(p.pos[1]));
+        }
+      }
+    }
     function dot(x: number, z: number, r: number, fill: string, stroke: string) {
       g.fillStyle = fill;
       g.strokeStyle = stroke;
@@ -184,7 +241,7 @@ export function Minimap() {
               const s = SIZE / 2 / EXTENT;
               const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
               const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
-              if (Math.hypot(x, z) <= WORLD_RADIUS) moveTarget.current = [x, z];
+              if (onLand(x, z)) moveTarget.current = [x, z];
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"
           />

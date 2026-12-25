@@ -101,3 +101,23 @@ input:focus-visible {
     animation: none;
   }
 }
+
+/* White flash that covers the jump between walking and riding. */
+.trip-cut {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: #eef5f4;
+  opacity: 0;
+  animation: trip-cut 0.9s ease-out;
+}
+@keyframes trip-cut {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

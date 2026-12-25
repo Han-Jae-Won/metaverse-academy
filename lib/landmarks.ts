@@ -1,4 +1,5 @@
 import type { Spot } from "./world/types";
+import { clearOfTransit, zoneOf } from "./world/map";
 import { ASIA } from "./world/asia";
 import { EUROPE } from "./world/europe";
 import { AFRICA } from "./world/africa";
@@ -33,8 +34,8 @@ export type Landmark = {
   model?: string;
 };
 
-/** Famous places: 4 near the campus, 10 more along the outer world-tour road. Visiting each stamps your travel passport. */
-const CORE: Landmark[] = [
+/** The 14 best-known places, with hand-made models. Each stands on the inner ring of its continent. Visiting stamps your travel passport. */
+const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "eiffel",
     region: "europe",
@@ -43,7 +44,6 @@ const CORE: Landmark[] = [
     city: "프랑스 파리",
     flag: "🇫🇷",
     emoji: "🗼",
-    pos: [-33, -22],
     facts: ["1889년 파리 만국박람회 때 세워진 철탑이에요.", "높이는 약 330m, 계단은 1,600개가 넘어요."],
     phrases: [
       { en: "Excuse me, how do I get to the Eiffel Tower?", ko: "실례합니다, 에펠탑에 어떻게 가나요?" },
@@ -59,7 +59,6 @@ const CORE: Landmark[] = [
     city: "미국 뉴욕",
     flag: "🇺🇸",
     emoji: "🗽",
-    pos: [33, -22],
     facts: ["프랑스가 미국 독립 100주년을 기념해 선물했어요.", "오른손에는 횃불, 왼손에는 독립선언서를 들고 있어요."],
     phrases: [
       { en: "Could you take a picture of us?", ko: "저희 사진 좀 찍어 주시겠어요?" },
@@ -75,7 +74,6 @@ const CORE: Landmark[] = [
     city: "대한민국 서울",
     flag: "🇰🇷",
     emoji: "🗼",
-    pos: [-13, -37],
     facts: ["서울 한가운데 남산 위에 서 있는 전망 타워예요.", "사랑의 자물쇠를 걸어 두는 곳으로 유명해요."],
     phrases: [
       { en: "Where can I buy a ticket?", ko: "표는 어디서 사나요?" },
@@ -91,7 +89,6 @@ const CORE: Landmark[] = [
     city: "이집트 기자",
     flag: "🇪🇬",
     emoji: "🔺",
-    pos: [13, -37],
     facts: ["4,500년도 더 전에 지어진 왕의 무덤이에요.", "가장 큰 쿠푸왕 피라미드는 돌 230만 개로 쌓았어요."],
     phrases: [
       { en: "How much is the entrance fee?", ko: "입장료가 얼마예요?" },
@@ -99,7 +96,6 @@ const CORE: Landmark[] = [
       { en: "It's so hot today!", ko: "오늘 정말 덥네요!" },
     ],
   },
-  // ── 세계 일주 길 (outer ring, r≈58), grouped by region ──
   {
     id: "bigben",
     region: "europe",
@@ -108,7 +104,6 @@ const CORE: Landmark[] = [
     city: "영국 런던",
     flag: "🇬🇧",
     emoji: "🕰️",
-    pos: [0, -58],
     facts: ["빅벤은 원래 시계탑 안의 큰 종 이름이에요.", "탑의 정식 이름은 '엘리자베스 타워'예요."],
     phrases: [
       { en: "What time is it now?", ko: "지금 몇 시예요?" },
@@ -124,7 +119,6 @@ const CORE: Landmark[] = [
     city: "중국 베이징",
     flag: "🇨🇳",
     emoji: "🧱",
-    pos: [34, -47],
     facts: ["북쪽 침입을 막으려고 2,000년 넘게 쌓고 고친 성벽이에요.", "모든 구간을 합치면 2만km가 넘어요."],
     phrases: [
       { en: "Which section is the least crowded?", ko: "어느 구간이 가장 덜 붐벼요?" },
@@ -140,7 +134,6 @@ const CORE: Landmark[] = [
     city: "인도 아그라",
     flag: "🇮🇳",
     emoji: "🕌",
-    pos: [55, -18],
     facts: ["황제 샤 자한이 세상을 떠난 왕비를 위해 지은 무덤이에요.", "하얀 대리석이라 시간에 따라 색이 달라 보여요."],
     phrases: [
       { en: "Do I need to take off my shoes?", ko: "신발을 벗어야 하나요?" },
@@ -156,7 +149,6 @@ const CORE: Landmark[] = [
     city: "일본 시즈오카·야마나시",
     flag: "🇯🇵",
     emoji: "🗻",
-    pos: [55, 18],
     facts: ["높이 3,776m로 일본에서 가장 높은 산이에요.", "지금도 살아 있는 화산이에요."],
     phrases: [
       { en: "How long does it take to climb?", ko: "올라가는 데 얼마나 걸려요?" },
@@ -172,7 +164,6 @@ const CORE: Landmark[] = [
     city: "호주 시드니",
     flag: "🇦🇺",
     emoji: "🎭",
-    pos: [34, 47],
     facts: ["바다 위 조개껍데기나 돛을 닮은 지붕으로 유명해요.", "지붕을 덮은 타일은 100만 장이 넘어요."],
     phrases: [
       { en: "Are there any tickets left for tonight?", ko: "오늘 밤 표가 남아 있나요?" },
@@ -188,7 +179,6 @@ const CORE: Landmark[] = [
     city: "마다가스카르 모론다바",
     flag: "🇲🇬",
     emoji: "🌳",
-    pos: [0, 58],
     facts: ["키 30m에 이르는 바오밥나무들이 길 양옆에 줄지어 서 있어요.", "어떤 나무는 나이가 800살이 넘어요."],
     phrases: [
       { en: "What a beautiful sunset!", ko: "노을이 정말 아름다워요!" },
@@ -204,7 +194,6 @@ const CORE: Landmark[] = [
     city: "브라질 리우데자네이루",
     flag: "🇧🇷",
     emoji: "⛰️",
-    pos: [-34, 47],
     facts: ["코르코바두 언덕 위에서 두 팔을 벌리고 도시를 내려다봐요.", "팔을 벌린 너비가 약 28m예요."],
     phrases: [
       { en: "Is there a train to the top?", ko: "꼭대기까지 가는 기차가 있나요?" },
@@ -220,7 +209,6 @@ const CORE: Landmark[] = [
     city: "페루 쿠스코",
     flag: "🇵🇪",
     emoji: "🏔️",
-    pos: [-55, 18],
     facts: ["해발 2,430m 산꼭대기에 잉카 사람들이 지은 '공중 도시'예요.", "1911년에 세상에 널리 알려졌어요."],
     phrases: [
       { en: "I feel a little dizzy.", ko: "머리가 조금 어지러워요." },
@@ -236,7 +224,6 @@ const CORE: Landmark[] = [
     city: "멕시코 유카탄",
     flag: "🇲🇽",
     emoji: "🛕",
-    pos: [-55, -18],
     facts: ["마야 문명이 세운 계단식 피라미드 '엘 카스티요'가 있어요.", "네 면의 계단을 모두 더하면 365개, 1년의 날 수와 같아요."],
     phrases: [
       { en: "Can we climb the pyramid?", ko: "피라미드에 올라가도 되나요?" },
@@ -252,7 +239,6 @@ const CORE: Landmark[] = [
     city: "이탈리아 로마",
     flag: "🇮🇹",
     emoji: "🏟️",
-    pos: [-34, -47],
     facts: ["약 2,000년 전 로마 시대에 지은 원형 경기장이에요.", "5만 명이 넘는 관중이 들어갈 수 있었어요."],
     phrases: [
       { en: "Is there a guided tour in English?", ko: "영어로 하는 가이드 투어가 있나요?" },
@@ -262,46 +248,57 @@ const CORE: Landmark[] = [
   },
 ];
 
-/**
- * The world-tour belt: three more rings around the campus (r = 80, 100, 120).
- * Slots are handed out by angle, one region after another, so each continent forms its own wedge.
- */
+/** Rings of plots around each continent's centre, as [radius, plots]. */
 const RINGS: [number, number][] = [
-  [80, 30],
-  [100, 38],
-  [120, 32],
+  [30, 8],
+  [56, 15],
+  [82, 22],
 ];
-function placeWorld(list: Spot[]): Landmark[] {
-  const slots: { a: number; r: number }[] = [];
-  RINGS.forEach(([r, n], k) => {
-    for (let i = 0; i < n; i++) slots.push({ r, a: ((i + (k % 2 ? 0.5 : 0)) / n) * Math.PI * 2 });
-  });
-  slots.sort((p, q) => p.a - q.a);
-  // slots alternate rings as the angle grows; group by region in the order of `list`
-  return list.slice(0, slots.length).map((sp, i) => {
-    const { a, r } = slots[i];
-    const pos: [number, number] = [Math.round(Math.sin(a) * r * 10) / 10, Math.round(-Math.cos(a) * r * 10) / 10];
-    return { ...sp, pos, height: 0 };
-  });
-}
-
-export const WORLD_LANDMARKS: Landmark[] = placeWorld([...EUROPE, ...ASIA, ...OCEANIA, ...SAMERICA, ...NAMERICA, ...AFRICA]);
-export const LANDMARKS: Landmark[] = [...CORE, ...WORLD_LANDMARKS];
-
-export const LANDMARK_REWARD = 15;
-/** Radius of the world-tour ring road the outer landmarks sit on. */
-export const TOUR_ROAD_RADIUS = 58;
 export const LANDMARK_RADIUS = 5.5; // collision radius of the monument itself
 
+/** Rings a continent has room for. Each has a road running through it. */
+export function ringRoads(region: Region): number[] {
+  return RINGS.map(([r]) => r).filter((r) => r + 14 < zoneOf(region).r);
+}
+
+/** Give every place of a continent a plot, best-known first, keeping runways, stations and rails clear. */
+function placeRegion(region: Region, list: (Omit<Landmark, "pos">)[]): Landmark[] {
+  const [cx, cz] = zoneOf(region).pos;
+  const roads = ringRoads(region);
+  const out: Landmark[] = [];
+  RINGS.filter(([r]) => roads.includes(r)).forEach(([r, n], k) => {
+    const free: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (k % 2 ? 0.5 : 0)) / n) * Math.PI * 2;
+      const at = (d: number): [number, number] => [Math.round((cx + Math.sin(a) * d) * 10) / 10, Math.round((cz - Math.cos(a) * d) * 10) / 10];
+      const [vx, vz] = at(r + LANDMARK_RADIUS + 4);
+      if (clearOfTransit(...at(r), 6) && clearOfTransit(vx, vz, 1.5)) free.push(at(r));
+    }
+    // a ring that is not full is spread out evenly instead of bunching up on one side
+    const take = Math.min(free.length, list.length - out.length);
+    const from = out.length;
+    for (let i = 0; i < take; i++) out.push({ ...list[from + i], pos: free[Math.floor((i * free.length) / take)] });
+  });
+  if (out.length < list.length) throw new Error(`No room for every landmark in ${region}`);
+  return out;
+}
+
+const WORLD: Spot[] = [...EUROPE, ...ASIA, ...OCEANIA, ...SAMERICA, ...NAMERICA, ...AFRICA];
+const PLACED = new Map(
+  REGIONS.flatMap((g) => placeRegion(g.id, [...CORE.filter((l) => l.region === g.id), ...WORLD.filter((l) => l.region === g.id).map((l) => ({ ...l, height: 0 }))])).map((l) => [l.id, l]),
+);
+export const LANDMARKS: Landmark[] = [...CORE, ...WORLD].map((l) => PLACED.get(l.id)!);
+
+export const LANDMARK_REWARD = 15;
+
 /**
- * Direction (unit xz vector) from a landmark to where you stand to see it.
- * Campus landmarks are viewed from the south; world-tour landmarks from outside the ring,
- * looking back toward the campus, so nothing in the middle blocks the view.
+ * Direction (unit xz vector) from a landmark to where you stand to see it: from outside its ring,
+ * looking back toward the middle of the island, so nothing blocks the view.
  */
 export function viewDir(l: Landmark): [number, number] {
-  const r = Math.hypot(l.pos[0], l.pos[1]);
-  if (r < TOUR_ROAD_RADIUS - 8) return [0, 1];
-  return [l.pos[0] / r, l.pos[1] / r];
+  const [cx, cz] = zoneOf(l.region).pos;
+  const r = Math.hypot(l.pos[0] - cx, l.pos[1] - cz);
+  return [(l.pos[0] - cx) / r, (l.pos[1] - cz) / r];
 }
 
 /** Where you stand to look at a landmark, just outside its footprint. */

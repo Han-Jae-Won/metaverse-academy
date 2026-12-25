@@ -13,7 +13,7 @@ export type Certificate = { courseId: CourseId; issuedAt: string; serial: string
 
 /**
  * Which window is open, or which spot you stand next to. Buildings use their panel name
- * ("course", "games", "breath", "feed:news-top"), plus "plaza", "travel", "landmark:<id>", "animal:<id>".
+ * ("course", "games", "breath", "feed:news-top"), plus "plaza", "travel", "station", "airport", "landmark:<id>", "animal:<id>".
  */
 export type PanelId = string | null;
 export type Emote = EmoteId | null;
