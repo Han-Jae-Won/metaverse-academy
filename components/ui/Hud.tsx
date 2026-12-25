@@ -20,11 +20,15 @@ import { Joystick } from "./Joystick";
 import { useBackButton } from "./useBackButton";
 import { rideHome, skipTrip, useTrip } from "@/components/scene/Trip";
 import { useZone } from "@/lib/zone";
+import { zoneOf } from "@/lib/world/map";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
 import { FishLine } from "./FishLine";
 import { isGolf } from "@/lib/leisure";
+import { useSea } from "@/lib/seaPlay";
+import { boardBoat, goAshore } from "@/components/scene/Boat";
+import { SeaBar } from "./SeaBar";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -55,6 +59,7 @@ const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel
 const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.MonsterPanel), { ssr: false });
 const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
 const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
+const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
@@ -87,7 +92,14 @@ export function Hud() {
       useStudy.getState().startCampfire();
       setPanel(null);
     }
+    // these two act at once instead of opening a window
+    if (panel === "boat" || panel === "ashore") {
+      setPanel(null);
+      if (panel === "boat") boardBoat();
+      else goAshore();
+    }
   }, [panel, setPanel]);
+  const shore = useZone((s) => s.here);
 
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
   const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
@@ -111,6 +123,12 @@ export function Hud() {
               ? "🎣 낚시터"
             : nearby === "retro"
               ? "🪀 추억의 놀이마당"
+            : nearby === "boat"
+              ? "⛵ 배"
+            : nearby === "surf"
+              ? "🏄 서핑"
+            : nearby === "ashore"
+              ? `🏝️ ${zoneOf(shore).name}에`
             : isGolf(nearby)
               ? nearby === "golf" ? "⛳ 파크 골프" : `⛳ ${nearby!.slice(5)}번 홀에서`
             : nearBuilding
@@ -137,6 +155,12 @@ export function Hud() {
               ? "낚시하기"
             : nearby === "retro"
               ? "놀기"
+            : nearby === "boat"
+              ? "타기"
+            : nearby === "surf"
+              ? "하기"
+            : nearby === "ashore"
+              ? "내리기"
             : isGolf(nearby)
               ? "치기"
             : nearby === "portal"
@@ -280,6 +304,7 @@ export function Hud() {
       </div>
 
       <TripBanner />
+      <SeaBar />
       <MonsterNotice />
       <FocusBanner />
       <OxBanner />
@@ -409,6 +434,7 @@ export function Hud() {
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
       {isGolf(panel) && <GolfPanel />}
+      {panel === "surf" && <SurfPanel />}
       {panel === "fishbook" && <FishBookPanel />}
       {panel === "ranking" && <RankingPanel />}
       <RetentionLayer />
@@ -688,7 +714,8 @@ const TRIP_LABEL = { plane: "✈️ 비행기", train: "🚆 기차", car: "🚗
 function HomeButton({ className = "" }: { className?: string }) {
   const away = useZone((s) => s.here !== "village");
   const riding = useTrip((s) => !!s.active);
-  if (!away || riding) return null;
+  const sailing = useSea((s) => s.sailing);
+  if (!away || riding || sailing) return null;
   return (
     <button onClick={rideHome} className={`hud-btn !bg-accent !text-white ${className}`} aria-label="마을로 돌아가기">
       <House />

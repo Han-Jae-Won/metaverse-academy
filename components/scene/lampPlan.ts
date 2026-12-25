@@ -2,7 +2,8 @@ import type { Hall } from "@/lib/halls";
 import { LANDMARKS, LANDMARK_RADIUS, REGIONS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { CLUBHOUSE, GOLF_ENTRY, PARK_LANES, PITCH, TRAMPOLINES, inMaze } from "@/lib/park";
-import { BRIDGE, HUBS, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR, distToSegment, villageLanes, zoneOf, type Vec2, type ZoneId } from "@/lib/world/map";
+import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR, distToSegment, villageLanes, zoneOf, type Vec2, type ZoneId } from "@/lib/world/map";
+import { SURF_ENTRY } from "@/lib/sea";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint } from "./layout";
 import { RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
@@ -74,6 +75,8 @@ function villageLamps(hall: Hall): Lamp[] {
     // the camera of someone fishing stands behind the deck
     distToSegment(x, z, FISHING_POS, [FISHING_ENTRY[0], FISHING_ENTRY[1] - 6]) > 3.5 &&
     far(x, z, RETRO_ENTRY, 2.4) &&
+    far(x, z, SURF_ENTRY, 3) &&
+    far(x, z, [0, JETTY.to], 1.8) &&
     !(hall.kind === "meditation" && !far(x, z, [0, 26], 6.6)) &&
     !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8)));
   const lanes = villageLanes(hall.kind === "meditation");

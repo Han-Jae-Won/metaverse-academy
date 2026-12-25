@@ -55,7 +55,8 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       alz = 0.15,
       arz = -0.15,
       by = 0,
-      bry = 0;
+      bry = 0,
+      spread = 0;
     const e = emoteT.current;
     const p = pose.current;
     if (idle && !emote && !reducedMotion()) {
@@ -117,6 +118,16 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         al = -0.95;
         alz = -0.55;
         break;
+      case "surf":
+        // side on, knees bent, arms out for balance
+        by = -0.12;
+        bx = 0.14;
+        bz = Math.sin(e * 2.6) * 0.07;
+        al = ar = 0.15;
+        alz = 1.3 + Math.sin(e * 3.1) * 0.16;
+        arz = -1.3 + Math.sin(e * 3.1 + 0.6) * 0.16;
+        spread = 0.42;
+        break;
       case "golf": {
         // hands together, arms and club swinging as one
         const a = swingRef?.current ?? 0;
@@ -147,8 +158,8 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       armR.current.rotation.set(ar, 0, arz);
     }
     if (legL.current && legR.current) {
-      legL.current.rotation.x = emote === "sit" ? legX : swing + p.ll;
-      legR.current.rotation.x = emote === "sit" ? legX : -swing + p.lr;
+      legL.current.rotation.x = emote === "sit" ? legX : swing + p.ll + spread;
+      legR.current.rotation.x = emote === "sit" ? legX : -swing + p.lr - spread;
       const sy = emote === "sit" ? 0.13 : 0.55;
       legL.current.position.y = legR.current.position.y = sy + p.by;
     }
