@@ -47,10 +47,14 @@ export function zoneAt(x: number, z: number): Zone {
 export const BRIDGE = { from: 69, to: 96, half: 2 };
 const onBridge = (x: number, z: number) => Math.abs(x) <= BRIDGE.half - 0.4 && z >= BRIDGE.from && z <= BRIDGE.to;
 
+/** Jetty on the village's north beach, where boats leave. Along x = 0, from its end over the water to the sand. */
+export const JETTY = { from: -86, to: -70, half: 1.3 };
+const onJetty = (x: number, z: number) => Math.abs(x) <= JETTY.half - 0.3 && z >= JETTY.from + 0.4 && z <= JETTY.to;
+
 /** How close to the water you can walk. */
 const SHORE = 1.5;
 export function onLand(x: number, z: number) {
-  return onBridge(x, z) || onIsland(x, z);
+  return onBridge(x, z) || onJetty(x, z) || onIsland(x, z);
 }
 function onIsland(x: number, z: number) {
   const zone = zoneAt(x, z);
@@ -61,6 +65,9 @@ function onIsland(x: number, z: number) {
 export function clampToLand(x: number, z: number): Vec2 {
   if (z > BRIDGE.from && z < BRIDGE.to && Math.abs(x) < BRIDGE.half + 2 && !onIsland(x, z)) {
     return [Math.max(0.4 - BRIDGE.half, Math.min(BRIDGE.half - 0.4, x)), z];
+  }
+  if (z < JETTY.to && z > JETTY.from - 2 && Math.abs(x) < JETTY.half + 1.5 && !onIsland(x, z)) {
+    return [Math.max(0.3 - JETTY.half, Math.min(JETTY.half - 0.3, x)), Math.max(JETTY.from + 0.4, z)];
   }
   const zone = zoneAt(x, z);
   const dx = x - zone.pos[0];
@@ -122,6 +129,17 @@ const RAMP = 46;
 export function trackY(s: number, d: number) {
   const u = Math.max(0, Math.min(1, Math.min(s, d - s) / RAMP));
   return 0.12 + (TRACK_TOP - 0.12) * u * u * (3 - 2 * u);
+}
+
+/** How far a point lies out at sea, from the nearest shoreline; negative on land. */
+export function offshore(x: number, z: number) {
+  let best = Infinity;
+  for (const zone of ZONES) {
+    const dx = x - zone.pos[0];
+    const dz = z - zone.pos[1];
+    best = Math.min(best, Math.hypot(dx, dz) - coastR(zone, Math.atan2(dz, dx)));
+  }
+  return best;
 }
 
 /** The play island has no station or airport of its own: its travellers use the village's. */

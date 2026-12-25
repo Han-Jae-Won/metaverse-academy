@@ -24,6 +24,10 @@ import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
+import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
+import { boat, surf, useSea } from "@/lib/seaPlay";
+import { DECK_Y, SailBoat, rock } from "./Boat";
+import { Board, surfer } from "./Surf";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -73,6 +77,8 @@ export function Player() {
   const golfing = useRef(false);
   const club = useRef(0);
   const air = useRef<{ t: number; n: number } | null>(null);
+  const surfing = useRef(false);
+  const surfLook = useRef(3);
   const snapView = useRef(false);
   const parkTurn = useRef(0);
 
@@ -112,6 +118,9 @@ export function Player() {
           trip,
           golf,
           leisure: useLeisure,
+          sea: useSea,
+          boat,
+          surf,
           pos,
           gl,
           scene,
@@ -159,7 +168,7 @@ export function Player() {
     };
   }, []);
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const st = useStore.getState();
     const k = keys.current;
@@ -172,6 +181,7 @@ export function Player() {
       if (far) camTarget.current.set(tx, 0, tz);
       snapView.current = far;
       teleportRequest.current = null;
+      if (useSea.getState().sailing) useSea.setState({ sailing: false });
       moveTarget.current = null;
       const l = LANDMARKS.find((x) => {
         const [vx, vz] = viewPoint(x);
@@ -183,6 +193,7 @@ export function Player() {
     // Riding to a landmark
     const t = trip.current;
     if (t) {
+      if (useSea.getState().sailing) useSea.setState({ sailing: false });
       const u = t.dur ? (performance.now() - t.t0) / t.dur : 1;
       if (u >= 1) {
         endTrip();
@@ -215,6 +226,70 @@ export function Player() {
       }
     }
     if (group.current && !group.current.visible) group.current.visible = true;
+    const tall = gl.domElement.clientHeight > gl.domElement.clientWidth;
+    // Surfing: out on the wave, while your place on the beach is kept for afterwards.
+    if (st.panel === "surf") {
+      const s = surfer();
+      surfing.current = true;
+      moveTarget.current = null;
+      speed.current = 0;
+      group.current?.position.set(s.x, s.y, s.z);
+      group.current?.rotation.set(s.pitch, Math.PI / 2 + s.spin, s.roll);
+      // others see you waiting for waves off the beach, side by side
+      const id = usePeers.getState().myId;
+      myPos.x = SURF_ENTRY[0] - 16 + (id.charCodeAt(0) % 9) * 2.6;
+      myPos.z = -90 - (id.charCodeAt(1) % 4) * 1.6;
+      myPos.h = Math.PI / 2;
+      myPos.m = 0;
+      // from behind and to the side, so you see what comes next; more from behind on an upright phone
+      // and lower while the tall card is up, so it does not cover you
+      const { phase } = useSea.getState();
+      // on a phone the look follows big jumps up, or the score bar would hide you
+      const low = phase === "ride" ? (tall ? -Math.max(0, s.y - 2.4) * 1.5 : 0) : !tall ? 3 : phase === "ready" ? 5 : 2.4;
+      if (tall) camera.position.set(s.x - 11.5, 5.6, SURF_SPOT[1] + 5.4);
+      else camera.position.set(s.x - 6.6, 4.8, SURF_SPOT[1] + 11.5);
+      surfLook.current += (low - surfLook.current) * Math.min(1, dt * 6);
+      camera.lookAt(s.x + (tall ? 5.2 : 3.4), (tall ? -0.6 : 0.7) - surfLook.current, SURF_SPOT[1] + 1);
+      st.setNearby(null);
+      return;
+    }
+    if (surfing.current) {
+      surfing.current = false;
+      camTarget.current.set(pos.current[0], 0, pos.current[1]);
+      snapView.current = true;
+    }
+    // Sailing: up goes ahead and left and right turn, with the camera behind the boat.
+    if (useSea.getState().sailing) {
+      let turn = joystick.x;
+      let go = -joystick.y;
+      if (k.KeyW || k.ArrowUp) go = 1;
+      if (k.KeyS || k.ArrowDown) go = -1;
+      if (k.KeyA || k.ArrowLeft) turn = -1;
+      if (k.KeyD || k.ArrowRight) turn = 1;
+      // a thumb pushed almost sideways means turn, not reverse
+      if (go < 0 && -go < Math.abs(turn)) go = 0;
+      if (st.panel) turn = go = 0;
+      stepBoat(boat, { turn, go, fast: !!(k.ShiftLeft || k.ShiftRight || joystick.run) }, dt);
+      moveTarget.current = null;
+      steerYaw.current = null;
+      pos.current = [boat.x, boat.z];
+      heading.current = boat.yaw;
+      speed.current = 0;
+      Object.assign(myPos, { x: boat.x, z: boat.z, h: boat.yaw, m: 0 });
+      const r = rock(clock.elapsedTime);
+      group.current?.position.set(boat.x, DECK_Y + r.y, boat.z);
+      group.current?.rotation.set(r.pitch - boat.v * 0.002, boat.yaw, r.roll + turn * boat.v * 0.006);
+      const fx = Math.sin(boat.yaw);
+      const fz = Math.cos(boat.yaw);
+      camTarget.current.lerp(tmpV.set(boat.x, 0, boat.z), Math.min(1, dt * 7));
+      const back = (tall ? 14.5 : 12) + Math.abs(boat.v) * 0.09;
+      camOffset.current.lerp(tmpV.set(-fx * back, tall ? 7.6 : 6.4, -fz * back), Math.min(1, dt * 2.6));
+      camLook.current.lerp(tmpV.set(fx * 7, 1.6, fz * 7), Math.min(1, dt * 3));
+      camera.position.copy(camTarget.current).add(camOffset.current);
+      camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
+      st.setNearby(landing(boat.x, boat.z) ? "ashore" : null);
+      return;
+    }
     // Fishing: stand at a free place on the deck, facing the water; step back to the ring afterwards.
     const fishing = st.panel === "fishing";
     if (fishing) {
@@ -345,7 +420,7 @@ export function Player() {
 
     if (group.current) {
       group.current.position.set(pos.current[0], y, pos.current[1]);
-      group.current.rotation.y = heading.current;
+      group.current.rotation.set(0, heading.current, 0);
     }
 
     // Follow camera
@@ -365,7 +440,6 @@ export function Player() {
       // behind the ball, looking where you aim, with the ball above the golf strip and the flag below the top bar
       const fx = Math.sin(golf.yaw);
       const fz = Math.cos(golf.yaw);
-      const tall = gl.domElement.clientHeight > gl.domElement.clientWidth;
       const back = tall ? 10 : 9;
       farOffset.set(-fx * back, tall ? 4.6 : 5, -fz * back);
       // the score card is taller than the strip you play with
@@ -449,6 +523,11 @@ export function Player() {
     const dRetro = Math.hypot(RETRO_ENTRY[0] - pos.current[0], RETRO_ENTRY[1] - pos.current[1]);
     if (!near && dRetro < 2.6) near = "retro";
 
+    const moored = useSea.getState().moored;
+    if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";
+    if (!near && moored && Math.hypot(moored.spot[0] - pos.current[0], moored.spot[1] - pos.current[1]) < 2.6) near = "boat";
+    if (!near && Math.hypot(SURF_ENTRY[0] - pos.current[0], SURF_ENTRY[1] - pos.current[1]) < 2.4) near = "surf";
+
     if (!near && inPark) {
       const dGolf = Math.hypot(GOLF_ENTRY[0] - pos.current[0], GOLF_ENTRY[1] - pos.current[1]);
       if (dGolf < 2.6) near = "golf";
@@ -467,14 +546,21 @@ export function Player() {
   const isFishing = useStore((s) => s.panel === "fishing");
   const golfPanel = useStore((s) => isGolf(s.panel));
   const golfPose = useLeisure((s) => (s.phase === "aim" || s.phase === "charge" || s.phase === "roll" ? "golf" : s.phase === "done" && s.result?.holed ? "cheer" : null));
-  const activeEmote = isFishing ? "fish" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
+  const sailing = useSea((s) => s.sailing);
+  const onBoard = useStore((s) => s.panel === "surf");
+  const standing = useSea((s) => s.phase === "ride");
+  const activeEmote = onBoard ? (standing ? "surf" : "sit") : sailing ? emote ?? "sit" : isFishing ? "fish" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>
     <TripVehicle color={color} hat={hat} look={look} />
-    {look.pet && <Pet kind={look.pet} follow={group} />}
-    <group ref={group}>
+    {look.pet && !sailing && !onBoard && <Pet kind={look.pet} follow={group} />}
+    <group ref={group} rotation-order="YXZ">
+      {sailing && <SailBoat tone={color} />}
+      {onBoard && <Board tone={color} />}
+      <group position={[0, 0, sailing ? -1.05 : 0]}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
+      </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {myBubble && <ChatBubble text={myBubble.text} />}

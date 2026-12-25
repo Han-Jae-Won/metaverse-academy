@@ -17,7 +17,7 @@ export type Certificate = { courseId: CourseId; issuedAt: string; serial: string
  */
 export type PanelId = string | null;
 /** "fish" and "golf" are poses held while you play, never picked from the emote bar. */
-export type Emote = EmoteId | "fish" | "golf" | null;
+export type Emote = EmoteId | "fish" | "golf" | "surf" | null;
 
 type Persisted = {
   name: string;

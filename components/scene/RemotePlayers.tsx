@@ -9,8 +9,12 @@ import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { GOLF_STATUS } from "@/lib/leisure";
+import { SAIL_STATUS, SURF_STATUS } from "@/lib/seaPlay";
 import { bounce, onTrampoline } from "@/lib/park";
 import { Avatar } from "./Avatar";
+import { DECK_Y, SailBoat, rock } from "./Boat";
+import { SEA_Y } from "./Islands";
+import { Board } from "./Surf";
 import { Pet } from "./Pet";
 import { ChatBubble } from "./Player";
 
@@ -49,7 +53,9 @@ function RemotePlayer({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [peer, now]);
 
-  useFrame(({ camera }, rawDt) => {
+  const sailing = peer?.status === SAIL_STATUS;
+  const surfing = peer?.status === SURF_STATUS;
+  useFrame(({ camera, clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const target = peerPositions.get(id);
     if (!target || !g.current) return;
@@ -69,9 +75,11 @@ function RemotePlayer({ id }: { id: string }) {
     c.h += dh * k;
     speed.current += (target.m - speed.current) * k;
     air.current = onTrampoline(c.x, c.z) ? air.current + dt : 0;
-    g.current.position.set(c.x, air.current ? bounce(air.current).y : 0, c.z);
+    const sway = rock(clock.elapsedTime + c.x);
+    g.current.position.set(c.x, sailing ? DECK_Y + sway.y : surfing ? SEA_Y + 0.15 + sway.y : air.current ? bounce(air.current).y : 0, c.z);
+    g.current.rotation.z = sailing || surfing ? sway.roll : 0;
     // hidden while riding over the sea, and when on another island
-    const seen = onLand(c.x, c.z) && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 170;
+    const seen = (sailing || surfing || onLand(c.x, c.z)) && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 170;
     g.current.visible = seen;
     if (tag.current) tag.current.style.display = seen ? "" : "none";
     g.current.rotation.y = c.h;
@@ -80,14 +88,18 @@ function RemotePlayer({ id }: { id: string }) {
   if (!peer) return null;
   const t = Date.now();
   const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
-  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status === GOLF_STATUS ? "golf" : peer.status ? "sit" : null);
+  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status === GOLF_STATUS ? "golf" : surfing ? "surf" : peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
     <>
-    {peer.look?.pet && <Pet kind={peer.look.pet} follow={g} />}
-    <group ref={g} position={[0, -100, 0]}>
+    {peer.look?.pet && !sailing && !surfing && <Pet kind={peer.look.pet} follow={g} />}
+    <group ref={g} position={[0, -100, 0]} rotation-order="YXZ">
+      {sailing && <SailBoat tone={peer.color} />}
+      {surfing && <Board tone={peer.color} />}
+      <group position={[0, 0, sailing ? -1.05 : 0]}>
       <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} idle="player" />
+      </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div ref={tag} className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}

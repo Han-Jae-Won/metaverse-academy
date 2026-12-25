@@ -9,19 +9,21 @@ import { npcPositions } from "@/components/scene/Npcs";
 import { animalSpots } from "@/components/scene/AnimalNpcs";
 import { monsterSpots } from "@/components/scene/Monsters";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
-import { useStore } from "@/lib/store";
+import { today, useStore } from "@/lib/store";
 import { LANDMARKS, ringRoads } from "@/lib/landmarks";
 import { HALF_HOLE, HOLES, teeOf } from "@/lib/golf";
 import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/park";
-import { BRIDGE, HUBS, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
+import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { CAROUSEL, FERRIS, HOUSES, PARASOLS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
+import { BERTH, SURF_ENTRY, bottlesOf } from "@/lib/sea";
+import { bottlesGotToday, useSea } from "@/lib/seaPlay";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 164; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
 const EXTENT = 62;
 
-const mapUp = (x: number, z: number) => (zoneAt(x, z).id === "park" ? -1 : 1);
+const mapUp = (x: number, z: number) => (!useSea.getState().sailing && zoneAt(x, z).id === "park" ? -1 : 1);
 
 /** Top-down map of the campus. Click a spot to walk there; M toggles it. */
 export function Minimap({ children }: { children?: ReactNode }) {
@@ -109,6 +111,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
       if (zone.id === "village" || zone.id === "park") {
         ring(PROMENADE_R, PROMENADE_GAP[1], 360 + PROMENADE_GAP[0]);
         for (const lane of villageLanes(PENS.some((p) => p.id === "pond"))) line(lane, "#e9e3d6", 2.4);
+        line([[0, JETTY.from], [0, JETTY.to]], "#c79a6b", 3);
         drawPark(line);
         drawCampus();
       } else {
@@ -131,6 +134,19 @@ export function Minimap({ children }: { children?: ReactNode }) {
       treasureSpots().forEach(([tx, tz], i) => {
         if (!got.includes(i)) dot(tx, tz, 3.5, "#facc15", "#92400e");
       });
+      // bottles at sea, your boat and the surf beach
+      const sea = useSea.getState();
+      const found = bottlesGotToday(sea);
+      g.font = "12px sans-serif";
+      g.fillStyle = "#0f172a";
+      bottlesOf(today()).forEach(({ at: [bx, bz] }, i) => {
+        if (!found.includes(i)) g.fillText("🍾", X(bx), Z(bz));
+      });
+      if (!sea.sailing) {
+        const b = sea.moored?.boat ?? BERTH;
+        g.fillText("⛵", X(b.x), Z(b.z));
+      }
+      g.fillText("🏄", X(SURF_ENTRY[0]), Z(SURF_ENTRY[1]));
       // review monsters
       for (const [mx, mz] of monsterSpots.values()) dot(mx, mz, 4, "#a855f7", "#ffffff");
       // roaming animals
@@ -287,7 +303,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
               const s = (SIZE / 2 / EXTENT) * mapUp(myPos.x, myPos.z);
               const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
               const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
-              if (onLand(x, z)) moveTarget.current = [x, z];
+              if (onLand(x, z) && !useSea.getState().sailing) moveTarget.current = [x, z];
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"
           />
