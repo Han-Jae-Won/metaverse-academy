@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { monsterSpots } from "@/components/scene/Monsters";
 import { teleportRequest } from "@/components/scene/Player";
+import { LAB_ENTRY } from "@/components/scene/villagePlan";
 import { TREASURE_COUNT, treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { useArrival } from "@/lib/arrival";
 import { useStore } from "@/lib/store";
@@ -23,6 +24,11 @@ export function ArrivalGuide() {
       if (waiting.kind === "course") {
         useArrival.setState({ start: waiting.start });
         s.setPanel("course");
+        return done();
+      }
+      if (waiting.kind === "plant") {
+        teleportRequest.current = [...LAB_ENTRY];
+        s.setPanel("lab:plant");
         return done();
       }
       if (waiting.kind === "treasure") {
