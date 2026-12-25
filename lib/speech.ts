@@ -50,8 +50,11 @@ function isMobile() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
+/** `word` gets the position in the text of each word as it is spoken; not every voice reports it. */
+export type SpeechEvents = { word?: (at: number) => void; end?: () => void };
+
 /** Speak English text. Returns false when the browser has no speech support at all. */
-export function speakEn(text: string, rate = 0.9): boolean {
+export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
   if (!supported()) {
     toast(isInAppBrowser() ? "🔇 이 앱 안 브라우저는 음성을 지원하지 않아요. 크롬이나 사파리로 열어 주세요" : "🔇 이 브라우저는 음성 재생을 지원하지 않아요");
     return false;
@@ -70,7 +73,12 @@ export function speakEn(text: string, rate = 0.9): boolean {
   u.onstart = () => {
     started = true;
   };
+  if (on) {
+    u.onboundary = (e) => current === u && e.name !== "sentence" && on.word?.(e.charIndex);
+    u.onend = () => current === u && on.end?.();
+  }
   u.onerror = (e) => {
+    if (current === u) on?.end?.();
     if (e.error === "interrupted" || e.error === "canceled") return;
     toast(e.error === "not-allowed" ? "🔊 한 번 더 눌러 주세요" : "🔇 음성을 재생하지 못했어요. 볼륨과 무음 모드를 확인해 주세요");
   };
@@ -100,5 +108,6 @@ export function speakEn(text: string, rate = 0.9): boolean {
 }
 
 export function stopSpeaking() {
+  current = null;
   if (supported()) window.speechSynthesis.cancel();
 }

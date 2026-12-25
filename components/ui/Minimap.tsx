@@ -14,7 +14,7 @@ import { LANDMARKS, ringRoads } from "@/lib/landmarks";
 import { HALF_HOLE, HOLES, teeOf } from "@/lib/golf";
 import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/park";
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
-import { CAROUSEL, FERRIS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
+import { BOOK_POS, CAROUSEL, FERRIS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { BERTH, SURF_ENTRY, bottlesOf } from "@/lib/sea";
 import { bottlesGotToday, useSea } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
@@ -266,6 +266,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
       g.fillStyle = "#0f172a";
       g.fillText("🏠", X(MY_HOUSE.pos[0]), Z(MY_HOUSE.pos[1]));
       g.fillText("🪀", X(RETRO_POS[0]), Z(RETRO_POS[1]));
+      g.fillText("📖", X(BOOK_POS[0]), Z(BOOK_POS[1]));
       g.fillText("🍕", X(PIZZA_POS[0]), Z(PIZZA_POS[1]));
       g.fillText("🧪", X(LAB_POS[0]), Z(LAB_POS[1]));
       g.fillText("🎡", X(FERRIS[0]), Z(FERRIS[1]));

@@ -66,6 +66,7 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const BooksPanel = dynamic(() => import("./BooksPanel").then((m) => m.BooksPanel), { ssr: false });
 const VillagerPanel = dynamic(() => import("./StoryPanel").then((m) => m.VillagerPanel), { ssr: false });
 const StoryBookPanel = dynamic(() => import("./StoryPanel").then((m) => m.StoryBookPanel), { ssr: false });
 const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
@@ -135,6 +136,8 @@ export function Hud() {
               ? "🎣 낚시터"
             : nearby === "retro"
               ? "🪀 추억의 놀이마당"
+            : nearby === "books"
+              ? "📖 그림책 나무"
             : nearby === "myroom"
               ? "🏠 내 방"
             : nearby === "pizza"
@@ -175,6 +178,8 @@ export function Hud() {
               ? "낚시하기"
             : nearby === "retro"
               ? "놀기"
+            : nearby === "books"
+              ? "책 읽기"
             : nearby === "boat"
               ? "타기"
             : nearby === "surf"
@@ -467,6 +472,7 @@ export function Hud() {
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
+      {panel === "books" && <BooksPanel />}
       {panel?.startsWith("villager:") && <VillagerPanel key={panel} id={panel.slice(9) as VillagerId} />}
       {panel === "story" && <StoryBookPanel />}
       {panel === "pizza" && <PizzaPanel />}

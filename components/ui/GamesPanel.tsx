@@ -15,7 +15,7 @@ import ParsonsGame from "@/components/games/ParsonsGame";
 import TypingGame from "@/components/games/TypingGame";
 import RobotGame from "@/components/games/RobotGame";
 import { teleportRequest } from "@/components/scene/Player";
-import { LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "@/components/scene/villagePlan";
+import { BOOK_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "@/components/scene/villagePlan";
 import { Modal } from "./Modal";
 
 type GameInfo = { title: string; emoji: string; desc: string; color: string; Component: ComponentType<GameProps> };
@@ -80,6 +80,19 @@ export function GamesPanel() {
         <span className="min-w-0">
           <span className="block font-bold text-ink">추억의 놀이마당으로 가기</span>
           <span className="block break-keep text-sm text-slate-600">비석치기, 제기차기, 딱지치기, 공기놀이, 무궁화 꽃이 피었습니다</span>
+        </span>
+      </button>
+      <button
+        onClick={() => {
+          teleportRequest.current = [...BOOK_ENTRY];
+          setPanel("books");
+        }}
+        className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200"
+      >
+        <span className="text-2xl">📖</span>
+        <span className="min-w-0">
+          <span className="block font-bold text-ink">그림책 나무로 가기</span>
+          <span className="block break-keep text-sm text-slate-600">영어 그림책을 듣고, 맞는 그림을 고르고, 따라 말하기</span>
         </span>
       </button>
       <button
