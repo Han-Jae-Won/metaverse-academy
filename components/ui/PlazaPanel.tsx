@@ -3,6 +3,7 @@
 import { courseList, useContent } from "@/lib/content-client";
 import { HALLS } from "@/lib/halls";
 import { progressOf, useStore } from "@/lib/store";
+import { goFishing } from "./FishLine";
 import { Button, Modal, ProgressBar } from "./Modal";
 
 export function PlazaPanel() {
@@ -36,7 +37,14 @@ export function PlazaPanel() {
         </section>
         <section>
           <h3 className="mb-2 font-bold">쉬는 시간엔</h3>
-          <p className="mb-2">🎣 광장 동남쪽 연못에서 낚시를 해 보세요. 찌가 쏙 들어가면 누르고, 물고기를 초록 칸 안에 두면 잡혀요. 물고기 15종으로 도감을 채워요.</p>
+          <p className="mb-2">🎣 광장 동남쪽 연못에서 낚시를 해 보세요. 처음이면 하나씩 따라 하며 배워요.</p>
+          <ol className="mb-3 grid list-inside list-decimal gap-1 rounded-2xl bg-slate-50 p-4 text-sm">
+            <li>버튼을 눌러 낚싯줄을 던져요.</li>
+            <li>누르지 말고 기다려요.</li>
+            <li>빨간 느낌표가 뜨면 바로 눌러요.</li>
+            <li>꾹 누르면 오른쪽, 떼면 왼쪽! 초록 칸으로 물고기를 따라가면 잡혀요.</li>
+          </ol>
+          <Button className="mb-4" onClick={goFishing}>낚시하러 가기</Button>
           <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. 마을 서쪽 🚆 기차역에서 아시아와 유럽으로, 동쪽 ✈️ 공항에서 더 먼 대륙으로 떠나 세계 명소를 구경하고 여권 도장도 모아 보세요. 북쪽으로 걸어가면 풍차 꽃밭과 놀이동산, 바닷가가 나와요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
         </section>
         <section className="rounded-2xl bg-slate-50 p-4">

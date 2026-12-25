@@ -22,8 +22,7 @@ import { useZone } from "@/lib/zone";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
-import { FISH } from "@/lib/fish";
-import { bookCount, useFishing } from "@/lib/fishing";
+import { FishLine } from "./FishLine";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -693,24 +692,6 @@ function TreasureLine() {
       </div>
       <ProgressBar value={got / TREASURE_COUNT} color="bg-amber-500" />
     </div>
-  );
-}
-
-/** Fish guide progress; pressing it opens the guide. Hidden until the first catch. */
-function FishLine() {
-  const n = useFishing((s) => bookCount(s.caught));
-  const setPanel = useStore((s) => s.setPanel);
-  if (n === 0) return null;
-  return (
-    <button onClick={() => setPanel("fishbook")} className="block w-full text-left">
-      <span className="flex justify-between text-xs font-semibold text-slate-600">
-        <span>물고기 도감</span>
-        <span>
-          {n} / {FISH.length}
-        </span>
-      </span>
-      <ProgressBar value={n / FISH.length} />
-    </button>
   );
 }
 
