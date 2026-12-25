@@ -29,6 +29,8 @@ import { isGolf } from "@/lib/leisure";
 import { useSea } from "@/lib/seaPlay";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
 import { SeaBar } from "./SeaBar";
+import { StoryLine, StoryNotice, StoryReturn } from "./StoryLine";
+import { villagerOf, type VillagerId } from "@/lib/storyChapters";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -63,6 +65,8 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const VillagerPanel = dynamic(() => import("./StoryPanel").then((m) => m.VillagerPanel), { ssr: false });
+const StoryBookPanel = dynamic(() => import("./StoryPanel").then((m) => m.StoryBookPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -105,6 +109,7 @@ export function Hud() {
   const nearBuilding = BUILDINGS.find((b) => b.id === nearby);
   const nearLandmark = nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === nearby) : undefined;
   const nearAnimal = nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === nearby) : undefined;
+  const nearVillager = nearby?.startsWith("villager:") ? villagerOf(nearby.slice(9) as VillagerId) : undefined;
   const nearbyLabel =
     nearby === "plaza"
       ? "📋 안내판"
@@ -138,7 +143,9 @@ export function Hud() {
                 ? `${nearLandmark.emoji} ${nearLandmark.name}`
                 : nearAnimal
                   ? `${nearAnimal.emoji} ${nearAnimal.name}`
-                  : "";
+                  : nearVillager
+                    ? `${nearVillager.emoji} ${nearVillager.name}`
+                    : "";
   const nearbyAction =
     nearby === "plaza"
       ? "읽기"
@@ -168,7 +175,9 @@ export function Hud() {
               ? "이동하기"
               : nearLandmark || nearAnimal
                 ? "구경하기"
-                : "들어가기";
+                : nearVillager
+                  ? "만나기"
+                  : "들어가기";
 
   const hall = HALLS[hallId];
   const [cardOpen, setCardOpen] = useState(true);
@@ -247,6 +256,7 @@ export function Hud() {
               </div>
             )}
             <div className="mt-3 space-y-2.5 pointer-coarse:[&_button]:min-h-10 pointer-coarse:[&_button]:items-center">
+              <StoryLine />
               <TreasureLine />
               <MonsterLine />
               <FishLine />
@@ -307,6 +317,8 @@ export function Hud() {
       <TripBanner />
       <SeaBar />
       <MonsterNotice />
+      <StoryNotice />
+      <StoryReturn />
       <FocusBanner />
       <OxBanner />
       <PerfBadge />
@@ -434,6 +446,8 @@ export function Hud() {
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
+      {panel?.startsWith("villager:") && <VillagerPanel key={panel} id={panel.slice(9) as VillagerId} />}
+      {panel === "story" && <StoryBookPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
       {panel === "fishbook" && <FishBookPanel />}

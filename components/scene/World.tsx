@@ -11,6 +11,7 @@ import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GU
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
+import { LighthouseBeam, Villagers } from "./Villagers";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
@@ -22,6 +23,7 @@ import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
 import { RetroCorner } from "./RetroCorner";
+import { VILLAGERS } from "@/lib/storyChapters";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
@@ -67,6 +69,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       </WhenNear>
       <WhenNear zone="park">
         <Park lampsOn={lampsOn} />
+        <Villagers zone="park" />
       </WhenNear>
     </>
   );
@@ -98,6 +101,8 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />
+      <Villagers zone="village" />
+      <LighthouseBeam lampsOn={lampsOn} />
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
@@ -180,6 +185,7 @@ function openLawn(hall: Hall) {
     Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) > 6 &&
     Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
     !nearPond(x, z, 1.5) &&
+    VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
@@ -187,6 +193,10 @@ function openLawn(hall: Hall) {
         return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5;
       }));
 }
+
+/** A villager waiting there, or in the camera's view of the two of you. */
+const nearVillager = (x: number, z: number, gap: number) =>
+  VILLAGERS.some((v) => v.zone === "village" && distToSegment(x, z, v.at, [v.spot[0], v.spot[1] + 6]) < gap);
 
 /** Trees of the village: a loose wood on the lawn, and blossom trees lining the promenade. */
 function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree[] {
@@ -200,7 +210,7 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const r = PROMENADE_R + (Math.sin(a) < 0 ? 3.6 : -3.4);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (free(x, z) && lawn(x, z, 1.3) && clearOfLamps(lamps, x, z)) out.push({ x, z, s: 0.95 + rnd() * 0.3, kind: "blossom", rot: rnd() * 6 });
+    if (free(x, z) && !nearVillager(x, z, 2.8) && lawn(x, z, 1.3) && clearOfLamps(lamps, x, z)) out.push({ x, z, s: 0.95 + rnd() * 0.3, kind: "blossom", rot: rnd() * 6 });
   }
   for (let guard = 0; out.length < 170 && guard < 9000; guard++) {
     const a = rnd() * Math.PI * 2;
@@ -208,7 +218,7 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     // keep the view from the starting point open
-    if ((z > 8 && z < 34 && Math.abs(x) < 12) || !free(x, z) || !lawn(x, z, 1.8) || !clearOfLamps(lamps, x, z)) continue;
+    if ((z > 8 && z < 34 && Math.abs(x) < 12) || !free(x, z) || !lawn(x, z, 1.8) || !clearOfLamps(lamps, x, z) || nearVillager(x, z, 2.8)) continue;
     // open grass where animals roam, so trees do not hide them
     if (ANIMAL_HOMES.some((h) => h.zone === "village" && Math.hypot(h.home[0] - x, h.home[1] + 1.5 - z) < h.roam + 2)) continue;
     if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 2.2)) continue;
@@ -221,7 +231,7 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     const r = coastR(village, a) - 6.4;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (clearOfVillage(x, z, 1.5) && clearOfTransit(x, z, 1.5) && Math.abs(x) > 4) out.push({ x, z, s: 0.95 + rnd() * 0.4, kind: "palm", rot: rnd() * 6 });
+    if (clearOfVillage(x, z, 1.5) && clearOfTransit(x, z, 1.5) && Math.abs(x) > 4 && !nearVillager(x, z, 2.8)) out.push({ x, z, s: 0.95 + rnd() * 0.4, kind: "palm", rot: rnd() * 6 });
   }
   return out;
 }

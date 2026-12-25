@@ -10,6 +10,8 @@ import { Kit } from "./kit";
 import { seeded } from "./layout";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
 import { furnitureMat } from "./Plaza";
+import { useStory } from "@/lib/story";
+import { LIGHT_CHAPTER } from "@/lib/storyChapters";
 import { CAROUSEL, FERRIS, FIELDS, HOUSES, LIGHTHOUSE, PARASOLS, STALLS, TENTS, WINDMILL, clearOfVillage, faceIn } from "./villagePlan";
 
 const WHITE = "#f8f3e9";
@@ -302,6 +304,8 @@ function FlowerField() {
 }
 
 function Beach({ lampsOn }: { lampsOn: boolean }) {
+  // dark until the village story gets it going again
+  const lit = useStory((s) => s.done.includes(LIGHT_CHAPTER));
   const [geo, lamp] = useMemo(() => {
     const k = new Kit();
     PARASOLS.forEach((p, i) => {
@@ -334,7 +338,7 @@ function Beach({ lampsOn }: { lampsOn: boolean }) {
     <>
       <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={lamp} raycast={() => null}>
-        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={lampsOn ? 3 : 0.3} />
+        <meshStandardMaterial vertexColors emissive="#ffd48a" emissiveIntensity={!lit ? 0 : lampsOn ? 3 : 0.6} />
       </mesh>
       <NearLabel at={[0, -70]} y={4.4} within={40}>
         <span>🏖️</span> 바닷가

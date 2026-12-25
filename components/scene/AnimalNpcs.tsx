@@ -8,6 +8,7 @@ import { ANIMAL_HOMES, ANIMAL_TRAITS, newAnimal, stepAnimal, stepLine, type Anim
 import { reducedMotion } from "@/lib/motion";
 import { myPos } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
+import { storyEvent } from "@/lib/story";
 import { useStudy } from "@/lib/study";
 import { bake, type Part } from "./bake";
 import { resolveCollision } from "./layout";
@@ -73,7 +74,10 @@ function AnimalNpc({ spec }: { spec: AnimalHome }) {
     const st = useStore.getState();
     const free = !st.panel && !st.emote && !trip.current && useStudy.getState().mode === "idle" && (greeter === null || greeter === spec.id);
     const met = stepAnimal(s, spec, dt, { me: myPos, free, block: resolveCollision });
-    if (met) st.playEmote(k.emote);
+    if (met) {
+      st.playEmote(k.emote);
+      if (spec.kind === "sheep") storyEvent("sheep");
+    }
     const busy = s.mode === "come" || s.mode === "meet";
     if (busy) {
       greeter = spec.id;

@@ -17,6 +17,7 @@ import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, on
 import { CAROUSEL, FERRIS, HOUSES, PARASOLS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { BERTH, SURF_ENTRY, bottlesOf } from "@/lib/sea";
 import { bottlesGotToday, useSea } from "@/lib/seaPlay";
+import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
 const SIZE = 164; // css px
@@ -155,6 +156,21 @@ export function Minimap({ children }: { children?: ReactNode }) {
       for (const a of animalSpots.values()) g.fillText(a.emoji, X(a.x), Z(a.z));
       // NPCs
       for (const n of npcPositions.values()) dot(n.x, n.z, 2.5, n.color, "#ffffff");
+      // where the village story goes on; kept on the rim while it is further away
+      const goal = storyTarget(useStory.getState());
+      if (goal) {
+        const rim = (v: number) => Math.max(9, Math.min(SIZE - 9, v));
+        g.fillStyle = "#ffc53d";
+        g.strokeStyle = "#0f172a";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(rim(X(goal.at[0])), rim(Z(goal.at[1])), 7, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#0f172a";
+        g.font = "bold 11px sans-serif";
+        g.fillText("!", rim(X(goal.at[0])), rim(Z(goal.at[1])) + 0.5);
+      }
       // other students
       for (const p of peerPositions.values()) dot(p.x, p.z, 4, "#6366f1", "#ffffff");
       // walk target

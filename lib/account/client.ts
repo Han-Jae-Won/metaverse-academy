@@ -11,6 +11,7 @@ import { useFishing } from "../fishing";
 import { useRetro } from "../retro";
 import { useLeisure } from "../leisure";
 import { useSea } from "../seaPlay";
+import { useStory } from "../story";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
 
@@ -47,7 +48,7 @@ export const useAccount = create<AccountState>()(
 /* ---------------- reading and writing the game's stores ---------------- */
 
 /** To save another store with the account, add it here and to SECTIONS in server.ts. */
-const STORES = { main: useStore, adventure: useAdventure, retention: useRetention, invite: useShare, review: useReview, fishing: useFishing, leisure: useLeisure, retro: useRetro, sea: useSea };
+const STORES = { main: useStore, adventure: useAdventure, retention: useRetention, invite: useShare, review: useReview, fishing: useFishing, leisure: useLeisure, retro: useRetro, sea: useSea, story: useStory };
 type Section = keyof typeof STORES;
 type AnyStore = {
   getState: () => object;
