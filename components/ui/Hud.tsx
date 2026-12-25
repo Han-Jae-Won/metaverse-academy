@@ -24,6 +24,7 @@ import { zoneOf } from "@/lib/world/map";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
+import { ArrivalGuide } from "./ArrivalGuide";
 import { FishLine } from "./FishLine";
 import { isGolf } from "@/lib/leisure";
 import { useSea } from "@/lib/seaPlay";
@@ -307,6 +308,7 @@ export function Hud() {
       <TripBanner />
       <SeaBar />
       <MonsterNotice />
+      <ArrivalGuide />
       <FocusBanner />
       <OxBanner />
       <PerfBadge />

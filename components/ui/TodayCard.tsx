@@ -1,0 +1,38 @@
+"use client";
+
+import { ChevronRight } from "lucide-react";
+import { TREASURE_COUNT, TREASURE_REWARD, treasureGotToday, useAdventure } from "@/lib/adventure";
+import type { Arrival } from "@/lib/arrival";
+import { useRetention, today } from "@/lib/retention";
+import { MONSTER_REWARD, useMonsters } from "@/lib/review";
+import { useStore } from "@/lib/store";
+import { pickToday, type NextLesson } from "@/lib/today";
+
+/** Entrance page, for someone who has been here before: the one thing to do today. */
+export function TodayCard({ lesson, onGo }: { lesson: NextLesson | null; onGo: (a: Arrival) => void }) {
+  const monsters = useMonsters().waiting.length;
+  const heardToday = useRetention((r) => r.missionDay === today() && (r.progress.lesson ?? 0) > 0);
+  // only the half hidden in the village: the rest is a train or plane ride away
+  const treasuresLeft = useAdventure((s) => TREASURE_COUNT / 2 - treasureGotToday(s).filter((i) => i < TREASURE_COUNT / 2).length);
+  const begun = useStore((s) => Object.keys(s.completedLessons).length > 0);
+  const pick = pickToday({ monsters, lesson, heardToday, treasuresLeft });
+  if (!pick) return null;
+
+  const [title, detail, arrival]: [string, string, Arrival] =
+    pick.kind === "monster"
+      ? [`복습 몬스터 ${pick.count}마리 물리치기`, `전에 틀린 문제를 다시 풀어요. 맞히면 코인 ${MONSTER_REWARD}개`, { kind: "monster" }]
+      : pick.kind === "lesson"
+        ? [`${begun ? "이어서 듣기" : "첫 강의 듣기"}: ${pick.lesson.title}`, "강의 하나 듣고 퀴즈까지 풀어요", { kind: "course", start: pick }]
+        : ["마을에서 보물찾기", `오늘의 금화가 마을에 ${pick.left}개 남았어요. 하나에 코인 ${TREASURE_REWARD}개`, { kind: "treasure" }];
+
+  return (
+    <button onClick={() => onGo(arrival)} data-today={pick.kind} className="flex min-h-20 w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-ink shadow-lg transition hover:brightness-95">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-accent">오늘은 이것 하나</span>
+        <span className="block break-keep text-lg font-bold leading-snug">{title}</span>
+        <span className="block break-keep text-sm text-slate-600">{detail}</span>
+      </span>
+      <ChevronRight className="shrink-0 text-accent" />
+    </button>
+  );
+}
