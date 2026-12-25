@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 import type { HatId, Look } from "./shop";
 import type { Emote } from "./store";
+import { friendFireworks } from "./fireworks";
 
 /**
  * Multiplayer for the campus.
@@ -24,6 +25,7 @@ type Msg =
   | { t: "profile"; id: string; profile: PeerProfile }
   | { t: "chat"; id: string; line: ChatLine }
   | { t: "emote"; id: string; emote: Exclude<Emote, null> }
+  | { t: "fireworks"; id: string; seed: number }
   | { t: "bye"; id: string };
 
 /** Latest network position per peer. Read every frame by RemotePlayers (kept out of React state). */
@@ -156,6 +158,9 @@ export function connect(profile: PeerProfile, room: string) {
         if (p) usePeers.setState({ peers: { ...st.peers, [m.id]: { ...p, emote: m.emote, emoteAt: now } } });
         break;
       }
+      case "fireworks":
+        if (st.peers[m.id]) friendFireworks(m.seed, st.peers[m.id].name);
+        break;
       case "bye":
         removePeer(m.id);
         break;
@@ -242,4 +247,10 @@ export function sendChat(text: string) {
 export function sendEmote(emote: Exclude<Emote, null>) {
   const { myId } = usePeers.getState();
   transport?.send({ t: "emote", id: myId, emote });
+}
+
+/** Let everyone else on campus see the fireworks I lit. */
+export function sendFireworks(seed: number) {
+  const { myId } = usePeers.getState();
+  transport?.send({ t: "fireworks", id: myId, seed });
 }

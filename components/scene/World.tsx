@@ -15,6 +15,7 @@ import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
 import { RandomScenes } from "./RandomScenes";
+import { Fireworks } from "./Fireworks";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
@@ -48,6 +49,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Treasures />
       <OxArena />
       <RandomScenes />
+      <Fireworks />
       <StreetLamps hall={hall} lampsOn={lampsOn} />
       <WhenNear zone="village">
         <Home hall={hall} lampsOn={lampsOn} />

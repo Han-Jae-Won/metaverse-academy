@@ -1,7 +1,7 @@
 import type { TimePhase } from "./timeOfDay";
 
 /** Little happenings that appear around the player now and then. Drawn by components/scene/RandomScenes.tsx. */
-export type SceneId = "birds" | "butterflies" | "hotAir" | "paperPlane" | "critter" | "bubbles" | "season" | "meteors" | "fireflies" | "lanterns" | "fireworks";
+export type SceneId = "birds" | "butterflies" | "hotAir" | "paperPlane" | "critter" | "bubbles" | "season" | "meteors" | "fireflies" | "lanterns";
 
 const DAYTIME: TimePhase[] = ["morning", "day", "sunset"];
 const EVENING: TimePhase[] = ["sunset", "night"];
@@ -17,7 +17,6 @@ export const SCENES: Record<SceneId, TimePhase[] | "always"> = {
   meteors: ["night"],
   fireflies: EVENING,
   lanterns: EVENING,
-  fireworks: EVENING,
 };
 
 /** Seconds until the first scene after arriving, and between scenes. */
