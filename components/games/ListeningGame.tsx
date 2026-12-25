@@ -72,13 +72,13 @@ export default function ListeningGame({ onExit }: GameProps) {
   return (
     <div className="space-y-4">
       <TopBar left={`문제 ${idx + 1}/${rounds.length}`} mid="🎧 무슨 뜻일까요?" right={`⭐ ${score}`} />
-      <div className="flex flex-col items-center gap-3 rounded-2xl bg-sky-50 p-6">
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-sky-50 p-6 short:flex-row short:justify-center short:p-2">
         <button
           onClick={() => {
             speakEn(cur.en);
             setReplays((r) => r + 1);
           }}
-          className="flex h-24 w-24 items-center justify-center rounded-full bg-sky-500 text-5xl text-white shadow-lg transition hover:scale-105"
+          className="flex h-24 w-24 items-center justify-center rounded-full bg-sky-500 text-5xl short:h-16 short:w-16 short:text-3xl text-white shadow-lg transition hover:scale-105"
           aria-label="다시 듣기"
         >
           🔊
@@ -86,7 +86,7 @@ export default function ListeningGame({ onExit }: GameProps) {
         {showText ? (
           <div className="text-xl font-bold text-slate-800">{cur.en}</div>
         ) : (
-          <button onClick={() => setShowText(true)} className="text-sm text-slate-500 underline">
+          <button onClick={() => setShowText(true)} className="text-sm text-slate-500 underline pointer-coarse:min-h-11">
             글자로 보기 (점수 줄어요)
           </button>
         )}

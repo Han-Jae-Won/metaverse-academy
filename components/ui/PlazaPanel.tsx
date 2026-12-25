@@ -51,7 +51,13 @@ export function PlazaPanel() {
         </section>
         <section className="rounded-2xl bg-slate-50 p-4">
           <h3 className="mb-2 font-bold">조작법</h3>
-          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+          <ul className="hidden gap-1 text-sm pointer-coarse:grid">
+            <li>🕹️ 왼쪽 아래를 누른 채 밀기: 걷기, 끝까지 더 밀면 달리기</li>
+            <li>👆 바닥이나 지도 누르기: 그곳으로 이동</li>
+            <li>🙂 오른쪽 아래 버튼: 동작과 친구 초대</li>
+            <li>↩️ 뒤로 가기나 제목을 아래로 끌기: 창 닫기</li>
+          </ul>
+          <ul className="grid gap-1 text-sm sm:grid-cols-2 pointer-coarse:hidden">
             <li>⌨️ WASD / 방향키: 이동</li>
             <li>⇧ Shift: 달리기</li>
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
@@ -83,7 +89,7 @@ export function PlazaPanel() {
         </section>
         <div className="flex justify-between border-t border-slate-100 pt-4">
           <button
-            className="text-sm text-slate-400 underline hover:text-rose-500"
+            className="text-sm text-slate-500 underline hover:text-rose-500 pointer-coarse:min-h-11"
             onClick={() => {
               if (window.confirm("진도, 코인, 아이템이 모두 지워져요. 처음부터 다시 할까요?")) {
                 resetAll();

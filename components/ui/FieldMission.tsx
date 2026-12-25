@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FIELD_MISSIONS, FIELD_REWARD, type BuildStep, type ChooseStep, type CodeStep, type FieldMission as Mission } from "@/lib/fieldMissions";
 import { runCases, type CaseResult } from "@/lib/fieldRunner";
 import { useAdventure } from "@/lib/adventure";
@@ -8,6 +8,7 @@ import { useContent } from "@/lib/content-client";
 import { shuffle } from "@/lib/games";
 import { warmupPyodide } from "@/lib/pyodide";
 import { speakEn } from "@/lib/speech";
+import { CodeKeys } from "./CodeKeys";
 import { Button, ProgressBar } from "./Modal";
 
 /** The card inside a landmark window that starts its field mission. */
@@ -233,6 +234,7 @@ const show = (v: unknown) => (Array.isArray(v) ? `[${v.map((x) => JSON.stringify
 
 function Code({ s, onNext, last }: StepProps<CodeStep>) {
   const [code, setCode] = useState(s.starter);
+  const area = useRef<HTMLTextAreaElement>(null);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const [results, setResults] = useState<CaseResult[]>([]);
@@ -260,7 +262,9 @@ function Code({ s, onNext, last }: StepProps<CodeStep>) {
     <div className="space-y-3">
       <h3 className="text-lg font-bold text-slate-800">{s.title}</h3>
       <Goal>{s.story}</Goal>
+      <div className="overflow-hidden rounded-2xl">
       <textarea
+        ref={area}
         value={code}
         readOnly={solved}
         onChange={(e) => setCode(e.target.value)}
@@ -281,8 +285,10 @@ function Code({ s, onNext, last }: StepProps<CodeStep>) {
         autoCapitalize="off"
         autoCorrect="off"
         rows={Math.max(5, code.split("\n").length + 1)}
-        className="block w-full resize-y rounded-2xl bg-slate-900 p-4 font-mono text-base leading-6 text-emerald-200 outline-none focus:ring-2 focus:ring-emerald-400 sm:text-sm"
+        className="block w-full resize-y bg-slate-900 p-4 font-mono text-base leading-6 text-emerald-200 outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-400 pointer-fine:text-sm"
       />
+      {!solved && <CodeKeys area={area} onChange={setCode} />}
+      </div>
       {!solved && (
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => setHint(true)} disabled={hint}>

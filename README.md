@@ -54,6 +54,15 @@ npm run dev      # http://localhost:3000
 | `lib/games.ts` | 미니게임 단어와 버그 퍼즐 |
 | `lib/store.ts` | 진도·코인·수료증 상태 (Zustand + localStorage) |
 
+## 휴대폰 화면
+
+- **이동**: 왼쪽 아래 아무 곳이나 누르면 그 자리에 조이스틱이 와요. 테두리 밖까지 밀면 달려요. 먼 바닥이나 지도를 누르면 뛰어가요 (`Joystick.tsx`)
+- **뒤로 가기**: 창이 열려 있으면 캠퍼스를 나가지 않고 창만 닫아요 (`useBackButton.ts`). 창 제목을 아래로 끌어도 닫혀요 (`Modal.tsx`)
+- **키보드**: `KeyboardInset.tsx`가 키보드 높이를 `--kb`에 넣고, 창과 채팅이 그만큼 올라가요. 파이썬 칸에는 기호 버튼 줄이 나와요 (`CodeKeys.tsx`)
+- **가로로 돌린 폰**: Tailwind `short:` (높이 480px 미만인 터치 화면)로 따로 맞춰요. 터치 화면 전용은 `pointer-coarse:`
+- 터치 버튼은 높이 40px 이상, 입력 칸 글자는 16px (더 작으면 폰이 화면을 확대해요)
+- 화면 아래에서 144~202px 가운데는 들어가기 버튼 자리라 비워 둬요
+
 ## 방문 통계
 Vercel 대시보드의 [Analytics](https://vercel.com/111-40b9/metaverse-academy/analytics)에서 봅니다. 무료 요금제(한 달 5만 건, 최근 1개월 보관)에는 맞춤 이벤트가 없어서, 건물 열기와 나가기를 가상의 주소로 기록해요(`lib/visit-stats.ts`). 방문자 수는 그대로 맞지만 총 페이지뷰에는 이 기록도 들어가요.
 

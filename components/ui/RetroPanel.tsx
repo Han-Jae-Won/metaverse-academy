@@ -257,7 +257,8 @@ function Play({ id, onExit }: { id: RetroId; onExit: () => void }) {
         )}
       </div>
 
-      <div className="relative mx-auto overflow-hidden rounded-2xl bg-ink" style={{ maxWidth: "calc(46dvh * 200 / 140)" }}>
+      <div className="short:flex short:items-start short:gap-4">
+      <div className="relative mx-auto max-w-[calc(46dvh*200/140)] overflow-hidden rounded-2xl bg-ink short:mx-0 short:w-[55%] short:max-w-[calc(64dvh*200/140)] short:shrink-0">
         <canvas
           ref={canvas}
           width={W}
@@ -273,8 +274,9 @@ function Play({ id, onExit }: { id: RetroId; onExit: () => void }) {
         )}
       </div>
 
+      <div className="min-w-0 flex-1">
       {round === 0 ? (
-        <div className="mt-4">
+        <div className="mt-4 short:mt-0">
           <ol className="space-y-1.5 break-keep text-slate-700">
             {info.how.map((h, i) => (
               <li key={h} className="flex gap-2.5">
@@ -291,7 +293,7 @@ function Play({ id, onExit }: { id: RetroId; onExit: () => void }) {
       ) : result ? (
         <Result id={id} result={result} onRetry={start} onExit={onExit} />
       ) : (
-        <div className="mt-3">
+        <div className="mt-3 short:mt-0">
           <div className="min-h-12 break-keep" aria-live="polite">
             <div className={`text-lg font-bold ${view.hot ? "text-rose-600" : "text-ink"}`}>{view.title}</div>
             <div className="text-sm text-slate-600">{view.text}</div>
@@ -307,6 +309,8 @@ function Play({ id, onExit }: { id: RetroId; onExit: () => void }) {
           </button>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }
@@ -321,7 +325,7 @@ function Result({ id, result, onRetry, onExit }: { id: RetroId; result: RetroRes
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="rise mt-4">
+    <div className="rise mt-4 short:mt-0">
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-3xl font-bold tabular-nums text-ink">{result.score}점</div>

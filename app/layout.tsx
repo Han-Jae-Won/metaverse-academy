@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { VisitStats } from "@/components/VisitStats";
+import { KeyboardInset } from "@/components/ui/KeyboardInset";
 import "./globals.css";
 
 const SITE_URL = "https://metaverse-academy.vercel.app";
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}
+        <KeyboardInset />
         <VisitStats />
       </body>
     </html>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { runPython, sameOutput, warmupPyodide } from "@/lib/pyodide";
+import { CodeKeys } from "./CodeKeys";
 import { Button } from "./Modal";
 
 /** A small code editor + console. With `expected`, the run is graded against the expected output. */
@@ -45,9 +46,12 @@ export function PythonRunner({
     }
   };
 
+  const area = useRef<HTMLTextAreaElement>(null);
+
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900">
       <textarea
+        ref={area}
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={(e) => {
@@ -62,12 +66,18 @@ export function PythonRunner({
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run();
         }}
         spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        autoComplete="off"
         rows={Math.max(4, code.split("\n").length + 1)}
-        className="w-full resize-y bg-slate-900 p-4 font-mono text-sm leading-6 text-emerald-200 outline-none"
+        className="w-full resize-y bg-slate-900 p-4 font-mono text-base leading-6 text-emerald-200 outline-none pointer-fine:text-sm"
       />
+      <CodeKeys area={area} onChange={setCode} />
       <div className="flex items-center justify-between gap-2 border-t border-slate-700 bg-slate-800 px-3 py-2">
-        <span className="text-xs text-slate-400">Ctrl+Enter로 실행 · 처음 실행은 몇 초 걸려요</span>
-        <div className="flex gap-2">
+        <span className="text-xs text-slate-400">
+          <span className="pointer-coarse:hidden">Ctrl+Enter로 실행 · </span>처음 실행은 몇 초 걸려요
+        </span>
+        <div className="flex shrink-0 gap-2 whitespace-nowrap">
           <Button variant="ghost" onClick={() => setCode(initial)} className="!py-1 text-sm">
             되돌리기
           </Button>

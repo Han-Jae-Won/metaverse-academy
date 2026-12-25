@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Map as MapIcon } from "lucide-react";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_POS, FISHING_RADIUS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, doorPoint } from "@/components/scene/layout";
 import { ANIMALS } from "@/lib/animals";
@@ -24,12 +24,12 @@ const EXTENT = 62;
 const mapUp = (x: number, z: number) => (zoneAt(x, z).id === "park" ? -1 : 1);
 
 /** Top-down map of the campus. Click a spot to walk there; M toggles it. */
-export function Minimap() {
+export function Minimap({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(true);
   // phones start with the map folded so it does not cover the view
   useEffect(() => {
-    if (window.innerWidth < 640) setOpen(false);
+    if (window.matchMedia("(width < 40rem), ((height < 30rem) and (pointer: coarse))").matches) setOpen(false);
   }, []);
   const panel = useStore((s) => s.panel);
   const bodyColor = useStore((s) => s.bodyColor);
@@ -275,7 +275,7 @@ export function Minimap() {
   if (panel) return null;
 
   return (
-    <div className="fixed right-2 top-[4.25rem] z-20 flex flex-col items-end gap-1 sm:right-4 sm:top-20">
+    <div className="fixed right-2 top-[4.25rem] z-20 flex flex-col items-end gap-1 sm:right-4 sm:top-20 short:right-2 short:top-[4.25rem]">
       {open ? (
         <div className="glass rounded-2xl p-2">
           <canvas
@@ -295,8 +295,8 @@ export function Minimap() {
             <span>
               <span className="inline-block h-2 w-2 rounded-full bg-indigo-500" /> 친구{others > 0 ? ` ${others}` : ""}
             </span>
-            <button onClick={() => setOpen(false)} className="-my-1 px-1 py-2 font-semibold hover:text-ink">
-              접기 M
+            <button onClick={() => setOpen(false)} className="-my-1 px-1 py-2 font-semibold hover:text-ink pointer-coarse:min-h-11 pointer-coarse:px-3">
+              접기 <kbd className="font-sans">M</kbd>
             </button>
           </div>
         </div>
@@ -309,6 +309,7 @@ export function Minimap() {
           <MapIcon size={20} /> <span className="hidden sm:inline">지도</span>
         </button>
       )}
+      {children}
     </div>
   );
 }

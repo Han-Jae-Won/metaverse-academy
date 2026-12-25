@@ -103,11 +103,11 @@ export default function SpellingGame({ onExit }: GameProps) {
           autoComplete="off"
           spellCheck={false}
           placeholder="철자를 입력하세요"
-          className={`flex-1 rounded-xl border-2 px-4 py-3 text-xl outline-none ${
+          className={`min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-xl outline-none ${
             result === "right" ? "border-emerald-400 bg-emerald-50" : result === "wrong" ? "border-rose-400 bg-rose-50" : "border-slate-200 focus:border-sky-400"
           }`}
         />
-        <Button onClick={result === "right" ? next : submit}>{result === "right" ? "다음 →" : "확인"}</Button>
+        <Button onClick={result === "right" ? next : submit} className="shrink-0">{result === "right" ? "다음 →" : "확인"}</Button>
       </form>
       <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={() => setHints((h) => Math.min(h + 1, cur[0].length - 1))} disabled={result === "right" || hints >= cur[0].length - 1}>

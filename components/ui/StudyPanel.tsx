@@ -53,7 +53,7 @@ export function StudyPanel() {
               <button
                 key={p}
                 onClick={() => setSubject(p)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`rounded-full px-3 py-1 text-xs font-semibold pointer-coarse:min-h-10 pointer-coarse:px-4 pointer-coarse:text-sm ${
                   subject === p ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
@@ -66,7 +66,7 @@ export function StudyPanel() {
             onChange={(e) => setSubject(e.target.value)}
             maxLength={16}
             placeholder="직접 입력 (예: 토익 단어)"
-            className="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm outline-none focus:border-amber-400"
+            className="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-base outline-none focus:border-amber-400 pointer-fine:text-sm"
           />
         </div>
 
