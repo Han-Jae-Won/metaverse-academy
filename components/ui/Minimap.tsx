@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Map as MapIcon } from "lucide-react";
-import { BUILDINGS, CAMPFIRE_POS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_POS, FISHING_RADIUS, FOUNTAIN_RADIUS, GUESTBOOK_POS, PENS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint } from "@/components/scene/layout";
 import { ANIMALS } from "@/lib/animals";
 import { moveTarget, NOTICE_BOARD } from "@/components/scene/Player";
 import { npcPositions } from "@/components/scene/Npcs";
@@ -84,6 +84,10 @@ export function Minimap() {
       g.beginPath();
       g.arc(X(0), Z(0), FOUNTAIN_RADIUS * s, 0, Math.PI * 2);
       g.fill();
+      // fishing pond
+      g.beginPath();
+      g.arc(X(FISHING_POS[0]), Z(FISHING_POS[1]), FISHING_RADIUS * s, 0, Math.PI * 2);
+      g.fill();
       // notice board, guestbook, study zone & campfire
       g.fillStyle = "#a16207";
       g.fillRect(X(NOTICE_BOARD[0]) - 2, Z(NOTICE_BOARD[1]) - 2, 4, 4);
@@ -94,6 +98,7 @@ export function Minimap() {
       g.font = "11px sans-serif";
       g.fillText("📖", X(STUDY_ZONE_POS[0]), Z(STUDY_ZONE_POS[1]));
       g.fillText("🔥", X(CAMPFIRE_POS[0]), Z(CAMPFIRE_POS[1]));
+      g.fillText("🎣", X(FISHING_POS[0]), Z(FISHING_POS[1]));
       // buildings
       for (const b of BUILDINGS) {
         const [w, , d] = b.size;

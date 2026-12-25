@@ -36,6 +36,7 @@ export function PlazaPanel() {
         </section>
         <section>
           <h3 className="mb-2 font-bold">쉬는 시간엔</h3>
+          <p className="mb-2">🎣 광장 동남쪽 연못에서 낚시를 해 보세요. 찌가 쏙 들어가면 누르고, 물고기를 초록 칸 안에 두면 잡혀요. 물고기 15종으로 도감을 채워요.</p>
           <p>🛍️ 상점에서 모자와 색을 사서 꾸며 보세요. ✈️ 명소 가기로 세계 명소를 구경하고 여권 도장도 모아 보세요. 다른 관은 캠퍼스 왼쪽 아래 🚪 문으로 갈 수 있어요.</p>
         </section>
         <section className="rounded-2xl bg-slate-50 p-4">

@@ -72,7 +72,7 @@ export const levelUpReward = (level: number) => level * 10;
 /* Daily missions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall";
+export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish";
 
 type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -99,6 +99,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "chat1", counter: "chat", target: 1, text: "채팅으로 인사 한 번 하기", emoji: "💬" },
   { id: "emote3", counter: "emote", target: 3, text: "이모트 3번 쓰기 (키 1~4)", emoji: "👋" },
   { id: "coins60", counter: "coins", target: 60, text: "코인 60개 모으기", emoji: "🪙" },
+  { id: "fish3", counter: "fish", target: 3, text: "낚시터에서 3번 낚기", emoji: "🎣" },
   { id: "shop", counter: "shop", target: 1, text: "상점 구경하기", emoji: "🛍️" },
   { id: "hall2", counter: "hall", target: 2, text: "회화관과 코딩관 모두 가 보기", emoji: "🚪" },
 ];
@@ -142,6 +143,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "allgames", emoji: "🧭", name: "다 해봤어", desc: "미니게임 10종 모두 해 보기", reward: 80, goal: 10, value: (x) => Object.keys(x.s.bestScores).length },
   { id: "stamp5", emoji: "🛂", name: "여행자", desc: "여권 도장 5개", reward: 40, goal: 5, value: (x) => x.s.stamps.length },
   { id: "stampAll", emoji: "🌏", name: "세계 일주", desc: `여권 도장 ${LANDMARKS.length}개 전부`, reward: 150, goal: LANDMARKS.length, value: (x) => x.s.stamps.length },
+  { id: "fish1", emoji: "🎣", name: "첫 손맛", desc: "낚시터에서 1번 낚기", reward: 15, goal: 1, value: (x) => x.r.counters.fish ?? 0 },
+  { id: "fish50", emoji: "🐟", name: "강태공", desc: "낚시터에서 50번 낚기", reward: 100, goal: 50, value: (x) => x.r.counters.fish ?? 0 },
   { id: "streak3", emoji: "🔥", name: "작심삼일 돌파", desc: "3일 연속 출석", reward: 30, goal: 3, value: (x) => x.r.bestStreak },
   { id: "streak7", emoji: "💎", name: "개근상", desc: "7일 연속 출석", reward: 100, goal: 7, value: (x) => x.r.bestStreak },
   { id: "days30", emoji: "📅", name: "단골 학생", desc: "총 30일 출석", reward: 200, goal: 30, value: (x) => x.r.totalDays },

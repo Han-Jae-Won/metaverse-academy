@@ -9,7 +9,7 @@ import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Lamps, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, WORLD_RADIUS, doorPoint, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD, moveTarget } from "./Player";
 import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
@@ -19,6 +19,7 @@ import { MeditationGarden, Zoo } from "./Zoo";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
+import { FishingPond } from "./FishingPond";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { LANDMARKS, TOUR_ROAD_RADIUS, viewDir, viewPoint } from "@/lib/landmarks";
 import type { Hall } from "@/lib/halls";
@@ -43,6 +44,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <StudyZone lampsOn={lampsOn} />
       <Campfire lampsOn={lampsOn} />
       <OxArena />
+      <FishingPond lampsOn={lampsOn} />
       <Lamps lampsOn={lampsOn} />
       <Trees leaves={hall.theme.leaves} zoo={hall.kind === "zoo"} pond={hall.kind === "meditation"} />
       <Npcs hall={hall} />
@@ -161,12 +163,19 @@ function openLawn(hall: Hall) {
     }) &&
     Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) > 6 &&
     Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
+    !nearPond(x, z, 1.5) &&
     !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);
         return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5;
       }));
+}
+
+/** On the pond, its deck, or where the camera stands behind someone fishing. */
+function nearPond(x: number, z: number, gap: number) {
+  const [px, pz] = FISHING_POS;
+  return Math.hypot(x - px, z - pz) < FISHING_RADIUS + gap || distToSegment(x, z, px, pz, FISHING_ENTRY[0], FISHING_ENTRY[1] - 6) < 3 + gap;
 }
 
 function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo: boolean; pond: boolean }) {
@@ -203,7 +212,7 @@ function Trees({ leaves: leafTone, zoo, pond }: { leaves: [number, number]; zoo:
       const inStudyOrFire =
         Math.hypot(x - STUDY_ZONE_POS[0], z - STUDY_ZONE_POS[1]) < 6.5 ||
         Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) < 5.5;
-      if (inPen || inPond || inStudyOrFire) continue;
+      if (inPen || inPond || inStudyOrFire || nearPond(x, z, 3)) continue;
       if (clear && !blocksSpawnView) out.push({ x, z, s: 0.7 + rnd() * 0.6, pine: rnd() < 0.55, rot: rnd() * Math.PI * 2 });
     }
     return out;

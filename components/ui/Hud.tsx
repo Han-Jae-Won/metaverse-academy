@@ -21,6 +21,8 @@ import { useTrip } from "@/components/scene/Trip";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
+import { FISH } from "@/lib/fish";
+import { bookCount, useFishing } from "@/lib/fishing";
 import { DailyButton, DailyPanel, LevelBadge, RetentionLayer } from "./DailyPanel";
 import { ANIMALS } from "@/lib/animals";
 import { shareInvite } from "@/lib/share";
@@ -47,6 +49,8 @@ const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), 
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
 const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.MonsterPanel), { ssr: false });
+const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
+const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -92,6 +96,8 @@ export function Hud() {
             ? "🔥 모닥불 불멍"
             : nearby === "monster"
               ? "👾 복습 몬스터와"
+            : nearby === "fishing"
+              ? "🎣 낚시터"
             : nearBuilding
               ? `${nearBuilding.emoji} ${nearBuilding.label}`
               : nearLandmark
@@ -110,6 +116,8 @@ export function Hud() {
             ? "앉아 불멍하기"
             : nearby === "monster"
               ? "대결하기"
+            : nearby === "fishing"
+              ? "낚시하기"
             : nearby === "portal"
               ? "이동하기"
               : nearLandmark || nearAnimal
@@ -193,6 +201,7 @@ export function Hud() {
             <div className="mt-3 space-y-2.5">
               <TreasureLine />
               <MonsterLine />
+              <FishLine />
               {hall.kind === "zoo" && (
                 <div>
                   <div className="flex justify-between text-xs font-semibold text-slate-600">
@@ -358,6 +367,8 @@ export function Hud() {
       {panel === "myroom" && <MyRoomPanel />}
       {panel === "account" && <AccountPanel />}
       {panel === "monster" && <MonsterPanel />}
+      {panel === "fishing" && <FishingPanel />}
+      {panel === "fishbook" && <FishBookPanel />}
       {panel === "ranking" && <RankingPanel />}
       <RetentionLayer />
     </>
@@ -653,6 +664,24 @@ function TreasureLine() {
       </div>
       <ProgressBar value={got / TREASURE_COUNT} color="bg-amber-500" />
     </div>
+  );
+}
+
+/** Fish guide progress; pressing it opens the guide. Hidden until the first catch. */
+function FishLine() {
+  const n = useFishing((s) => bookCount(s.caught));
+  const setPanel = useStore((s) => s.setPanel);
+  if (n === 0) return null;
+  return (
+    <button onClick={() => setPanel("fishbook")} className="block w-full text-left">
+      <span className="flex justify-between text-xs font-semibold text-slate-600">
+        <span>물고기 도감</span>
+        <span>
+          {n} / {FISH.length}
+        </span>
+      </span>
+      <ProgressBar value={n / FISH.length} />
+    </button>
   );
 }
 
