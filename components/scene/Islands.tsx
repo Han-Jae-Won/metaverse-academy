@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, RingGeometry, type Group, type InstancedMesh, type Mesh } from "three";
 import { LANDMARKS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
@@ -38,22 +38,26 @@ const SIGHT = 190;
 
 /** Keeps useZone up to date with where the camera and the player are. */
 export function ZoneTracker() {
+  const last = useRef("");
   useFrame(({ camera }) => {
     const { x, z } = camera.position;
     const near = ZONES.filter((k) => Math.hypot(x - k.pos[0], z - k.pos[1]) - k.r < SIGHT).map((k) => k.id);
-    const s = useZone.getState();
-    if (near.join() !== s.near.join()) useZone.setState({ near });
-    if (!trip.current) {
-      const here = zoneAt(x, z).id;
-      if (here !== s.here) useZone.setState({ here });
-    }
+    const here = trip.current ? useZone.getState().here : zoneAt(x, z).id;
+    const key = `${here}|${near.join()}`;
+    if (key === last.current) return;
+    last.current = key;
+    // Outside the frame: unmounting an island also unmounts the React roots of its name signs,
+    // which must not happen while React is busy with this frame.
+    setTimeout(() => useZone.setState({ here, near }), 0);
   });
   return null;
 }
 
 /** Mounts its children only while the island is in sight. */
 export function WhenNear({ zone, children }: { zone: ZoneId; children: ReactNode }) {
-  return useZone((s) => s.near.includes(zone)) ? <>{children}</> : null;
+  // Name signs (drei Html) mounted before the canvas is wired to the page are set up twice and leak a React root
+  const wired = useThree((s) => !!s.events.connected);
+  return useZone((s) => s.near.includes(zone)) && wired ? <>{children}</> : null;
 }
 
 /** A place name that shows once you come close, so the sky is not full of signs. */
