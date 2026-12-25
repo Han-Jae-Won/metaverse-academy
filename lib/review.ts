@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { BOOKS, asQuiz } from "./bookStories";
 import type { Content } from "./content";
 import { courseList, useContent } from "./content-client";
 import { courseKind, type CourseKind, type QuizQuestion } from "./courses";
@@ -85,6 +86,11 @@ function sourcesOf(content: Content) {
       for (const q of c.finalExam) map.set(questionKey(q), { q, kind, from: `${c.title} 기말 시험` });
       for (const l of c.lessons) for (const q of l.quiz) map.set(questionKey(q), { q, kind, from: `${c.title} · ${l.title}` });
     }
+    for (const b of BOOKS)
+      for (const p of b.picks) {
+        const q = asQuiz(p);
+        map.set(questionKey(q), { q, kind: "english", from: `그림책 · ${b.ko}` });
+      }
     sources.set(content, map);
   }
   return map;

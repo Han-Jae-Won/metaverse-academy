@@ -23,6 +23,7 @@ import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
 import { RetroCorner } from "./RetroCorner";
+import { ReadingTree } from "./ReadingTree";
 import { VILLAGERS } from "@/lib/storyChapters";
 import { PizzaShop } from "./PizzaShop";
 import { ScienceLab } from "./ScienceLab";
@@ -104,6 +105,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Campfire lampsOn={lampsOn} />
       <FishingPond lampsOn={lampsOn} />
       <RetroCorner lampsOn={lampsOn} />
+      <ReadingTree lampsOn={lampsOn} leaves={hall.theme.leaves} />
       <PizzaShop lampsOn={lampsOn} />
       <BandStage lampsOn={lampsOn} />
       <ScienceLab lampsOn={lampsOn} />
