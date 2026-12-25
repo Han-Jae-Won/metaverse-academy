@@ -50,6 +50,12 @@ export const RETRO_ENTRY: [number, number] = [RETRO_POS[0] + 0.4, RETRO_POS[1] +
 /** Kept free for the shop, the yard and the view of them from the south. */
 export const RETRO_LOT: [number, number, number, number] = [-38, -21.5, 16.5, 34];
 
+/** Reading tree with the English picture books, facing south. BOOK_ENTRY is the rug where you sit down to read. */
+export const BOOK_POS: [number, number] = [-26, -29];
+export const BOOK_ENTRY: [number, number] = [BOOK_POS[0], BOOK_POS[1] + 4.8];
+/** Kept free for the tree, its shelves and the view of them from the south. */
+export const BOOK_LOT: [number, number, number, number] = [-33, -19, -33, -18];
+
 /** The student's own cottage ("내 방" inside), and the spot in front of its gate where you go in. */
 export const MY_HOUSE: House = HOUSES[6];
 const [gateX, gateZ] = MY_HOUSE.pos;
@@ -71,6 +77,8 @@ export const SOLIDS: [number, number, number][] = [
   [...WINDMILL, 2.6],
   [...LIGHTHOUSE, 2.2],
   ...[-3, 0, 3].map((dx): [number, number, number] => [RETRO_POS[0] + dx, RETRO_POS[1], 2.4]),
+  [...BOOK_POS, 1.9],
+  ...[-1, 1].map((e): [number, number, number] => [BOOK_POS[0] + e * 3.7, BOOK_POS[1] + 1.1, 1.3]),
   ...[-2, 2].map((dx): [number, number, number] => [PIZZA_POS[0] + dx, PIZZA_POS[1], 2.5]),
 ];
 
@@ -84,6 +92,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !FIELDS.some((f) => inBox(x, z, f, gap)) &&
     !inBox(x, z, POND_LOT, 0) &&
     !inBox(x, z, RETRO_LOT, 0) &&
+    !inBox(x, z, BOOK_LOT, 0) &&
     Math.hypot(x - MY_HOUSE_ENTRY[0], z - MY_HOUSE_ENTRY[1]) > 2.2 + gap &&
     !inBox(x, z, PIZZA_LOT, 0) &&
     // open view from the flower field to the beach

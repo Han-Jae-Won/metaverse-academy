@@ -22,6 +22,7 @@ import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
 import { RetroCorner } from "./RetroCorner";
+import { ReadingTree } from "./ReadingTree";
 import { PizzaShop } from "./PizzaShop";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
@@ -96,6 +97,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Campfire lampsOn={lampsOn} />
       <FishingPond lampsOn={lampsOn} />
       <RetroCorner lampsOn={lampsOn} />
+      <ReadingTree lampsOn={lampsOn} leaves={hall.theme.leaves} />
       <PizzaShop lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />

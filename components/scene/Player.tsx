@@ -19,7 +19,7 @@ import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
-import { MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
+import { BOOK_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
@@ -522,6 +522,9 @@ export function Player() {
 
     const dRetro = Math.hypot(RETRO_ENTRY[0] - pos.current[0], RETRO_ENTRY[1] - pos.current[1]);
     if (!near && dRetro < 2.6) near = "retro";
+
+    const dBooks = Math.hypot(BOOK_ENTRY[0] - pos.current[0], BOOK_ENTRY[1] - pos.current[1]);
+    if (!near && dBooks < 2.6) near = "books";
 
     const dHouse = Math.hypot(MY_HOUSE_ENTRY[0] - pos.current[0], MY_HOUSE_ENTRY[1] - pos.current[1]);
     if (!near && dHouse < 2.4) near = "myroom";
