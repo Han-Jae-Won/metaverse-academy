@@ -14,7 +14,7 @@ import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
-import { endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
+import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { RETRO_ENTRY } from "./villagePlan";
@@ -107,6 +107,7 @@ export function Player() {
     if (new URLSearchParams(window.location.search).has("debug")) {
       Object.assign(window, { __academy: {
           store: useStore,
+          trip,
           golf,
           leisure: useLeisure,
           pos,
@@ -177,7 +178,7 @@ export function Player() {
       const [fx, fz] = l ? viewDir(l) : [0, zoneAt(tx, tz).id === "park" ? -1 : 1];
       heading.current = Math.atan2(-fx, -fz); // face the landmark
     }
-    // Riding a plane, train or car to a landmark
+    // Riding to a landmark
     const t = trip.current;
     if (t) {
       const u = t.dur ? (performance.now() - t.t0) / t.dur : 1;
@@ -194,17 +195,17 @@ export function Player() {
         myPos.m = 0;
         if (group.current) group.current.visible = false;
         // chase camera behind and above the vehicle
-        const back = t.mode === "plane" ? 20 : t.mode === "train" ? 17 : 12;
-        const up = t.mode === "plane" ? 7 : t.mode === "train" ? 8 : 6.5;
+        const [back, up, aim, side] = CHASE[t.mode];
         const fx = Math.sin(p.yaw),
           fz = Math.cos(p.yaw);
         tmpV.set(p.x, p.y, p.z);
         if (boarded.current !== t && camTarget.current.distanceTo(tmpV) > 12) camTarget.current.copy(tmpV);
         boarded.current = t;
-        // planes and trains outrun a loose camera
+        // everything but the car outruns a loose camera
         camTarget.current.lerp(tmpV, Math.min(1, dt * (t.mode === "car" ? 5 : 14)));
-        camOffset.current.lerp(tmpV.set(-fx * back, up, -fz * back), Math.min(1, dt * 2.5));
-        camLook.current.lerp(tmpV.set(fx * 8, 1.5, fz * 8), Math.min(1, dt * 3));
+        camOffset.current.lerp(tmpV.set(-fx * back - fz * side, up, -fz * back + fx * side), Math.min(1, dt * 2.5));
+        const ahead = side ? 1 : 8; // seen from the side, looking far ahead would push it out of a phone's view
+        camLook.current.lerp(tmpV.set(fx * ahead, aim, fz * ahead), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
         camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
         st.setNearby(null);
@@ -467,7 +468,7 @@ export function Player() {
 
   return (
     <>
-    <TripVehicle color={color} paint={look.ride || undefined} />
+    <TripVehicle color={color} hat={hat} look={look} />
     {look.pet && <Pet kind={look.pet} follow={group} />}
     <group ref={group}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />

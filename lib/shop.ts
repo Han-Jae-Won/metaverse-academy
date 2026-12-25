@@ -68,7 +68,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "pet-dog", kind: "pet", value: "dog", name: "강아지", price: 90, emoji: "🐕" },
   { id: "pet-penguin", kind: "pet", value: "penguin", name: "펭귄", price: 110, emoji: "🐧" },
   { id: "pet-dragon", kind: "pet", value: "dragon", name: "아기 용", price: 250, emoji: "🐉", desc: "옆에서 날아다녀요" },
-  // ride paint (plane, train engine, car)
+  // ride paint (plane, helicopter, balloon, train engine, car)
   { id: "ride-red", kind: "ride", value: "#ef4444", name: "빨강 탈것", price: 40, emoji: "🔴" },
   { id: "ride-green", kind: "ride", value: "#22c55e", name: "초록 탈것", price: 40, emoji: "🟢" },
   { id: "ride-purple", kind: "ride", value: "#a855f7", name: "보라 탈것", price: 40, emoji: "🟣" },

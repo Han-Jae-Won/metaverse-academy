@@ -8,21 +8,22 @@ import {
   REGIONS,
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
-import { rideHome, rideToPark, rideToLandmark } from "@/components/scene/Trip";
+import { rideHome, rideToPark, rideToLandmark, useTrip } from "@/components/scene/Trip";
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
 import { FieldMission, FieldMissionCard } from "./FieldMission";
 import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
-import { modeBetween, zoneAt, zoneOf, type TripMode } from "@/lib/world/map";
+import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
 import { Button, Modal } from "./Modal";
 
-const MODE: Record<TripMode, { emoji: string; name: string }> = {
-  train: { emoji: "🚆", name: "기차" },
-  plane: { emoji: "✈️", name: "비행기" },
-  car: { emoji: "🚗", name: "자동차" },
-};
+const CRAFTS: { id: Craft | null; emoji: string; name: string; hint: string }[] = [
+  { id: null, emoji: "🧭", name: "추천", hint: "아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요." },
+  { id: "plane", ...RIDES.plane, hint: "공항 활주로에서 떠올라요. 같은 섬 안에서는 자동차로 가요." },
+  { id: "heli", ...RIDES.heli, hint: "지금 있는 곳에서 바로 떠올라 명소 앞에 내려요." },
+  { id: "balloon", ...RIDES.balloon, hint: "천천히 떠가며 바다와 섬을 내려다봐요." },
+];
 const TITLE = { travel: "✈️ 세계 명소 가기", station: "🚆 기차역", airport: "✈️ 공항" };
 
 /** Choose a landmark to ride to. A station lists train trips first, an airport flights. */
@@ -30,45 +31,61 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
   // the panel covers the screen, so where you are does not change while it is open
   const [here] = useState(() => zoneAt(myPos.x, myPos.z).id);
   const first: TripMode | null = via === "station" ? "train" : via === "airport" ? "plane" : null;
-  const regions = REGIONS.map((r) => ({ ...r, mode: modeBetween(here, r.id) }));
-  if (first) regions.sort((a, b) => Number(b.mode === first) - Number(a.mode === first));
+  const [craft, setCraft] = useState<Craft | null>(() => (via === "station" ? null : useTrip.getState().craft ?? (via === "airport" ? "plane" : null)));
+  const regions = [...REGIONS];
+  if (first) regions.sort((a, b) => Number(modeBetween(here, b.id) === first) - Number(modeBetween(here, a.id) === first));
   const stamps = useStore((s) => s.stamps);
   const setPanel = useStore((s) => s.setPanel);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(regions[0].id);
   const query = q.trim();
+  const homeMode = modeWith(craft, here, "village");
   const match = (l: (typeof LANDMARKS)[number]) =>
     !query || `${l.name} ${l.city}`.includes(query);
-  const go = (l: (typeof LANDMARKS)[number]) => {
+  const leave = (ride: () => void) => {
     setPanel(null);
-    rideToLandmark(l);
+    useTrip.setState({ craft });
+    ride();
   };
+  const go = (l: (typeof LANDMARKS)[number]) => leave(() => rideToLandmark(l));
   return (
     <Modal title={TITLE[via]}>
       <p className="mb-4 text-slate-600">
-        아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요. 명소에서 여행 영어를 익히고{" "}
+        명소에서 여행 영어를 익히고{" "}
         <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
+      <section className="mb-4">
+        <h3 className="mb-2 font-bold text-ink">무엇을 타고 갈까요?</h3>
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="탈것 고르기">
+          {CRAFTS.map((c) => (
+            <button
+              key={c.name}
+              role="radio"
+              aria-checked={craft === c.id}
+              onClick={() => setCraft(c.id)}
+              className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-sm font-bold transition ${craft === c.id ? "border-accent bg-accent/10 text-ink" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+            >
+              <span className="text-2xl leading-tight">{c.emoji}</span>
+              {c.name}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-slate-600">{CRAFTS.find((c) => c.id === craft)!.hint}</p>
+      </section>
       {here !== "village" && (
         <button
-          onClick={() => {
-            setPanel(null);
-            rideHome();
-          }}
+          onClick={() => leave(rideHome)}
           className="mb-4 flex min-h-12 w-full items-center justify-between rounded-2xl bg-accent px-4 py-3 text-left font-bold text-white hover:brightness-110"
         >
           <span>🏡 마을로 돌아가기</span>
           <span className="text-sm font-medium">
-            {here === "park" ? "다리 건너 바로" : `${zoneOf(here).name}에서 ${MODE[modeBetween(here, "village")].name}로`}
+            {homeMode === "car" ? "다리 건너 바로" : `${zoneOf(here).name}에서 ${RIDES[homeMode].name}로`}
           </span>
         </button>
       )}
       {here !== "park" && !query && (
         <button
-          onClick={() => {
-            setPanel(null);
-            rideToPark();
-          }}
+          onClick={() => leave(rideToPark)}
           className="mb-4 flex min-h-12 w-full items-center justify-between rounded-2xl bg-slate-100 px-4 py-3 text-left font-bold text-ink hover:bg-slate-200"
         >
           <span>⛳ 놀이섬 가기</span>
@@ -87,6 +104,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           const all = LANDMARKS.filter((l) => l.region === r.id);
           const list = all.filter(match);
           const done = all.filter((l) => stamps.includes(l.id)).length;
+          const ride = RIDES[modeWith(craft, here, r.id)];
           const expanded = !!query || open === r.id;
           if (query && !list.length) return null;
           return (
@@ -98,7 +116,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
                 <span>
                   {expanded ? "▾" : "▸"} {r.emoji} {r.name}{" "}
                   <span className="text-xs font-medium text-slate-500">
-                    {all.length}곳 · {MODE[r.mode].emoji} {MODE[r.mode].name}
+                    {all.length}곳 · {ride.emoji} {ride.name}
                   </span>
                 </span>
                 <span className="text-xs font-medium text-slate-500">

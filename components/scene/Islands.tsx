@@ -29,7 +29,7 @@ import { weathered } from "./materials";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { moveTarget } from "./Player";
 import { Trees, type Tree, type TreeKind } from "./Trees";
-import { trip } from "./Trip";
+import { isFlight, trip } from "./Trip";
 
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 export const SEA_Y = -0.35;
@@ -467,7 +467,7 @@ export function FlightClouds() {
   const o = useMemo(() => new Object3D(), []);
   useFrame(({ camera }) => {
     if (!g.current || !m.current) return;
-    g.current.visible = trip.current?.mode === "plane";
+    g.current.visible = !!trip.current && isFlight(trip.current.mode);
     if (!g.current.visible) return;
     const wrap = (v: number, c: number) => ((((v - c) % CELL) + CELL * 1.5) % CELL) - CELL / 2 + c;
     puffs.forEach((p, i) => {

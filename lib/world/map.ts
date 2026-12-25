@@ -128,12 +128,26 @@ export function trackY(s: number, d: number) {
 export const travelZone = (id: ZoneId): ZoneId => (id === "park" ? "village" : id);
 
 /** How you get from one island to another. */
-export type TripMode = "plane" | "train" | "car";
+export type TripMode = "plane" | "heli" | "balloon" | "train" | "car";
+/** Aircraft a student can ask for. Without a choice, modeBetween decides. */
+export type Craft = "plane" | "heli" | "balloon";
+export const RIDES: Record<TripMode, { emoji: string; name: string }> = {
+  train: { emoji: "🚆", name: "기차" },
+  plane: { emoji: "✈️", name: "비행기" },
+  heli: { emoji: "🚁", name: "헬리콥터" },
+  balloon: { emoji: "🎈", name: "열기구" },
+  car: { emoji: "🚗", name: "자동차" },
+};
 export function modeBetween(from: ZoneId, to: ZoneId): TripMode {
   const a = travelZone(from);
   const b = travelZone(to);
   if (a === b) return "car";
   return TRAIN_ZONES.includes(a) && TRAIN_ZONES.includes(b) ? "train" : "plane";
+}
+/** The same, with the aircraft the student picked. A plane needs two airports; the other two can go anywhere. */
+export function modeWith(craft: Craft | null, from: ZoneId, to: ZoneId): TripMode {
+  if (!craft || (craft === "plane" && travelZone(from) === travelZone(to))) return modeBetween(from, to);
+  return craft;
 }
 
 // ── keeping the ground clear ─────────────────────────────────────────────
