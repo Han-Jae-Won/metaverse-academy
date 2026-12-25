@@ -567,7 +567,7 @@ function OxBanner() {
   if (!snap.active || !snap.question) return null;
 
   return (
-    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 glass-dark rounded-2xl px-5 py-4 text-center sm:top-20 short:top-16 short:py-2">
+    <div className="fixed left-1/2 top-16 z-30 w-[92vw] max-w-lg -translate-x-1/2 glass-dark rounded-2xl px-5 py-4 text-center sm:top-20 short:top-16 short:max-w-md short:py-2">
       <div className="flex items-center justify-between text-xs font-bold text-amber-300">
         <span>
           {snap.isPractice ? "🎯 연습 OX 퀴즈" : "📢 매시 정각 단체 OX"} · {snap.round}/{snap.totalRounds} ({snap.question.category})
@@ -590,7 +590,7 @@ function OxBanner() {
           {!myZone && (
             <button
               onClick={() => (teleportRequest.current = [OX_O_POS[0] + 5.2, OX_O_POS[1] + 4.3])}
-              className="rounded-full bg-white/20 px-3.5 py-0.5 font-bold hover:bg-white/30 pointer-coarse:min-h-11"
+              className="shrink-0 whitespace-nowrap rounded-full bg-white/20 px-3.5 py-0.5 font-bold hover:bg-white/30 pointer-coarse:min-h-11"
             >
               광장으로 이동
             </button>

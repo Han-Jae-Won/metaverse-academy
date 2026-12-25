@@ -161,6 +161,7 @@ export function Player() {
     const dt = Math.min(rawDt, 0.1);
     const st = useStore.getState();
     const k = keys.current;
+    let farTap = false;
     if (teleportRequest.current) {
       const [tx, tz] = teleportRequest.current;
       const far = Math.hypot(tx - camTarget.current.x, tz - camTarget.current.z) > 30;
@@ -257,7 +258,6 @@ export function Player() {
     golfing.current = golfOn;
     let dx = 0,
       dz = 0;
-    let farTap = false;
     if (!st.panel) {
       // Keys and the touch stick are screen-relative: "up" walks away from the camera.
       let ix = 0,
