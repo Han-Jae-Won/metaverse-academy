@@ -17,6 +17,7 @@ import { FISHING_STATUS } from "@/lib/fishing";
 import { RETRO_STATUS } from "@/lib/retro";
 import { BOOK_STATUS } from "@/lib/books";
 import { PIZZA_STATUS } from "@/lib/pizza";
+import { LAB_STATUS } from "@/lib/lab";
 import { SAIL_STATUS, SURF_STATUS, useSea } from "@/lib/seaPlay";
 import { GOLF_STATUS, isGolf } from "@/lib/leisure";
 
@@ -62,7 +63,7 @@ export default function CampusPage() {
     if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : panel === "books" ? BOOK_STATUS : panel === "pizza" ? PIZZA_STATUS : panel === "surf" ? SURF_STATUS : null);
+    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : panel === "books" ? BOOK_STATUS : panel === "pizza" ? PIZZA_STATUS : panel?.startsWith("lab") ? LAB_STATUS : panel === "surf" ? SURF_STATUS : null);
     const myStatus = () => playing(useStore.getState().panel) ?? (useSea.getState().sailing ? SAIL_STATUS : null) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);

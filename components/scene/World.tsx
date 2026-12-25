@@ -26,6 +26,7 @@ import { RetroCorner } from "./RetroCorner";
 import { ReadingTree } from "./ReadingTree";
 import { VILLAGERS } from "@/lib/storyChapters";
 import { PizzaShop } from "./PizzaShop";
+import { ScienceLab } from "./ScienceLab";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
@@ -105,6 +106,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <RetroCorner lampsOn={lampsOn} />
       <ReadingTree lampsOn={lampsOn} leaves={hall.theme.leaves} />
       <PizzaShop lampsOn={lampsOn} />
+      <ScienceLab lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />

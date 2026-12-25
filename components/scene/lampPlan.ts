@@ -5,7 +5,7 @@ import { CLUBHOUSE, GOLF_ENTRY, PARK_LANES, PITCH, TRAMPOLINES, inMaze } from "@
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR, distToSegment, villageLanes, zoneOf, type Vec2, type ZoneId } from "@/lib/world/map";
 import { SURF_ENTRY } from "@/lib/sea";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint } from "./layout";
-import { BOOK_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
+import { BOOK_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
  * Where the street lamps stand.
@@ -79,6 +79,7 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, BOOK_ENTRY, 8.5) &&
     far(x, z, MY_HOUSE_ENTRY, 2.4) &&
     far(x, z, PIZZA_ENTRY, 3) &&
+    far(x, z, LAB_ENTRY, 5) &&
     far(x, z, SURF_ENTRY, 3) &&
     far(x, z, [0, JETTY.to], 1.8) &&
     !(hall.kind === "meditation" && !far(x, z, [0, 26], 6.6)) &&

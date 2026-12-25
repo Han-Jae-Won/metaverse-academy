@@ -5,7 +5,7 @@ import type { Course, CourseId, Lesson } from "./courses/types";
  * No other imports, so scripts/today.test.mjs can run it.
  */
 export type NextLesson = { courseId: CourseId; lesson: Lesson };
-export type TodayPick = { kind: "monster"; count: number } | ({ kind: "lesson" } & NextLesson) | { kind: "treasure"; left: number };
+export type TodayPick = { kind: "monster"; count: number } | ({ kind: "lesson" } & NextLesson) | { kind: "plant" } | { kind: "treasure"; left: number };
 
 type Done = Record<string, true>;
 
@@ -16,10 +16,11 @@ export function nextLesson(courses: Record<CourseId, Course>, ids: CourseId[], d
   return course ? { courseId: course.id, lesson: course.lessons.find((l) => !done[l.id])! } : null;
 }
 
-/** Mistakes due for review come first, then one lesson a day, then a walk to find treasure. */
-export function pickToday(s: { monsters: number; lesson: NextLesson | null; heardToday: boolean; treasuresLeft: number }): TodayPick | null {
+/** Mistakes due for review come first, then one lesson a day, then the plant in the science lab, then a walk to find treasure. */
+export function pickToday(s: { monsters: number; lesson: NextLesson | null; heardToday: boolean; plantWaits: boolean; treasuresLeft: number }): TodayPick | null {
   if (s.monsters > 0) return { kind: "monster", count: s.monsters };
   if (s.lesson && !s.heardToday) return { kind: "lesson", ...s.lesson };
+  if (s.plantWaits) return { kind: "plant" };
   if (s.treasuresLeft > 0) return { kind: "treasure", left: s.treasuresLeft };
   return s.lesson && { kind: "lesson", ...s.lesson };
 }
