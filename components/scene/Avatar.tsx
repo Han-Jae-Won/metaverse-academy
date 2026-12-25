@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { DoubleSide, type Group } from "three";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
+import { REST, newIdle, stepIdle, type IdlePace, type IdleState } from "@/lib/idle";
+import { reducedMotion } from "@/lib/motion";
 
 type Props = {
   color: string;
@@ -13,10 +15,12 @@ type Props = {
   emote?: Emote;
   /** 0..1 — how fast the avatar is walking, drives the leg/arm swing. */
   speedRef?: React.RefObject<number>;
+  /** Do small random gestures while standing still, at this pace. */
+  idle?: IdlePace;
 };
 
 /** A friendly bean-shaped student. The parent controls position/rotation. */
-export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef }, ref) {
+export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef, idle }, ref) {
   const body = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
@@ -28,6 +32,8 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
   const heart = useRef<Group>(null);
   const flap = useRef<Group>(null);
   const balloon = useRef<Group>(null);
+  const idling = useRef<IdleState | null>(null);
+  const pose = useRef({ ...REST });
 
   useFrame((_, dt) => {
     const speed = speedRef?.current ?? 0;
@@ -48,6 +54,22 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       by = 0,
       bry = 0;
     const e = emoteT.current;
+    const p = pose.current;
+    if (idle && !emote && !reducedMotion()) {
+      idling.current ??= newIdle(idle);
+      stepIdle(idling.current, Math.min(dt, 0.1), speed < 0.05, idle, p);
+      al += p.al;
+      ar += p.ar;
+      alz = p.alz;
+      arz = p.arz;
+      by = p.by;
+      bx = p.bx;
+      bry = p.bry;
+      bz = p.bz;
+    } else {
+      Object.assign(p, REST);
+      idling.current = null;
+    }
     switch (emote) {
       case "wave":
         ar = -Math.PI + 0.2;
@@ -105,10 +127,10 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       armR.current.rotation.set(ar, 0, arz);
     }
     if (legL.current && legR.current) {
-      legL.current.rotation.x = emote === "sit" ? legX : swing;
-      legR.current.rotation.x = emote === "sit" ? legX : -swing;
+      legL.current.rotation.x = emote === "sit" ? legX : swing + p.ll;
+      legR.current.rotation.x = emote === "sit" ? legX : -swing + p.lr;
       const sy = emote === "sit" ? 0.13 : 0.55;
-      legL.current.position.y = legR.current.position.y = sy;
+      legL.current.position.y = legR.current.position.y = sy + p.by;
     }
     if (body.current) {
       body.current.position.y = by + Math.abs(Math.sin(t.current)) * 0.06 * speed;
