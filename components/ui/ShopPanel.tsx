@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { FREE_COLORS, SHOP_ITEMS, SHOP_TABS, type ShopItem } from "@/lib/shop";
+import { ROOM_TOTAL, roomCollection } from "@/lib/room";
 import { useStore } from "@/lib/store";
-import { Modal } from "./Modal";
+import { Button, Modal } from "./Modal";
 
 export function ShopPanel() {
   const coins = useStore((s) => s.coins);
@@ -11,15 +12,13 @@ export function ShopPanel() {
   const hat = useStore((s) => s.hat);
   const color = useStore((s) => s.bodyColor);
   const look = useStore((s) => s.look);
-  const roomItems = useStore((s) => s.roomItems);
   const buy = useStore((s) => s.buy);
   const setHat = useStore((s) => s.setHat);
   const setLook = useStore((s) => s.setLook);
-  const toggleRoomItem = useStore((s) => s.toggleRoomItem);
   const setBodyColor = useStore((s) => s.setBodyColor);
   const setPanel = useStore((s) => s.setPanel);
   const showToast = useStore((s) => s.showToast);
-  const [tab, setTab] = useState<ShopItem["kind"]>("hat");
+  const [tab, setTab] = useState<(typeof SHOP_TABS)[number]["id"]>("hat");
 
   const isOn = (item: ShopItem) => {
     switch (item.kind) {
@@ -29,8 +28,6 @@ export function ShopPanel() {
         return color === item.color;
       case "emote":
         return owned.includes(item.id);
-      case "room":
-        return roomItems.includes(item.value);
       default:
         return look[item.kind] === item.value;
     }
@@ -45,9 +42,7 @@ export function ShopPanel() {
       showToast(
         item.kind === "emote"
           ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`
-          : item.kind === "room"
-            ? `${item.emoji} ${item.name} 구입 완료! 나만의 공부방에 바로 놓았어요 🪴`
-            : `${item.emoji} ${item.name} 구입 완료!`,
+          : `${item.emoji} ${item.name} 구입 완료!`,
       );
     }
     switch (item.kind) {
@@ -58,9 +53,6 @@ export function ShopPanel() {
         setBodyColor(item.color);
         break;
       case "emote":
-        break;
-      case "room":
-        toggleRoomItem(item.value);
         break;
       default:
         setLook(item.kind, look[item.kind] === item.value ? "" : item.value);
@@ -140,14 +132,13 @@ export function ShopPanel() {
       </div>
       {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리와 엔진, 🚁 헬리콥터 몸통, 🎈 열기구 줄무늬, 🚆 기차 기관차, 🚗 자동차 색이 바뀌어요.</p>}
       {tab === "room" && (
-        <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
-          <span>🪴 구입한 소품은 나만의 3D 공부방 책상에 바로 배치돼요!</span>
-          <button
-            onClick={() => setPanel("myroom")}
-            className="rounded-full bg-emerald-600 px-3 py-1 font-bold text-white hover:bg-emerald-500"
-          >
-            내 공부방 열기 →
-          </button>
+        <div className="rounded-2xl bg-slate-50 p-5 text-center">
+          <div className="text-4xl">🛋️</div>
+          <p className="mt-2 break-keep font-semibold text-slate-800">가구, 벽지, 바닥은 내 방에서 먼저 놓아 보고 살 수 있어요</p>
+          <p className="mb-4 mt-1 text-sm text-slate-500">
+            모은 것 {roomCollection(owned)}/{ROOM_TOTAL}
+          </p>
+          <Button onClick={() => setPanel("myroom")}>내 방 꾸미러 가기</Button>
         </div>
       )}
     </Modal>
