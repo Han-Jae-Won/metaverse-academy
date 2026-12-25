@@ -205,6 +205,8 @@ export function villageLanes(pond: boolean): Vec2[][] {
     [[7.8, 1.6], [20, 5.8], [34, 6.2], [46, 0]],
     // to the retro corner, between the plaza lane and the promenade
     [[-22, 5.9], [-22.6, 17], [-24, 24], [-29, 26.5], [-32.5, 32.5]],
+    // north to the pizza shop, between the east building and the zoo pen beside it
+    [[24.3, 6], [24.3, -8], [26, -16], [26, -23]],
     // down to the fishing pond
     [[31, 6.1], [31, 15.5]],
     pond ? [[0, 8], [0, 17], [7.6, 21], [7.6, 31], [0, 38], [0, 46]] : [[0, 8], [0, 46]],
