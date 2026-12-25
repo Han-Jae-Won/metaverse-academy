@@ -7,6 +7,7 @@ import { usePeers } from "./multiplayer";
 import { LANDMARKS } from "./landmarks";
 import { useContent } from "./content-client";
 import { COURSE_IDS } from "./content";
+import { roomCollection } from "./room";
 import { isRestoring } from "./account/restoring";
 
 /* ------------------------------------------------------------------ */
@@ -167,6 +168,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "level5", emoji: "⭐", name: "우등생", desc: "레벨 5 달성", reward: 50, goal: 5, value: (x) => levelOf(x.r.xp) },
   { id: "level10", emoji: "🌟", name: "장학생", desc: "레벨 10 달성", reward: 150, goal: 10, value: (x) => levelOf(x.r.xp) },
   { id: "shop1", emoji: "🛍️", name: "첫 쇼핑", desc: "상점에서 아이템 사기", reward: 15, goal: 1, value: (x) => x.s.owned.length },
+  { id: "room10", emoji: "🛋️", name: "우리 집 자랑", desc: "내 방 가구·벽지 10개 모으기", reward: 50, goal: 10, value: (x) => roomCollection(x.s.owned) },
   { id: "chat10", emoji: "💬", name: "수다쟁이", desc: "채팅 10번", reward: 30, goal: 10, value: (x) => x.r.counters.chat ?? 0 },
 ];
 

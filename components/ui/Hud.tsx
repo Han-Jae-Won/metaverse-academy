@@ -126,6 +126,8 @@ export function Hud() {
               ? "🎣 낚시터"
             : nearby === "retro"
               ? "🪀 추억의 놀이마당"
+            : nearby === "myroom"
+              ? "🏠 내 방"
             : nearby === "pizza"
               ? "🍕 피자 가게"
             : nearby === "boat"
@@ -293,7 +295,7 @@ export function Hud() {
                 onClick={() => setPanel("myroom")}
                 className="min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
               >
-                내 공부방
+                내 방
               </button>
               <button
                 onClick={() => setPanel("guestbook")}

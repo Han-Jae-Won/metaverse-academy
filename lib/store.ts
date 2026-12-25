@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import type { CourseId } from "./courses";
 import type { EmoteId, HatId, Look, LookSlot } from "./shop";
 import type { HallId } from "./halls";
+import type { RoomLayout, RoomStyle } from "./room";
 import { useContent } from "./content-client";
 
 const SERIAL_CODE: Partial<Record<CourseId, string>> = { english: "EN", "english-talk": "ET", python: "PY", "python-play": "PP" };
@@ -28,7 +29,9 @@ type Persisted = {
   look: Look;
   coins: number;
   owned: string[]; // shop item ids
-  roomItems: string[]; // placed room item values (e.g. "plant", "lamp")
+  roomItems: string[]; // things standing in "내 방" (e.g. "plant", "lamp"); see lib/room.ts
+  roomLayout: RoomLayout;
+  roomStyle: RoomStyle;
   completedLessons: Record<string, true>;
   finalScores: Partial<Record<CourseId, number>>; // best score (0..1)
   certificates: Partial<Record<CourseId, Certificate>>;
@@ -62,7 +65,7 @@ type Actions = {
   rename: (name: string) => void;
   setHat: (hat: HatId) => void;
   setLook: (slot: LookSlot, value: string) => void;
-  toggleRoomItem: (value: string) => void;
+  editRoom: (change: Partial<Pick<Persisted, "roomItems" | "roomLayout" | "roomStyle">>) => void;
   setBodyColor: (c: string) => void;
   addCoins: (n: number, reason?: string) => void;
   buy: (id: string, price: number) => boolean;
@@ -93,6 +96,8 @@ const initial: Persisted = {
   coins: 0,
   owned: [],
   roomItems: [],
+  roomLayout: {},
+  roomStyle: {},
   completedLessons: {},
   finalScores: {},
   certificates: {},
@@ -157,11 +162,7 @@ export const useStore = create<Persisted & Ui & Actions>()(
       },
       setHat: (hat) => set({ hat }),
       setLook: (slot, value) => set({ look: { ...get().look, [slot]: value } }),
-      toggleRoomItem: (value) => {
-        const cur = get().roomItems;
-        const next = cur.includes(value) ? cur.filter((x) => x !== value) : [...cur, value];
-        set({ roomItems: next });
-      },
+      editRoom: (change) => set(change),
       setBodyColor: (bodyColor) => set({ bodyColor }),
       addCoins: (n, reason) => {
         set({ coins: get().coins + n });
@@ -273,6 +274,8 @@ export const useStore = create<Persisted & Ui & Actions>()(
         coins: s.coins,
         owned: s.owned,
         roomItems: s.roomItems,
+        roomLayout: s.roomLayout,
+        roomStyle: s.roomStyle,
         completedLessons: s.completedLessons,
         finalScores: s.finalScores,
         certificates: s.certificates,

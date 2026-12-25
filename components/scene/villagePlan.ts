@@ -50,6 +50,11 @@ export const RETRO_ENTRY: [number, number] = [RETRO_POS[0] + 0.4, RETRO_POS[1] +
 /** Kept free for the shop, the yard and the view of them from the south. */
 export const RETRO_LOT: [number, number, number, number] = [-38, -21.5, 16.5, 34];
 
+/** The student's own cottage ("내 방" inside), and the spot in front of its gate where you go in. */
+export const MY_HOUSE: House = HOUSES[6];
+const [gateX, gateZ] = MY_HOUSE.pos;
+export const MY_HOUSE_ENTRY: [number, number] = [gateX * (49 / Math.hypot(gateX, gateZ)), gateZ * (49 / Math.hypot(gateX, gateZ))];
+
 /** Pizza shop on the way to the fair, facing south. PIZZA_ENTRY is where you step up to the counter. */
 export const PIZZA_POS: [number, number] = [26, -29];
 export const PIZZA_ENTRY: [number, number] = [PIZZA_POS[0], PIZZA_POS[1] + 4.8];
@@ -79,6 +84,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !FIELDS.some((f) => inBox(x, z, f, gap)) &&
     !inBox(x, z, POND_LOT, 0) &&
     !inBox(x, z, RETRO_LOT, 0) &&
+    Math.hypot(x - MY_HOUSE_ENTRY[0], z - MY_HOUSE_ENTRY[1]) > 2.2 + gap &&
     !inBox(x, z, PIZZA_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
