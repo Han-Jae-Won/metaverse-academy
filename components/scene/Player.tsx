@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Vector3, type Group } from "three";
+import { Vector3, type Group, type PerspectiveCamera } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
@@ -197,10 +197,12 @@ export function Player() {
         myPos.m = 0;
         if (group.current) group.current.visible = false;
         // chase camera behind and above the vehicle
-        const back = t.mode === "plane" ? 20 : t.mode === "train" ? 14 : 12;
+        const tall = (camera as PerspectiveCamera).aspect < 1;
+        const back = t.mode === "plane" ? 20 : t.mode === "train" ? (tall ? 17 : 14) : 12;
         const up = t.mode === "plane" ? 7 : t.mode === "train" ? 5.5 : 6.5;
         // beside the track, to see what kind of train it is
-        const side = t.mode === "train" ? 10 : 0;
+        const side = t.mode === "train" ? (tall ? 9 : 10) : 0;
+        const ahead = tall && side ? -1 : 8;
         const fx = Math.sin(p.yaw),
           fz = Math.cos(p.yaw);
         tmpV.set(p.x, p.y, p.z);
@@ -209,7 +211,7 @@ export function Player() {
         // planes and trains outrun a loose camera
         camTarget.current.lerp(tmpV, Math.min(1, dt * (t.mode === "car" ? 5 : 14)));
         camOffset.current.lerp(tmpV.set(-fx * back - fz * side, up, -fz * back + fx * side), Math.min(1, dt * 2.5));
-        camLook.current.lerp(tmpV.set(fx * 8, 1.5, fz * 8), Math.min(1, dt * 3));
+        camLook.current.lerp(tmpV.set(fx * ahead, 1.5, fz * ahead), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
         camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
         st.setNearby(null);
