@@ -190,6 +190,8 @@ function LineTrain({ line, index }: { line: RailLine; index: number }) {
     const t = run.current;
     const nose = t.dir > 0 ? t.s + 2 : t.s - 2 * CAR_GAP - 2;
     const held = [1, 2.5, 4, 6, 8].some((k) => {
+      // boats pass under the bridge
+      if (trackY(nose + k * t.dir, d) > 1.5) return false;
       const [x, z] = at(nose + k * t.dir);
       return Math.hypot(x - myPos.x, z - myPos.z) < 1.7;
     });

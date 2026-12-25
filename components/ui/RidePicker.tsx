@@ -2,13 +2,16 @@
 
 import { CARS, TRAINS, useRides } from "@/lib/rides";
 
-/** Choose the train and the car for your trips. */
-export function RidePicker() {
+/** Choose the train and the car for your trips. With `trains` off, only the car. */
+export function RidePicker({ trains }: { trains: boolean }) {
   const { car, train, setCar, setTrain } = useRides();
   return (
     <section className="mb-4 rounded-2xl bg-slate-50 p-4">
-      <Row title="🚆 탈 기차" note="아시아, 유럽 갈 때" list={TRAINS} value={train} onPick={setTrain} />
-      <div className="h-3" />
+      {trains && (
+        <div className="mb-3">
+          <Row title="🚆 탈 기차" note="아시아, 유럽 갈 때" list={TRAINS} value={train} onPick={setTrain} />
+        </div>
+      )}
       <Row title="🚗 탈 자동차" note="같은 섬 안에서" list={CARS} value={car} onPick={setCar} />
     </section>
   );

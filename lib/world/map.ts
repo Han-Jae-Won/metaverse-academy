@@ -47,10 +47,14 @@ export function zoneAt(x: number, z: number): Zone {
 export const BRIDGE = { from: 69, to: 96, half: 2 };
 const onBridge = (x: number, z: number) => Math.abs(x) <= BRIDGE.half - 0.4 && z >= BRIDGE.from && z <= BRIDGE.to;
 
+/** Jetty on the village's north beach, where boats leave. Along x = 0, from its end over the water to the sand. */
+export const JETTY = { from: -86, to: -70, half: 1.3 };
+const onJetty = (x: number, z: number) => Math.abs(x) <= JETTY.half - 0.3 && z >= JETTY.from + 0.4 && z <= JETTY.to;
+
 /** How close to the water you can walk. */
 const SHORE = 1.5;
 export function onLand(x: number, z: number) {
-  return onBridge(x, z) || onIsland(x, z);
+  return onBridge(x, z) || onJetty(x, z) || onIsland(x, z);
 }
 function onIsland(x: number, z: number) {
   const zone = zoneAt(x, z);
@@ -61,6 +65,9 @@ function onIsland(x: number, z: number) {
 export function clampToLand(x: number, z: number): Vec2 {
   if (z > BRIDGE.from && z < BRIDGE.to && Math.abs(x) < BRIDGE.half + 2 && !onIsland(x, z)) {
     return [Math.max(0.4 - BRIDGE.half, Math.min(BRIDGE.half - 0.4, x)), z];
+  }
+  if (z < JETTY.to && z > JETTY.from - 2 && Math.abs(x) < JETTY.half + 1.5 && !onIsland(x, z)) {
+    return [Math.max(0.3 - JETTY.half, Math.min(JETTY.half - 0.3, x)), Math.max(JETTY.from + 0.4, z)];
   }
   const zone = zoneAt(x, z);
   const dx = x - zone.pos[0];
@@ -124,16 +131,41 @@ export function trackY(s: number, d: number) {
   return 0.12 + (TRACK_TOP - 0.12) * u * u * (3 - 2 * u);
 }
 
+/** How far a point lies out at sea, from the nearest shoreline; negative on land. */
+export function offshore(x: number, z: number) {
+  let best = Infinity;
+  for (const zone of ZONES) {
+    const dx = x - zone.pos[0];
+    const dz = z - zone.pos[1];
+    best = Math.min(best, Math.hypot(dx, dz) - coastR(zone, Math.atan2(dz, dx)));
+  }
+  return best;
+}
+
 /** The play island has no station or airport of its own: its travellers use the village's. */
 export const travelZone = (id: ZoneId): ZoneId => (id === "park" ? "village" : id);
 
 /** How you get from one island to another. */
-export type TripMode = "plane" | "train" | "car";
+export type TripMode = "plane" | "heli" | "balloon" | "train" | "car";
+/** Aircraft a student can ask for. Without a choice, modeBetween decides. */
+export type Craft = "plane" | "heli" | "balloon";
+export const RIDES: Record<TripMode, { emoji: string; name: string }> = {
+  train: { emoji: "🚆", name: "기차" },
+  plane: { emoji: "✈️", name: "비행기" },
+  heli: { emoji: "🚁", name: "헬리콥터" },
+  balloon: { emoji: "🎈", name: "열기구" },
+  car: { emoji: "🚗", name: "자동차" },
+};
 export function modeBetween(from: ZoneId, to: ZoneId): TripMode {
   const a = travelZone(from);
   const b = travelZone(to);
   if (a === b) return "car";
   return TRAIN_ZONES.includes(a) && TRAIN_ZONES.includes(b) ? "train" : "plane";
+}
+/** The same, with the aircraft the student picked. A plane needs two airports; the other two can go anywhere. */
+export function modeWith(craft: Craft | null, from: ZoneId, to: ZoneId): TripMode {
+  if (!craft || (craft === "plane" && travelZone(from) === travelZone(to))) return modeBetween(from, to);
+  return craft;
 }
 
 // ── keeping the ground clear ─────────────────────────────────────────────

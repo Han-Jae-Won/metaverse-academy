@@ -28,6 +28,9 @@ import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/li
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
 import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
+import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
+import { SurfScene } from "./Surf";
+import { Waves } from "./Waves";
 import { StreetLamps } from "./StreetLamps";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { Trees, type Tree } from "./Trees";
@@ -38,11 +41,17 @@ import type { Hall } from "@/lib/halls";
 
 export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
   useWindowLights(lampsOn);
+  const tone = useStore((s) => s.bodyColor);
   return (
     <>
       <ZoneTracker />
       <Sea />
       <SeaLife />
+      <Waves />
+      <Bottles />
+      <MooredBoat tone={tone} />
+      <Wake />
+      <SurfScene />
       <Railways />
       <RailTraffic />
       <Continents />
@@ -56,6 +65,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <WhenNear zone="village">
         <Home hall={hall} lampsOn={lampsOn} />
         <Bridge />
+        <SeaSports tone={tone} />
       </WhenNear>
       <WhenNear zone="park">
         <Park lampsOn={lampsOn} />

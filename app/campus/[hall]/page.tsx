@@ -15,6 +15,7 @@ import { claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/s
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { RETRO_STATUS } from "@/lib/retro";
+import { SAIL_STATUS, SURF_STATUS, useSea } from "@/lib/seaPlay";
 import { GOLF_STATUS, isGolf } from "@/lib/leisure";
 
 const CampusCanvas = dynamic(() => import("@/components/scene/CampusCanvas"), {
@@ -59,8 +60,8 @@ export default function CampusPage() {
     if (!ready || !hallId) return;
     void loadContent();
     const s = useStore.getState();
-    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : null);
-    const myStatus = () => playing(useStore.getState().panel) ?? currentFocusStatus(useStudy.getState());
+    const playing = (panel: string | null) => (panel === "fishing" ? FISHING_STATUS : isGolf(panel) ? GOLF_STATUS : panel === "retro" ? RETRO_STATUS : panel === "surf" ? SURF_STATUS : null);
+    const myStatus = () => playing(useStore.getState().panel) ?? (useSea.getState().sailing ? SAIL_STATUS : null) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);
     joinLobby(hallId);
@@ -74,8 +75,9 @@ export default function CampusPage() {
       if (st.name !== prev.name || st.bodyColor !== prev.bodyColor || st.hat !== prev.hat || st.look !== prev.look || playing(st.panel) !== playing(prev.panel)) {
         pushProfile();
       }
-      if (st.emote && st.emote !== prev.emote && st.emote !== "fish" && st.emote !== "golf") sendEmote(st.emote);
+      if (st.emote && st.emote !== prev.emote && st.emote !== "fish" && st.emote !== "golf" && st.emote !== "surf") sendEmote(st.emote);
     });
+    const unsubSea = useSea.subscribe((s, prev) => s.sailing !== prev.sailing && pushProfile());
     const unsubStudy = useStudy.subscribe(pushProfile);
     // Refresh overhead study countdown for remote peers every 10 seconds while studying
     const studySync = setInterval(() => {
@@ -85,6 +87,7 @@ export default function CampusPage() {
     return () => {
       unsub();
       unsubStudy();
+      unsubSea();
       clearInterval(studySync);
       leaveLobby();
       disconnect();
