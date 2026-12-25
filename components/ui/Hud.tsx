@@ -297,7 +297,7 @@ export function Hud() {
         <SettingsButton onHelp={() => setPanel("plaza")} />
       </div>
 
-      {/* bottom-centre: enter prompt (on phones it sits between the chat and the stick, clear of your character) */}
+      {/* bottom-centre: enter prompt (on phones it sits between the chat and the stick) */}
       {nearby && !panel && (
         <div className="fixed bottom-36 left-1/2 z-20 -translate-x-1/2 sm:bottom-24">
           <button
