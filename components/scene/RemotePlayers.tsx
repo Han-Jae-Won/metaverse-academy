@@ -77,7 +77,7 @@ function RemotePlayer({ id }: { id: string }) {
     <>
     {peer.look?.pet && <Pet kind={peer.look.pet} follow={g} />}
     <group ref={g} position={[0, -100, 0]}>
-      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} />
+      <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} idle="player" />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}

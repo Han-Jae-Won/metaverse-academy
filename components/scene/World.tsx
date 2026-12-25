@@ -15,6 +15,7 @@ import { Npcs } from "./Npcs";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
+import { RandomScenes } from "./RandomScenes";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
@@ -51,6 +52,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Landmarks />
       <Treasures />
       <Monsters />
+      <RandomScenes />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
     </>
