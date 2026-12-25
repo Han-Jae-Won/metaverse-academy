@@ -26,6 +26,9 @@ export const joystick = { x: 0, y: 0 };
 /** Set to jump the player somewhere (quick travel); consumed on the next frame. */
 export const teleportRequest: { current: [number, number] | null } = { current: null };
 
+/** While set, a player standing still turns to look at this point (an animal saying hello). */
+export const faceRequest: { current: [number, number] | null } = { current: null };
+
 export const NOTICE_BOARD: [number, number] = [3.5, 8];
 export const SPAWN: [number, number] = [0, 13];
 
@@ -266,6 +269,10 @@ export function Player() {
       speed.current += ((running ? 1 : 0.7) - speed.current) * Math.min(1, dt * 10);
     } else {
       speed.current += (0 - speed.current) * Math.min(1, dt * 10);
+      if (faceRequest.current && !fishing) {
+        const diff = Math.atan2(faceRequest.current[0] - pos.current[0], faceRequest.current[1] - pos.current[1]) - heading.current;
+        heading.current += Math.atan2(Math.sin(diff), Math.cos(diff)) * Math.min(1, dt * 8);
+      }
     }
 
     myPos.x = pos.current[0];
