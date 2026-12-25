@@ -6,7 +6,7 @@ import { Html } from "@react-three/drei";
 import { Vector3, type Group } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
-import { myPos, usePeers } from "@/lib/multiplayer";
+import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
@@ -15,7 +15,7 @@ import { myEmotes } from "@/lib/shop";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
 import { endTrip, trip, tripPoint, TripVehicle } from "./Trip";
-import { BUILDINGS, CAMPFIRE_POS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -56,6 +56,7 @@ export function Player() {
   const camLook = useRef(new Vector3(0, 2.1, -3));
   const steerYaw = useRef<[number, number] | null>(null);
   const lastAutoSpot = useRef<PanelId>(null);
+  const seat = useRef<[number, number] | null>(null);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -183,6 +184,17 @@ export function Player() {
       }
     }
     if (group.current && !group.current.visible) group.current.visible = true;
+    // Fishing: stand at a free place on the deck, facing the water; step back to the ring afterwards.
+    const fishing = st.panel === "fishing";
+    if (fishing) {
+      seat.current ??= FISHING_SEATS.find(([x, z]) => [...peerPositions.values()].every((p) => Math.hypot(p.x - x, p.z - z) > 1.2)) ?? FISHING_SEATS[0];
+      pos.current = [...seat.current];
+      heading.current = 0;
+    } else if (seat.current) {
+      seat.current = null;
+      pos.current = [...FISHING_ENTRY];
+      lastAutoSpot.current = "fishing"; // do not open again until you leave the ring
+    }
     let dx = 0,
       dz = 0;
     if (!st.panel) {
@@ -261,7 +273,10 @@ export function Player() {
     camTarget.current.lerp(p, Math.min(1, dt * 6));
     const lm = st.nearby?.startsWith("landmark:") ? LANDMARKS.find((l) => `landmark:${l.id}` === st.nearby) : undefined;
     const an = !lm && st.nearby?.startsWith("animal:") ? ANIMALS.find((a) => `animal:${a.id}` === st.nearby) : undefined;
-    if (lm) {
+    if (fishing) {
+      farOffset.set(1.6, 5.4, -7.2);
+      lookAt.set(0, 0.2, 3.4);
+    } else if (lm) {
       const [fx, fz] = viewDir(lm);
       // Pull back just enough for this monument's height.
       const h = lm.height || (lm.model ? modelTop(lm.model) : 12);
@@ -324,6 +339,10 @@ export function Player() {
     if (!near && dFire < 2.2) near = "campfire";
     if (!inCircle && dFire < 1.4) inCircle = "campfire";
 
+    const dFishing = Math.hypot(FISHING_ENTRY[0] - pos.current[0], FISHING_ENTRY[1] - pos.current[1]);
+    if (!near && dFishing < 2.6) near = "fishing";
+    if (!inCircle && dFishing < 1.4) inCircle = "fishing";
+
     const monster = nearestMonster();
     if (!near && monster && monster.d < 3) near = "monster";
     if (!inCircle && monster && monster.d < 1.6) inCircle = "monster";
@@ -342,7 +361,8 @@ export function Player() {
     }
   });
 
-  const activeEmote = emote ?? (studyMode !== "idle" ? "sit" : null);
+  const isFishing = useStore((s) => s.panel === "fishing");
+  const activeEmote = isFishing ? "fish" : emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>

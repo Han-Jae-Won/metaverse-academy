@@ -2,7 +2,7 @@
 
 import { forwardRef, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, type Group } from "three";
+import { DoubleSide, Quaternion, Vector3, type Group } from "three";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
 import { REST, newIdle, stepIdle, type IdlePace, type IdleState } from "@/lib/idle";
@@ -108,6 +108,12 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         legX = -1.45;
         al = ar = -0.5;
         break;
+      case "fish":
+        ar = -1.15 + Math.sin(e * 1.6) * 0.03;
+        arz = 0.1;
+        al = -0.95;
+        alz = -0.55;
+        break;
       case "heart":
         al = -1.9;
         ar = -1.9;
@@ -202,6 +208,7 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         <Hat hat={hat} />
         <Outfit kind={look?.outfit} />
         <Accessory kind={look?.acc} flap={flap} balloon={balloon} />
+        {emote === "fish" && <Rod />}
         {/* floating heart for the heart emote */}
         <group ref={heart} visible={false}>
           <mesh position={[-0.12, 0, 0]}>
@@ -234,6 +241,31 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
     </group>
   );
 });
+
+/** Tip of the fishing rod, seen from the avatar (it faces +z). */
+export const ROD_TIP: [number, number, number] = [0.42, 2.9, 2.55];
+const ROD_HAND = new Vector3(0.45, 1.16, 0.5);
+const rodTurn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...ROD_TIP).sub(ROD_HAND).normalize());
+const rodLength = new Vector3(...ROD_TIP).distanceTo(ROD_HAND);
+
+function Rod() {
+  return (
+    <group position={ROD_HAND} quaternion={rodTurn}>
+      <mesh position={[0, rodLength / 2, 0]} castShadow>
+        <cylinderGeometry args={[0.012, 0.035, rodLength, 6]} />
+        <meshStandardMaterial color="#b07f52" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, -0.05, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 0.5, 8]} />
+        <meshStandardMaterial color="#2a333b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.3, -0.09]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.08, 12]} />
+        <meshStandardMaterial color="#d6d9db" metalness={0.6} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
 
 /** Default haircut, shown whenever no hat covers the head. */
 function Hair() {

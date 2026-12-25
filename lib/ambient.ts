@@ -54,6 +54,27 @@ export function bell(when = 0, gain = 0.25) {
   }
 }
 
+/** A short plop in the water. */
+export function splash(gain = 0.25) {
+  try {
+    const c = audio();
+    const t = c.currentTime;
+    const src = noise(c, 0.5);
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(2400, t);
+    lp.frequency.exponentialRampToValueAtTime(260, t + 0.3);
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    src.connect(lp).connect(g).connect(c.destination);
+    src.start(t);
+    src.stop(t + 0.45);
+  } catch {
+    // no sound on this device
+  }
+}
+
 export function playAmbient(id: SoundId, volume = 0.6) {
   stopAmbient();
   const c = audio();

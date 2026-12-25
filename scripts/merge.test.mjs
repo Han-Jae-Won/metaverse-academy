@@ -28,6 +28,12 @@ test("an item put away on one device stays away", () => {
   assert.deepEqual(m, main({ roomItems: ["plant", "globe"] }));
 });
 
+test("fish caught on two devices add up, the biggest one is kept", () => {
+  const doc = (caught, best, n) => ({ fishing: { caught, best, paid: { date: "2026-12-25", n } } });
+  const m = mergeSaves(doc({ carp: 1 }, { carp: 40 }, 1), doc({ carp: 2, eel: 1 }, { carp: 60, eel: 70 }, 3), doc({ carp: 3 }, { carp: 55 }, 2));
+  assert.deepEqual(m, doc({ carp: 4, eel: 1 }, { carp: 60, eel: 70 }, 4));
+});
+
 test("the first certificate issued is kept", () => {
   const m = mergeSaves(main({ certificates: {} }), main({ certificates: { english: { serial: "B" } } }), main({ certificates: { english: { serial: "A" } } }));
   assert.equal(m.main.certificates.english.serial, "A");

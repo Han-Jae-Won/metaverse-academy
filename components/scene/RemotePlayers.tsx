@@ -6,6 +6,7 @@ import { Html } from "@react-three/drei";
 import type { Group } from "three";
 import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
+import { FISHING_STATUS } from "@/lib/fishing";
 import { Avatar } from "./Avatar";
 import { Pet } from "./Pet";
 import { ChatBubble } from "./Player";
@@ -69,7 +70,7 @@ function RemotePlayer({ id }: { id: string }) {
   if (!peer) return null;
   const t = Date.now();
   const rawEmote: Emote = peer.emote && t - peer.emoteAt < EMOTE_MS ? peer.emote : null;
-  const emote: Emote = rawEmote ?? (peer.status ? "sit" : null);
+  const emote: Emote = rawEmote ?? (peer.status === FISHING_STATUS ? "fish" : peer.status ? "sit" : null);
   const bubble = peer.bubble && t - peer.bubbleAt < BUBBLE_MS ? peer.bubble : null;
 
   return (
