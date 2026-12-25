@@ -17,6 +17,7 @@ import {
   TRAMPOLINES,
   TRAMPOLINE_R,
   inMaze,
+  PARK_LANES,
   keepers,
   mazeWalls,
   stepFootball,
@@ -44,23 +45,13 @@ const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 const noHit = () => null;
 const world = ([x, z]: Vec2): Vec2 => [PARK[0] + x, PARK[1] + z];
 
-/** Footpaths of the island. */
-const LANES: Vec2[][] = (
-  [
-    [[0, -65], [0, -9], [7, -4]],
-    [[0, -33.2], [-17, -33.2]],
-    [[0, -33.2], [18.6, -33.2]],
-    [[1.15 + 29, -21.8], [27, -17.5], [0, -17]],
-  ] as Vec2[][]
-).map((l) => l.map(world));
-
 /** The play island: park golf in the south, football, trampolines and a maze by the bridge. */
 export function Park({ lampsOn }: { lampsOn: boolean }) {
   const trees = useMemo(parkTrees, []);
   return (
     <>
       <Land zone={zoneOf("park")} />
-      <Lanes lines={LANES} width={2.6} />
+      <Lanes lines={PARK_LANES} width={2.6} />
       <Course />
       <Clubhouse lampsOn={lampsOn} />
       <TeeRings />
@@ -481,7 +472,7 @@ function parkTrees(): Tree[] {
       // also behind the tee, where the camera stands
       return offLine(h, [x, z]) > HALF_HOLE + gap && distToSegment(x, z, t, [t[0] - ((n[0] - t[0]) / d) * 9, t[1] - ((n[1] - t[1]) / d) * 9]) > 2.6;
     }) &&
-    LANES.every((l) => l.every((p, i) => !i || distToSegment(PARK[0] + x, PARK[1] + z, l[i - 1], p) > 2.4 + gap)) &&
+    PARK_LANES.every((l) => l.every((p, i) => !i || distToSegment(PARK[0] + x, PARK[1] + z, l[i - 1], p) > 2.4 + gap)) &&
     !(z < -14 && z > -56 && x > -42 && x < 42) &&
     // the lawn at the bridge stays open
     !(z < -44 && Math.abs(x) < 17) &&

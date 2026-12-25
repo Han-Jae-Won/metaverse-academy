@@ -12,6 +12,15 @@ const at = (x: number, z: number): V => [PARK[0] + x, PARK[1] + z];
 export const CLUBHOUSE = { pos: at(-9, -5.5), w: 8, d: 4.6 };
 /** The ring that starts a round. Each tee has its own ring as well. */
 export const GOLF_ENTRY = at(0, -9);
+/** Footpaths of the island. */
+export const PARK_LANES: V[][] = (
+  [
+    [[0, -65], [0, -9], [7, -4]],
+    [[0, -33.2], [-17, -33.2]],
+    [[0, -33.2], [18.6, -33.2]],
+    [[1.15 + 29, -21.8], [27, -17.5], [0, -17]],
+  ] as V[][]
+).map((l) => l.map(([x, z]) => at(x, z)));
 export const TRAMPOLINES: V[] = [at(9, -47), at(9, -39.5), at(9, -26.5)];
 export const TRAMPOLINE_R = 2.1;
 
