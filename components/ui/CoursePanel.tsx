@@ -1,7 +1,8 @@
 "use client";
 
 import { speakEn } from "@/lib/speech";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useArrival } from "@/lib/arrival";
 import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
 import { progressOf, useStore } from "@/lib/store";
@@ -11,8 +12,11 @@ import { PythonRunner } from "./PythonRunner";
 
 /** The course building: pick one of the hall's courses (if it has several), then its lessons. */
 export function CoursePanel({ courseIds }: { courseIds: CourseId[] }) {
-  const [picked, setPicked] = useState<CourseId | null>(courseIds.length === 1 ? courseIds[0] : null);
-  if (picked) return <CourseView courseId={picked} onBack={courseIds.length > 1 ? () => setPicked(null) : undefined} />;
+  // picked on the entrance page: open that lesson right away, this once
+  const [start] = useState(() => useArrival.getState().start);
+  useEffect(() => useArrival.setState({ start: null }), []);
+  const [picked, setPicked] = useState<CourseId | null>(start?.courseId ?? (courseIds.length === 1 ? courseIds[0] : null));
+  if (picked) return <CourseView courseId={picked} first={start?.courseId === picked ? start.lesson : undefined} onBack={courseIds.length > 1 ? () => setPicked(null) : undefined} />;
   return <CoursePicker courseIds={courseIds} onPick={setPicked} />;
 }
 
@@ -52,12 +56,12 @@ function CoursePicker({ courseIds, onPick }: { courseIds: CourseId[]; onPick: (i
   );
 }
 
-function CourseView({ courseId, onBack }: { courseId: CourseId; onBack?: () => void }) {
+function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: Lesson; onBack?: () => void }) {
   const course = useContent((s) => s.content.courses[courseId]);
   const passPct = useContent((s) => Math.round(s.content.settings.finalPassRatio * 100));
   const completed = useStore((s) => s.completedLessons);
   const setPanel = useStore((s) => s.setPanel);
-  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [lesson, setLesson] = useState<Lesson | null>(first ?? null);
   const progress = progressOf(courseId, completed);
 
   if (lesson) {

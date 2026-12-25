@@ -2,12 +2,12 @@ import Image from "next/image";
 import type { Hall } from "@/lib/halls";
 
 /** A hall as a picture of its own campus. Used on the entrance page and at the portal. */
-export function HallCard({ hall, count = 0, badge, highlight, large, onClick }: { hall: Hall; count?: number; badge?: string; highlight?: boolean; large?: boolean; onClick: () => void }) {
+export function HallCard({ hall, count = 0, badge, highlight, large, small, onClick }: { hall: Hall; count?: number; badge?: string; highlight?: boolean; large?: boolean; small?: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       className={`group relative isolate flex w-full flex-col justify-end overflow-hidden rounded-2xl text-left text-white shadow-md transition hover:shadow-xl ${
-        large ? "aspect-[16/10] sm:aspect-auto sm:h-full" : "aspect-[4/3]"
+        large ? "aspect-[16/10] sm:aspect-auto sm:h-full" : small ? "h-24 sm:h-32" : "aspect-[4/3]"
       } ${highlight ? "ring-4 ring-amber-400" : ""}`}
     >
       <Image
@@ -28,9 +28,9 @@ export function HallCard({ hall, count = 0, badge, highlight, large, onClick }: 
           )}
         </span>
       )}
-      <span className="block p-3.5 sm:p-4">
-        <span className={`block font-bold tracking-tight ${large ? "text-xl sm:text-3xl" : "text-lg"}`}>{hall.name}</span>
-        <span className={`mt-0.5 block break-keep leading-snug text-white/85 ${large ? "text-[13px] sm:text-base" : "text-[13px]"}`}>{hall.tagline}</span>
+      <span className={`block ${small ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"}`}>
+        <span className={`block font-bold tracking-tight ${large ? "text-xl sm:text-3xl" : small ? "text-[15px] sm:text-base" : "text-lg"}`}>{hall.name}</span>
+        {!small && <span className={`mt-0.5 block break-keep leading-snug text-white/85 ${large ? "text-[13px] sm:text-base" : "text-[13px]"}`}>{hall.tagline}</span>}
       </span>
     </button>
   );
