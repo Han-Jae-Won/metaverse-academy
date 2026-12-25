@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { flushSync } from "react-dom";
+import { MessageCircle, SendHorizontal } from "lucide-react";
 import { MAX_CHAT_LEN, sendChat, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 
@@ -40,10 +41,16 @@ export function ChatBox() {
   const recent = open ? chat.slice(-30) : chat.slice(-4).filter((c) => Date.now() - c.at < 20000);
 
   return (
-    <div className="pointer-events-none fixed bottom-52 left-3 z-20 w-72 max-w-[calc(100vw-1.5rem)] sm:bottom-4 sm:left-4 [&>*]:pointer-events-auto">
+    <div className="pointer-events-none fixed bottom-[max(13rem,calc(var(--kb,0px)+0.5rem))] left-3 z-20 w-72 max-w-[calc(100vw-1.5rem)] sm:bottom-[max(1rem,calc(var(--kb,0px)+0.5rem))] sm:left-4 pointer-coarse:sm:bottom-[max(13rem,calc(var(--kb,0px)+0.5rem))] short:bottom-[max(9.5rem,calc(var(--kb,0px)+0.5rem))] [&>*]:pointer-events-auto">
       <div className="glass mr-1.5 inline-flex h-8 align-middle items-center gap-1.5 rounded-full px-3 text-xs font-semibold">
         <span className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-500" : "bg-slate-400"}`} />
-        {connected ? `${online}명 접속 중` : "연결 중..."}
+        {connected ? (
+          <span>
+            {online}명<span className="max-sm:hidden short:hidden"> 접속 중</span>
+          </span>
+        ) : (
+          "연결 중..."
+        )}
       </div>
       {recent.length > 0 && (
         <div
@@ -59,6 +66,7 @@ export function ChatBox() {
       )}
       {open ? (
         <form
+          className="flex gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (text.trim()) sendChat(text);
@@ -80,19 +88,25 @@ export function ChatBox() {
               }
             }}
             onBlur={() => !text && setOpen(false)}
-            placeholder="메시지 입력 후 Enter"
-            className="w-full rounded-xl border-2 border-white/60 bg-white/95 px-3 py-2 text-sm outline-none focus:border-accent"
+            placeholder="메시지를 입력하세요"
+            enterKeyHint="send"
+            className="min-w-0 flex-1 rounded-xl border-2 border-white/60 bg-white/95 px-3 py-2 text-base outline-none focus:border-accent pointer-fine:text-sm"
           />
+          <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white" aria-label="보내기">
+            <SendHorizontal size={19} />
+          </button>
         </form>
       ) : (
         <button
           onClick={() => {
-            setOpen(true);
-            requestAnimationFrame(() => input.current?.focus());
+            // focus inside the tap itself, or iPhones do not bring up the keyboard
+            flushSync(() => setOpen(true));
+            input.current?.focus();
           }}
           className="glass inline-flex h-11 align-middle items-center gap-2 rounded-2xl px-3.5 text-sm font-semibold hover:bg-white"
+          aria-label="채팅"
         >
-          <MessageCircle size={18} /> 채팅 <span className="hidden text-xs font-medium text-slate-500 sm:inline">Enter</span>
+          <MessageCircle size={18} /> <span className="max-sm:hidden">채팅</span> <kbd className="hidden font-sans text-xs font-medium text-slate-500 sm:inline">Enter</kbd>
         </button>
       )}
     </div>

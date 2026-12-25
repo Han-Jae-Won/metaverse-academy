@@ -112,7 +112,7 @@ export function FishingPanel() {
   const label = { ready: "낚싯줄 던지기", wait: "기다리는 중", bite: "지금 눌러요!", reel: "꾹 누르기", caught: "한 번 더", missed: "다시 던지기" }[phase];
 
   return (
-    <div className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md sm:bottom-5">
+    <div className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md sm:bottom-5 short:bottom-2 short:left-auto short:right-2 short:mx-0 short:max-h-[calc(100dvh-1rem)] short:w-[21rem] short:overflow-y-auto short:rounded-3xl">
       <div className="glass rise rounded-3xl !bg-white/95 p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-slate-600">

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
+/* A phone held sideways: wide enough for the desktop layout, but far too low for it. */
+@custom-variant short (@media (height < 30rem) and (pointer: coarse));
+
 @theme inline {
   --font-sans: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --color-ink: #16211f;
@@ -84,6 +87,27 @@ body {
 button[data-coach="release"] {
   background: #e2e8f0;
   color: #334155;
+}
+
+/* Fingers: no key hints, no text selection or zoom when a button is held or tapped twice, and a visible press. */
+@media (pointer: coarse) {
+  kbd {
+    display: none !important;
+  }
+  button,
+  a,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button:active:not(:disabled) {
+    filter: brightness(0.93);
+  }
 }
 
 button:focus-visible,

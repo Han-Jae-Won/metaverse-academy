@@ -113,7 +113,7 @@ export default function WordGame({ onExit }: GameProps) {
         <span className="text-2xl text-indigo-700">{phase === "play" ? target[1] : "준비!"}</span>
         <span>⭐ {score}</span>
       </div>
-      <div className="relative h-[420px] overflow-hidden rounded-2xl bg-gradient-to-b from-sky-300 to-sky-100">
+      <div className="relative h-[min(420px,calc(100dvh-13rem))] short:h-[calc(100dvh-9rem)] overflow-hidden rounded-2xl bg-gradient-to-b from-sky-300 to-sky-100">
         {phase === "ready" ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <p className="max-w-sm text-lg text-slate-700">

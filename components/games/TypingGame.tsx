@@ -90,12 +90,12 @@ export default function TypingGame({ onExit }: GameProps) {
   return (
     <div className="space-y-4">
       <TopBar left={`⏱ ${time}초`} mid={`${idx}줄 완성`} right={`✏️ ${chars}자 · ❌ ${errors}`} />
-      <div className="rounded-2xl bg-slate-900 p-5 font-mono text-xl">
+      <div className="rounded-2xl break-all bg-slate-900 p-5 font-mono text-lg sm:text-xl">
         {cur.split("").map((c, i) => {
           const typed = text[i];
           const cls = typed === undefined ? "text-slate-400" : typed === c ? "text-emerald-300" : "bg-rose-500/60 text-white";
           return (
-            <span key={i} className={`whitespace-pre ${cls} ${i === text.length ? "border-b-2 border-amber-300" : ""}`}>
+            <span key={i} className={`whitespace-pre-wrap ${cls} ${i === text.length ? "border-b-2 border-amber-300" : ""}`}>
               {c}
             </span>
           );

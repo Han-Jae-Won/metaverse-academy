@@ -87,7 +87,7 @@ export default function MatchGame({ onExit }: GameProps) {
   return (
     <div className="space-y-4">
       <TopBar left={`⏱ ${secs}초`} mid={`짝 ${done.size}/${PAIRS}`} right={`❌ ${misses}`} />
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 short:grid-cols-6 short:gap-2">
         {cards.map((c) => {
           const shown = open.includes(c.id) || done.has(c.pair);
           return (
