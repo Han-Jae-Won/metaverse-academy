@@ -349,7 +349,7 @@ export function Player() {
     <TripVehicle color={color} paint={look.ride || undefined} />
     {look.pet && <Pet kind={look.pet} follow={group} />}
     <group ref={group}>
-      <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} />
+      <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} idle="player" />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {myBubble && <ChatBubble text={myBubble.text} />}

@@ -70,7 +70,7 @@ function Npc({ index, name, color, hat, line }: NpcDef & { index: number }) {
 
   return (
     <group ref={g}>
-      <Avatar color={color} hat={hat} speedRef={speed} />
+      <Avatar color={color} hat={hat} speedRef={speed} idle="npc" />
       <Html position={[0, 3.0, 0]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           <div
