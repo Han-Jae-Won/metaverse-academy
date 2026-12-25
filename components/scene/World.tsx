@@ -29,6 +29,7 @@ import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
+import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
 import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
@@ -55,6 +56,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <Wake />
       <SurfScene />
       <Railways />
+      <RailTraffic />
       <Continents />
       <FlightClouds />
       <Landmarks />
@@ -88,6 +90,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Meadow accent={hall.accent} free={free} />
       <Walks />
       <Village hall={hall} lampsOn={lampsOn} />
+      <VillageTraffic lampsOn={lampsOn} />
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (

@@ -9,6 +9,7 @@ import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { ROAD_WIDTH } from "@/lib/traffic";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { useStory } from "@/lib/story";
@@ -26,7 +27,7 @@ export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
   return (
     <>
       <Lanes lines={lanes} />
-      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={3} />
+      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={ROAD_WIDTH} />
       <Cottages lampsOn={lampsOn} />
       <MyHouse />
       <Market />

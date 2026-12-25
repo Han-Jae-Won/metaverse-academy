@@ -6,11 +6,13 @@ import { create } from "zustand";
 import type { Group } from "three";
 import { viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { myPos } from "@/lib/multiplayer";
+import { board } from "@/lib/rides";
 import { RAIL_LINES, RUNWAY_LENGTH, hubOf, modeWith, trackY, travelZone, zoneAt, zoneOf, type Craft, type Hub, type TripMode, type Vec2, type ZoneId } from "@/lib/world/map";
 import { bezier, clamp01, ease, hoverPath, hoverPoint, hoverSeconds } from "@/lib/world/hover";
 import type { HatId, Look } from "@/lib/shop";
 import { Airliner, Balloon, Helicopter } from "./Aircraft";
 import { resolveCollision } from "./layout";
+import { RideCar, RideTrain } from "./GroundVehicles";
 
 /**
  * Riding to another island: by train along the sea railway, by plane from runway to runway,
@@ -33,7 +35,7 @@ export type Trip = {
 export const trip: { current: Trip | null } = { current: null };
 /** For the UI only. `cut` goes up at every jump in the ride, so the screen can fade over it. */
 export const useTrip = create<{
-  active: { mode: TripMode; name: string } | null;
+  active: { mode: TripMode; name: string; ride?: string } | null;
   cut: number;
   /** The aircraft picked in the travel panel, also used for the way home. Null: whatever suits the distance. */
   craft: Craft | null;
@@ -45,7 +47,7 @@ export const CHASE: Record<TripMode, [back: number, up: number, aim: number, sid
   plane: [19, 7, 1.5, 7],
   heli: [13, 4.8, 2.4, 6.5],
   balloon: [19, 7, 4.5, 0],
-  train: [17, 8, 1.5, 0],
+  train: [15, 6, 1.5, 9.5],
   car: [12, 6.5, 1.5, 0],
 };
 
@@ -108,8 +110,9 @@ function start(to: ZoneId, dest: Vec2, name: string, { face, land = dest }: { fa
     ride = { from: here, to: dest };
     sec = Math.min(6, 1.8 + dist(here, dest) / 22);
   }
+  const vehicle = mode === "car" || mode === "train" ? board(mode) : null;
   trip.current = { ...ride, mode, dest, t0: performance.now(), dur: sec * 1000 };
-  useTrip.setState((s) => ({ active: { mode, name }, cut: mode === "car" ? s.cut : s.cut + 1 }));
+  useTrip.setState((s) => ({ active: { mode, name, ride: vehicle ? `${vehicle.emoji} ${vehicle.name}` : undefined }, cut: mode === "car" ? s.cut : s.cut + 1 }));
 }
 
 export const rideToLandmark = (l: Landmark) => start(l.region, viewPoint(l), l.name, { face: [-viewDir(l)[0], -viewDir(l)[1]] });
@@ -170,7 +173,6 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
   const flyer = useRef<Group>(null);
   const train = useRef<Group>(null);
   const car = useRef<Group>(null);
-  const wheels = useRef<Group>(null);
 
   useFrame(({ clock }) => {
     const t = trip.current;
@@ -182,7 +184,8 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
     const p = tripPoint(t, u);
     if (train.current) train.current.visible = t.mode === "train";
     if (car.current) car.current.visible = t.mode === "car";
-    const body = isFlight(t.mode) ? flyer.current : t.mode === "train" ? train.current : car.current;
+    // the train's cars place themselves
+    const body = isFlight(t.mode) ? flyer.current : t.mode === "car" ? car.current : null;
     if (body) {
       body.position.set(p.x, p.y, p.z);
       body.rotation.set(0, p.yaw, 0);
@@ -190,7 +193,6 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
       if (t.mode === "plane") body.rotateZ(Math.sin(u * Math.PI * 2) * 0.12 * Math.min(1, p.y / 10)); // gentle bank
       if (t.mode === "car") body.position.y = Math.abs(Math.sin(clock.elapsedTime * 18)) * 0.05;
     }
-    if (wheels.current) wheels.current.children.forEach((w) => (w.rotation.x = clock.elapsedTime * 12));
   });
 
   return (
@@ -199,83 +201,14 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
       {active === "heli" && <Helicopter ref={flyer} color={color} hat={hat} look={look} />}
       {active === "balloon" && <Balloon ref={flyer} color={color} hat={hat} look={look} />}
 
-      {/* 🚆 train: engine + two coaches */}
+      {/* 🚆 train: its cars find their own place on the track */}
       <group ref={train}>
-        {[0, -4.4, -8.8].map((z, i) => (
-          <group key={z} position={[0, 0.25, z]}>
-            <mesh position={[0, 1.15, 0]} castShadow>
-              <boxGeometry args={[2, 2, 4]} />
-              <meshStandardMaterial color={i === 0 ? (paint ?? "#dc2626") : "#f1f5f9"} metalness={0.2} roughness={0.5} />
-            </mesh>
-            <mesh position={[0, 1.45, 0]}>
-              <boxGeometry args={[2.04, 0.6, 3.4]} />
-              <meshStandardMaterial color="#1e293b" roughness={0.2} metalness={0.4} />
-            </mesh>
-            <mesh position={[0, 0.25, 0]}>
-              <boxGeometry args={[2.06, 0.18, 4.02]} />
-              <meshStandardMaterial color={i === 0 ? "#991b1b" : "#2563eb"} />
-            </mesh>
-            {i === 0 && (
-              <mesh position={[0, 1, 2.2]} rotation={[0.5, 0, 0]} castShadow>
-                <boxGeometry args={[1.9, 1.4, 0.8]} />
-                <meshStandardMaterial color={paint ?? "#dc2626"} />
-              </mesh>
-            )}
-          </group>
-        ))}
-        {/* the rider waving from the engine */}
-        <mesh position={[0.6, 3.2, 0.5]}>
-          <sphereGeometry args={[0.35, 12, 10]} />
-          <meshStandardMaterial color="#f1d3b3" />
-        </mesh>
-        <mesh position={[0.6, 2.75, 0.5]}>
-          <sphereGeometry args={[0.42, 12, 10]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+        <RideTrain color={color} paint={paint} />
       </group>
 
       {/* 🚗 car */}
       <group ref={car}>
-        <mesh position={[0, 0.7, 0]} castShadow>
-          <boxGeometry args={[1.9, 0.75, 3.8]} />
-          <meshStandardMaterial color={paint ?? "#f59e0b"} metalness={0.45} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, 1.35, -0.3]} castShadow>
-          <boxGeometry args={[1.7, 0.65, 2]} />
-          <meshStandardMaterial color={paint ?? "#fbbf24"} metalness={0.4} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, 1.35, -0.3]}>
-          <boxGeometry args={[1.74, 0.45, 1.8]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.15} />
-        </mesh>
-        {[-0.85, 0.85].map((x) => (
-          <mesh key={x} position={[x * 0.7, 0.75, 1.92]}>
-            <boxGeometry args={[0.4, 0.2, 0.05]} />
-            <meshStandardMaterial color="#fef9c3" emissive="#fde68a" emissiveIntensity={1.5} />
-          </mesh>
-        ))}
-        <group ref={wheels}>
-          {[
-            [-1, 1.2],
-            [1, 1.2],
-            [-1, -1.25],
-            [1, -1.25],
-          ].map(([x, z]) => (
-            <mesh key={`${x},${z}`} position={[x, 0.38, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
-              <cylinderGeometry args={[0.38, 0.38, 0.3, 14]} />
-              <meshStandardMaterial color="#111827" roughness={0.9} />
-            </mesh>
-          ))}
-        </group>
-        {/* the rider, head out of the sunroof */}
-        <mesh position={[0, 2.05, -0.1]}>
-          <sphereGeometry args={[0.35, 12, 10]} />
-          <meshStandardMaterial color="#f1d3b3" />
-        </mesh>
-        <mesh position={[0, 1.7, -0.1]}>
-          <sphereGeometry args={[0.4, 12, 10]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+        <RideCar color={color} paint={paint} />
       </group>
     </group>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Vector3, type Group } from "three";
+import { Vector3, type Group, type PerspectiveCamera } from "three";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
@@ -24,6 +24,7 @@ import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
+import { pushOut } from "@/lib/traffic";
 import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
 import { boat, surf, useSea } from "@/lib/seaPlay";
 import { DECK_Y, SailBoat, rock } from "./Boat";
@@ -210,6 +211,7 @@ export function Player() {
         myPos.m = 0;
         if (group.current) group.current.visible = false;
         // chase camera behind and above the vehicle
+        const tall = (camera as PerspectiveCamera).aspect < 1;
         const [back, up, aim, side] = CHASE[t.mode];
         const fx = Math.sin(p.yaw),
           fz = Math.cos(p.yaw);
@@ -219,7 +221,8 @@ export function Player() {
         // everything but the car outruns a loose camera
         camTarget.current.lerp(tmpV, Math.min(1, dt * (t.mode === "car" ? 5 : 14)));
         camOffset.current.lerp(tmpV.set(-fx * back - fz * side, up, -fz * back + fx * side), Math.min(1, dt * 2.5));
-        const ahead = side ? 1 : 8; // seen from the side, looking far ahead would push it out of a phone's view
+        // seen from the side, looking far ahead would push it out of a phone's view
+        const ahead = t.mode === "train" ? (tall ? -2 : 8) : side ? 1 : 8;
         camLook.current.lerp(tmpV.set(fx * ahead, aim, fz * ahead), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
         camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
@@ -387,7 +390,7 @@ export function Player() {
       if (useStudy.getState().mode !== "idle") useStudy.getState().stop();
       dx /= len;
       dz /= len;
-      const [nx, nz] = resolveCollision(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt);
+      const [nx, nz] = resolveCollision(...pushOut(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt));
       pos.current = [nx, nz];
       const target = Math.atan2(dx, dz);
       let diff = target - heading.current;

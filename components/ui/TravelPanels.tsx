@@ -18,6 +18,7 @@ import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
 import { Button, Modal } from "./Modal";
+import { RidePicker } from "./RidePicker";
 
 const CRAFTS: { id: Craft | null; emoji: string; name: string; hint: string }[] = [
   { id: null, emoji: "🧭", name: "추천", hint: "아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요." },
@@ -72,6 +73,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
         </div>
         <p className="mt-2 text-sm text-slate-600">{CRAFTS.find((c) => c.id === craft)!.hint}</p>
       </section>
+      {(craft === null || craft === "plane") && <RidePicker trains={craft === null} />}
       {here !== "village" && (
         <button
           onClick={() => leave(rideHome)}
