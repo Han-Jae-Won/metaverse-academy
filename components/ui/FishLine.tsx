@@ -7,10 +7,10 @@ import { FISH } from "@/lib/fish";
 import { bookCount, useFishing } from "@/lib/fishing";
 import { useStore } from "@/lib/store";
 
-/** Jump to the pond from anywhere. Landing in the ring opens the game. */
+/** Jump to the pond from anywhere. You asked to fish, so the game opens right away. */
 export function goFishing() {
   if (trip.current) endTrip();
-  useStore.getState().setPanel(null);
+  useStore.getState().setPanel("fishing");
   teleportRequest.current = [...FISHING_ENTRY];
 }
 
