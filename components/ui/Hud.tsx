@@ -301,19 +301,20 @@ export function Hud() {
         <SettingsButton onHelp={() => setPanel("plaza")} />
       </div>
 
-      {/* bottom-centre: enter prompt */}
+      {/* bottom-centre: enter prompt (on phones it sits between the chat and the stick) */}
       {nearby && !panel && (
-        <div className="fixed bottom-[17rem] left-1/2 z-20 -translate-x-1/2 sm:bottom-24">
+        <div className="fixed bottom-36 left-1/2 z-20 -translate-x-1/2 sm:bottom-24">
           <button
             onClick={() => setPanel(nearby)}
-            className="glass-dark rise flex min-h-12 items-center gap-3 whitespace-nowrap rounded-full py-2 pl-6 pr-2.5 text-base font-semibold hover:brightness-125"
+            data-enter={nearby}
+            className="glass-dark rise flex min-h-14 max-w-[calc(100vw-1.5rem)] touch-manipulation items-center gap-3 whitespace-nowrap rounded-full py-2 pl-6 pr-2 text-base font-semibold hover:brightness-125 active:scale-95 sm:min-h-12 sm:pr-2.5"
           >
-            <span>
+            <span className="truncate">
               {nearbyLabel} {nearbyAction}
             </span>
-            <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-accent px-2 text-sm font-bold">
-              <span className="hidden sm:inline">E</span>
-              <span className="sm:hidden">열기</span>
+            <span className="flex h-10 min-w-8 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-base font-bold sm:h-8 sm:px-2 sm:text-sm">
+              <span className="hidden sm:pointer-fine:inline">E</span>
+              <span className="sm:pointer-fine:hidden">열기</span>
             </span>
           </button>
         </div>

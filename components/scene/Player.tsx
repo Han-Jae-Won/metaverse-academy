@@ -66,7 +66,6 @@ export function Player() {
   const camOffset = useRef(CAM_OFFSET.clone());
   const camLook = useRef(new Vector3(0, 2.1, -3));
   const steerYaw = useRef<[number, number] | null>(null);
-  const lastAutoSpot = useRef<PanelId>(null);
   const boarded = useRef<Trip | null>(null);
   const seat = useRef<[number, number] | null>(null);
   const golfing = useRef(false);
@@ -222,9 +221,8 @@ export function Player() {
     } else if (seat.current) {
       seat.current = null;
       pos.current = [...FISHING_ENTRY];
-      lastAutoSpot.current = "fishing"; // do not open again until you leave the ring
     }
-    // Golf: walk to the ball and stand beside it. The ring does not open again until you leave it.
+    // Golf: walk to the ball and stand beside it.
     const golfOn = isGolf(st.panel);
     if (golfOn) {
       if (!golfing.current) {
@@ -252,13 +250,13 @@ export function Player() {
       heading.current += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14);
       speed.current = pace;
       club.current = clubAngle();
-    } else if (golfing.current) {
-      lastAutoSpot.current = [GOLF_ENTRY, ...TEE_RINGS].reduce<PanelId>((hit, [x, z], i) => (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.6 ? (i ? `golf:${i}` : "golf") : hit), lastAutoSpot.current);
     }
     golfing.current = golfOn;
     let dx = 0,
       dz = 0;
-    if (!st.panel) {
+    // Opening a window ends the walk, so closing it does not send you off again.
+    if (st.panel) moveTarget.current = null;
+    else {
       // Keys and the touch stick are screen-relative: "up" walks away from the camera.
       let ix = 0,
         iz = 0;
@@ -401,28 +399,24 @@ export function Player() {
     camera.position.copy(camTarget.current).add(camOffset.current);
     camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
 
-    // Which place are we standing next to (near = camera framing / prompt, inCircle = auto-enter)?
+    // Which place are we standing next to? It only offers a button (or E); nothing opens until you choose it.
     let near: PanelId = null;
-    let inCircle: PanelId = null;
     for (const b of BUILDINGS) {
       const [x, z] = doorPoint(b);
       const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
       if (d < INTERACT_DISTANCE) near = b.id;
-      if (d < 1.55) inCircle = b.id;
     }
     if (!near) {
       for (const l of LANDMARKS) {
         const [vx, vz] = viewPoint(l);
         const d = Math.hypot(vx - pos.current[0], vz - pos.current[1]);
         if (d < 3.5) near = `landmark:${l.id}`;
-        if (d < 1.55) inCircle = `landmark:${l.id}`;
       }
     }
     if (!near) {
       for (const h of HUBS) {
         const d = Math.hypot(h.spot[0] - pos.current[0], h.spot[1] - pos.current[1]);
         if (d < 3) near = h.kind;
-        if (d < 1.5) inCircle = h.kind;
       }
     }
     if (!near && PENS.length) {
@@ -431,60 +425,39 @@ export function Player() {
         const [vx, vz] = penViewPoint(a);
         const d = Math.hypot(vx - pos.current[0], vz - pos.current[1]);
         if (d < 2.2) near = `animal:${a.id}`;
-        if (d < 1.35) inCircle = `animal:${a.id}`;
       }
     }
     const dNotice = Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] + 1.0 - pos.current[1]);
     if (!near && dNotice < 2.4) near = "plaza";
-    if (!inCircle && dNotice < 1.3) inCircle = "plaza";
 
     const dGuestbook = Math.hypot(GUESTBOOK_POS[0] - pos.current[0], GUESTBOOK_POS[1] + 1.0 - pos.current[1]);
     if (!near && dGuestbook < 2.4) near = "guestbook";
-    if (!inCircle && dGuestbook < 1.3) inCircle = "guestbook";
 
     const dStudy = Math.hypot(STUDY_ZONE_POS[0] + 3.6 - pos.current[0], STUDY_ZONE_POS[1] - pos.current[1]);
     if (!near && dStudy < 2.2) near = "study";
-    if (!inCircle && dStudy < 1.45) inCircle = "study";
 
     const dFire = Math.hypot(CAMPFIRE_POS[0] - 2.6 - pos.current[0], CAMPFIRE_POS[1] - pos.current[1]);
     if (!near && dFire < 2.2) near = "campfire";
-    if (!inCircle && dFire < 1.4) inCircle = "campfire";
 
     const dFishing = Math.hypot(FISHING_ENTRY[0] - pos.current[0], FISHING_ENTRY[1] - pos.current[1]);
     if (!near && dFishing < 2.6) near = "fishing";
-    if (!inCircle && dFishing < 1.4) inCircle = "fishing";
 
     const dRetro = Math.hypot(RETRO_ENTRY[0] - pos.current[0], RETRO_ENTRY[1] - pos.current[1]);
     if (!near && dRetro < 2.6) near = "retro";
-    if (!inCircle && dRetro < 1.4) inCircle = "retro";
 
     if (!near && inPark) {
       const dGolf = Math.hypot(GOLF_ENTRY[0] - pos.current[0], GOLF_ENTRY[1] - pos.current[1]);
       if (dGolf < 2.6) near = "golf";
-      if (dGolf < 1.4) inCircle = "golf";
       TEE_RINGS.forEach(([x, z], i) => {
         const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
         if (d < 2) near = `golf:${i + 1}`;
-        if (d < 1.1) inCircle = `golf:${i + 1}`;
       });
     }
 
     const monster = nearestMonster();
     if (!near && monster && monster.d < 3) near = "monster";
-    if (!inCircle && monster && monster.d < 1.6) inCircle = "monster";
 
     st.setNearby(near);
-
-    // Auto-enter once when stepping into a glowing circle; re-arms after stepping back out.
-    if (!inCircle) {
-      lastAutoSpot.current = null;
-    } else if (inCircle !== lastAutoSpot.current) {
-      lastAutoSpot.current = inCircle;
-      if (!st.panel && useStudy.getState().mode === "idle") {
-        moveTarget.current = null;
-        st.setPanel(inCircle);
-      }
-    }
   });
 
   const isFishing = useStore((s) => s.panel === "fishing");

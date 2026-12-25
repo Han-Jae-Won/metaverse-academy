@@ -15,7 +15,6 @@ export function MonsterLine() {
         onClick={() => {
           const near = nearestMonster();
           if (!near) return;
-          // A jump, because walking there can cross a glowing circle that opens another window.
           const [x, z] = monsterSpots.get(near.key)!;
           const k = 1 - 2.4 / Math.hypot(x, z);
           teleportRequest.current = [x * k, z * k];
