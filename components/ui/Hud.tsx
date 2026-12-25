@@ -309,8 +309,8 @@ export function Hud() {
               {nearbyLabel} {nearbyAction}
             </span>
             <span className="flex h-10 min-w-8 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-base font-bold sm:h-8 sm:px-2 sm:text-sm">
-              <span className="hidden sm:inline">E</span>
-              <span className="sm:hidden">열기</span>
+              <span className="hidden sm:pointer-fine:inline">E</span>
+              <span className="sm:pointer-fine:hidden">열기</span>
             </span>
           </button>
         </div>
