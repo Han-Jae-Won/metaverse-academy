@@ -1,7 +1,9 @@
 import type { Hall, Lot } from "@/lib/halls";
 import { LANDMARKS, LANDMARK_RADIUS, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, PEN_RADIUS } from "@/lib/animals";
+import { HUBS, clampToLand } from "@/lib/world/map";
 import { spatial } from "@/lib/wasmSpatial";
+import { SOLIDS } from "./villagePlan";
 
 export type BuildingDef = {
   lot: Lot;
@@ -82,6 +84,9 @@ function syncSpatialEngine() {
     { x: FISHING_POS[0], z: FISHING_POS[1], r: FISHING_RADIUS - 0.5 },
     ...BENCHES.map(([x, z]) => ({ x, z, r: 0.7 })),
     ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[1], r: LANDMARK_RADIUS })),
+    ...SOLIDS.map(([x, z, r]) => ({ x, z, r })),
+    // stations and terminals are long, so two circles each
+    ...HUBS.flatMap((h) => [-3.4, 3.4].map((s) => ({ x: h.building[0] - h.out[1] * s, z: h.building[1] + h.out[0] * s, r: 2.9 }))),
     ...PENS.map((p) => ({ x: p.pos[0], z: p.pos[1], r: p.r })),
   ];
   spatial.setObstacles(boxes, circles);
@@ -110,14 +115,13 @@ export function doorPoint(b: BuildingDef): [number, number] {
   return [b.pos[0] + b.door[0] * (half + 1.2), b.pos[1] + b.door[1] * (half + 1.2)];
 }
 
-export const WORLD_RADIUS = 132;
 export const PLAZA_RADIUS = 6;
 export const FOUNTAIN_RADIUS = 2.6;
 export const INTERACT_DISTANCE = 3.2;
 
-/** Push a point (x, z) out of buildings and obstacles using the WASM spatial engine; also keep it inside the world. */
+/** Push a point (x, z) out of buildings and obstacles using the WASM spatial engine; also keep it out of the sea. */
 export function resolveCollision(x: number, z: number, r = 0.5): [number, number] {
-  return spatial.resolve(x, z, r, WORLD_RADIUS);
+  return clampToLand(...spatial.resolve(x, z, r, 1e6));
 }
 
 /** Deterministic pseudo-random so trees land in the same place every visit. */

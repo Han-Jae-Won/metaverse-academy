@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { LANDMARKS, REGIONS, viewDir, viewPoint, type Region } from "./landmarks";
+import { PROMENADE_GAP, PROMENADE_R, clearOfTransit } from "./world/map";
 import { useStore, today } from "./store";
 import { FIELD_REWARD } from "./fieldMissions";
 
@@ -85,34 +86,43 @@ function seeded(seed: number) {
 
 const spotCache = new Map<string, [number, number][]>();
 
-/** Today's treasure spots: the same for everyone on the same day. Half on the ring roads, half beside landmarks. */
+const dayRandom = (date: string) => {
+  let h = 0;
+  for (const ch of date) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return seeded(h);
+};
+
+/** The continent that hides half of the day's treasure. */
+export const treasureRegion = (date = today()) => REGIONS[Math.floor(dayRandom(date)() * REGIONS.length)];
+
+/**
+ * Today's treasure spots: the same for everyone on the same day.
+ * Half lie along the village promenade, half beside landmarks on one continent.
+ */
 export function treasureSpots(date = today()): [number, number][] {
   const hit = spotCache.get(date);
   if (hit) return hit;
-  let h = 0;
-  for (const ch of date) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  const rnd = seeded(h);
+  const region = treasureRegion(date).id;
+  const rnd = dayRandom(date);
+  rnd(); // spent on the region
   const out: [number, number][] = [];
-  const roads = [58, 80, 100, 120];
-  let guard = 0;
-  while (out.length < TREASURE_COUNT / 2 && guard++ < 500) {
-    const r = roads[Math.floor(rnd() * roads.length)];
-    const a = rnd() * Math.PI * 2;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    // keep clear of monuments standing on the road
-    if (LANDMARKS.some((l) => Math.hypot(l.pos[0] - x, l.pos[1] - z) < 10)) continue;
+  const [gapFrom, gapTo] = PROMENADE_GAP;
+  for (let guard = 0; out.length < TREASURE_COUNT / 2 && guard < 500; guard++) {
+    const a = ((gapTo + 6 + rnd() * (348 - gapTo + gapFrom)) * Math.PI) / 180;
+    const x = Math.cos(a) * PROMENADE_R;
+    const z = Math.sin(a) * PROMENADE_R;
+    // apart from each other, and off the glowing circles of the station and airport
+    if (out.some(([px, pz]) => Math.hypot(px - x, pz - z) < 16) || !clearOfTransit(x, z, 1)) continue;
     out.push([x, z]);
   }
-  const picks = new Set<number>();
-  while (picks.size < TREASURE_COUNT / 2) picks.add(Math.floor(rnd() * LANDMARKS.length));
-  for (const i of picks) {
-    const l = LANDMARKS[i];
+  const sites = LANDMARKS.filter((l) => l.region === region);
+  while (out.length < TREASURE_COUNT) {
+    const l = sites.splice(Math.floor(rnd() * sites.length), 1)[0];
     const [vx, vz] = viewPoint(l);
     const [fx, fz] = viewDir(l);
     const side = rnd() < 0.5 ? -1 : 1;
     // a few steps to the side of where you stand to look at the landmark
-    out.push([vx - fz * 3.2 * side + fx * 1.5, vz + fx * 3.2 * side + fz * 1.5]);
+    out.push([vx - fz * 3.2 * side - fx * 0.5, vz + fx * 3.2 * side - fz * 0.5]);
   }
   spotCache.set(date, out);
   return out;

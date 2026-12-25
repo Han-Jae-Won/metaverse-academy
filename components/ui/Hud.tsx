@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChevronDown, CircleHelp, Moon, Pencil, Plane, SlidersHorizontal, Smile, Sun, Sunrise, Sunset, UserPlus, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleHelp, House, Moon, Pencil, Plane, SlidersHorizontal, Smile, Sun, Sunrise, Sunset, UserPlus, X, type LucideIcon } from "lucide-react";
 import { courseList, useContent } from "@/lib/content-client";
 import { progressOf, streak, today, useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, OX_O_POS } from "@/components/scene/layout";
@@ -17,9 +17,10 @@ import { useGraphics } from "@/lib/graphics";
 import { spatial } from "@/lib/wasmSpatial";
 import { EMOTE_ICONS, myEmotes } from "@/lib/shop";
 import { Joystick } from "./Joystick";
-import { useTrip } from "@/components/scene/Trip";
+import { rideHome, skipTrip, useTrip } from "@/components/scene/Trip";
+import { useZone } from "@/lib/zone";
 import { usePhoto } from "@/components/scene/PhotoBooth";
-import { TREASURE_COUNT, treasureGotToday, useAdventure } from "@/lib/adventure";
+import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
 import { FISH } from "@/lib/fish";
 import { bookCount, useFishing } from "@/lib/fishing";
@@ -94,6 +95,10 @@ export function Hud() {
           ? "📖 3D 독서실"
           : nearby === "campfire"
             ? "🔥 모닥불 불멍"
+            : nearby === "station"
+              ? "🚆 기차역에서"
+            : nearby === "airport"
+              ? "✈️ 공항에서"
             : nearby === "monster"
               ? "👾 복습 몬스터와"
             : nearby === "fishing"
@@ -114,6 +119,8 @@ export function Hud() {
           ? "앉아 공부하기"
           : nearby === "campfire"
             ? "앉아 불멍하기"
+            : nearby === "station" || nearby === "airport"
+              ? "떠나기"
             : nearby === "monster"
               ? "대결하기"
             : nearby === "fishing"
@@ -268,6 +275,7 @@ export function Hud() {
       <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4">
         <DailyButton />
         <OxTriggerButton />
+        <HomeButton />
         <button onClick={() => setPanel("travel")} className="hud-btn" aria-label="명소 가기">
           <Plane />
           <span className="hidden lg:inline">세계 명소</span>
@@ -355,7 +363,7 @@ export function Hud() {
         />
       )}
       {panel === "portal" && <PortalPanel />}
-      {panel === "travel" && <TravelPanel />}
+      {(panel === "travel" || panel === "station" || panel === "airport") && <TravelPanel key={panel} via={panel} />}
       {panel?.startsWith("landmark:") && <LandmarkPanel id={panel.slice(9)} />}
       {panel === "hall" && <HallPanel />}
       {panel === "games" && <GamesPanel />}
@@ -640,14 +648,35 @@ function FocusBanner() {
 
 const TRIP_LABEL = { plane: "✈️ 비행기", train: "🚆 기차", car: "🚗 자동차" } as const;
 
-/** "Flying to …" banner while riding to a landmark. */
+/** Back to the village, shown while you are on another island. */
+function HomeButton() {
+  const away = useZone((s) => s.here !== "village");
+  const riding = useTrip((s) => !!s.active);
+  if (!away || riding) return null;
+  return (
+    <button onClick={rideHome} className="hud-btn !bg-accent !text-white" aria-label="마을로 돌아가기">
+      <House />
+      <span className="hidden sm:inline">마을로</span>
+    </button>
+  );
+}
+
+/** Banner while riding, with a way to skip the trip, and the fade when boarding and arriving. */
 function TripBanner() {
   const active = useTrip((s) => s.active);
-  if (!active) return null;
+  const cut = useTrip((s) => s.cut);
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 glass-dark whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold sm:top-20">
-      {TRIP_LABEL[active.mode]}로 {active.name}에 가는 중…
-    </div>
+    <>
+      {cut > 0 && <div key={cut} className="trip-cut" aria-hidden />}
+      {active && (
+        <div className="fixed left-1/2 top-[7.75rem] z-30 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full py-1.5 pl-5 pr-1.5 text-sm font-semibold glass-dark sm:top-20">
+          {TRIP_LABEL[active.mode]} · {active.name} 가는 중
+          <button onClick={skipTrip} className="min-h-9 rounded-full bg-white/20 px-3.5 text-[13px] hover:bg-white/30">
+            바로 도착
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -657,7 +686,7 @@ function TreasureLine() {
   return (
     <div>
       <div className="flex justify-between text-xs font-semibold text-slate-600">
-        <span title="지도의 노란 점을 찾아가 보세요">오늘의 보물</span>
+        <span title={`절반은 마을 산책로, 절반은 ${treasureRegion().name}에 있어요. 지도의 노란 점을 찾아가 보세요`}>오늘의 보물 (마을·{treasureRegion().name})</span>
         <span>
           {got} / {TREASURE_COUNT}
         </span>

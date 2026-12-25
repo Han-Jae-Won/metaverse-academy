@@ -3,7 +3,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree, type GLProps } from "@react-three/fiber";
 import { Environment, PerformanceMonitor, Sky, Stars } from "@react-three/drei";
-import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, Vector3, WebGLRenderer, type DirectionalLight } from "three";
+import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, Vector3, WebGLRenderer, type DirectionalLight, type Group } from "three";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
@@ -93,7 +93,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       <color attach="background" args={[skyColor]} />
       <fog attach="fog" args={[skyColor, 60, 185]} />
       <SkyDome horizon={skyColor} zenith={palette.zenith} />
-      {palette.stars && <Stars radius={160} depth={50} count={high ? 1800 : 700} factor={3.2} saturation={0.2} fade speed={0.4} />}
+      {palette.stars && <NightStars count={high ? 1800 : 700} />}
       {/* Image-based light adapted to time-of-day */}
       {!wantWebGPU && (
         <Environment frames={1} resolution={128} environmentIntensity={palette.phase === "night" ? 0.16 : 0.4}>
@@ -123,6 +123,17 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       {/* If high quality cannot keep up on this device, drop to the light mode once. */}
       {high && <PerformanceMonitor flipflops={1} onDecline={() => useGraphics.getState().setQuality("low", true)} />}
     </Canvas>
+  );
+}
+
+/** Stars travel with the camera, like the sky dome. */
+function NightStars({ count }: { count: number }) {
+  const g = useRef<Group>(null);
+  useFrame(({ camera }) => g.current?.position.set(camera.position.x, 0, camera.position.z));
+  return (
+    <group ref={g}>
+      <Stars radius={160} depth={50} count={count} factor={3.2} saturation={0.2} fade speed={0.4} />
+    </group>
   );
 }
 

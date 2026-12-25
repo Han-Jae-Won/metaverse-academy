@@ -7,7 +7,7 @@ import { FIELD_MISSIONS } from "@/lib/fieldMissions";
 import { PlaceLabel } from "./Plaza";
 import { weather } from "./materials";
 import { MeshStandardMaterial, type Group, type Mesh } from "three";
-import { LANDMARKS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
+import { LANDMARKS, LANDMARK_RADIUS, viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { buildModel, modelTop } from "./shapeKit";
 import { spatial } from "@/lib/wasmSpatial";
@@ -16,7 +16,7 @@ import { myPos } from "@/lib/multiplayer";
 import { useGraphics } from "@/lib/graphics";
 
 /** Draw distance for models, rings, and name tags. */
-const SHOW_MODEL = 95;
+const SHOW_MODEL = 125;
 const SHOW_RING = 45;
 const SHOW_LABEL = 48;
 
@@ -62,6 +62,12 @@ export function Landmarks() {
         if (distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, fLm.pos[0], fLm.pos[1]) < 9 || d < 14) {
           visible = false;
         }
+      }
+      // never let a monument stand between the camera and the walker
+      if (visible && !focused) {
+        const cam = Math.hypot(camera.position.x - l.pos[0], camera.position.z - l.pos[1]);
+        const me = Math.hypot(camera.position.x - myPos.x, camera.position.z - myPos.z);
+        if (cam < me && distToSegment(l.pos[0], l.pos[1], camera.position.x, camera.position.z, myPos.x, myPos.z) < LANDMARK_RADIUS + 1) visible = false;
       }
       const g = siteRefs.current[i];
       if (g) g.visible = visible;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import type { Group } from "three";
+import { onLand } from "@/lib/world/map";
 import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
 import { FISHING_STATUS } from "@/lib/fishing";
@@ -33,6 +34,7 @@ function RemotePlayer({ id }: { id: string }) {
   const g = useRef<Group>(null);
   const speed = useRef(0);
   const cur = useRef<{ x: number; z: number; h: number } | null>(null);
+  const tag = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
 
   // Re-render when a bubble or emote should disappear.
@@ -44,7 +46,7 @@ function RemotePlayer({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [peer, now]);
 
-  useFrame((_, rawDt) => {
+  useFrame(({ camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const target = peerPositions.get(id);
     if (!target || !g.current) return;
@@ -64,6 +66,10 @@ function RemotePlayer({ id }: { id: string }) {
     c.h += dh * k;
     speed.current += (target.m - speed.current) * k;
     g.current.position.set(c.x, 0, c.z);
+    // hidden while riding over the sea, and when on another island
+    const seen = onLand(c.x, c.z) && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 170;
+    g.current.visible = seen;
+    if (tag.current) tag.current.style.display = seen ? "" : "none";
     g.current.rotation.y = c.h;
   });
 
@@ -79,7 +85,7 @@ function RemotePlayer({ id }: { id: string }) {
     <group ref={g} position={[0, -100, 0]}>
       <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} idle="player" />
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
-        <div className="flex flex-col items-center gap-1">
+        <div ref={tag} className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}
           {peer.status && (
             <div className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 shadow">

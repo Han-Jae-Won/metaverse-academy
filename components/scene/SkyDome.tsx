@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
-import { BackSide, BufferAttribute, Color, SphereGeometry } from "three";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { BackSide, BufferAttribute, Color, SphereGeometry, type Mesh } from "three";
 
-/** Painted sky: the horizon matches the fog exactly, so the far lawn melts into it. */
+/** Painted sky: the horizon matches the fog exactly (fog is not tone mapped, so neither is this), so the far lawn melts into it. */
 export function SkyDome({ horizon, zenith }: { horizon: string; zenith: string }) {
   const geo = useMemo(() => {
     const g = new SphereGeometry(260, 32, 24);
@@ -19,9 +20,12 @@ export function SkyDome({ horizon, zenith }: { horizon: string; zenith: string }
     g.setAttribute("color", new BufferAttribute(col, 3));
     return g;
   }, [horizon, zenith]);
+  // the world is far bigger than the dome, so it travels with the camera
+  const dome = useRef<Mesh>(null);
+  useFrame(({ camera }) => dome.current?.position.set(camera.position.x, 0, camera.position.z));
   return (
-    <mesh geometry={geo} renderOrder={-10} frustumCulled={false} raycast={() => null}>
-      <meshBasicMaterial vertexColors side={BackSide} fog={false} depthWrite={false} />
+    <mesh ref={dome} geometry={geo} renderOrder={-10} frustumCulled={false} raycast={() => null}>
+      <meshBasicMaterial vertexColors side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }

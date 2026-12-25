@@ -6,37 +6,63 @@ import {
   LANDMARKS,
   LANDMARK_REWARD,
   REGIONS,
-  viewPoint,
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
-import { startTrip } from "@/components/scene/Trip";
+import { rideHome, rideToLandmark } from "@/components/scene/Trip";
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
 import { FieldMission, FieldMissionCard } from "./FieldMission";
 import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
+import { modeBetween, zoneAt, zoneOf, type TripMode } from "@/lib/world/map";
 import { Button, Modal } from "./Modal";
 
-/** Quick travel menu: jump straight to a landmark. */
-export function TravelPanel() {
+const MODE: Record<TripMode, { emoji: string; name: string }> = {
+  train: { emoji: "🚆", name: "기차" },
+  plane: { emoji: "✈️", name: "비행기" },
+  car: { emoji: "🚗", name: "자동차" },
+};
+const TITLE = { travel: "✈️ 세계 명소 가기", station: "🚆 기차역", airport: "✈️ 공항" };
+
+/** Choose a landmark to ride to. A station lists train trips first, an airport flights. */
+export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) {
+  // the panel covers the screen, so where you are does not change while it is open
+  const [here] = useState(() => zoneAt(myPos.x, myPos.z).id);
+  const first: TripMode | null = via === "station" ? "train" : via === "airport" ? "plane" : null;
+  const regions = REGIONS.map((r) => ({ ...r, mode: modeBetween(here, r.id) }));
+  if (first) regions.sort((a, b) => Number(b.mode === first) - Number(a.mode === first));
   const stamps = useStore((s) => s.stamps);
   const setPanel = useStore((s) => s.setPanel);
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<string | null>("asia");
+  const [open, setOpen] = useState<string | null>(regions[0].id);
   const query = q.trim();
   const match = (l: (typeof LANDMARKS)[number]) =>
     !query || `${l.name} ${l.city}`.includes(query);
   const go = (l: (typeof LANDMARKS)[number]) => {
-    startTrip([myPos.x, myPos.z], viewPoint(l), l.name);
     setPanel(null);
+    rideToLandmark(l);
   };
   return (
-    <Modal title="✈️ 관광 명소 가기">
+    <Modal title={TITLE[via]}>
       <p className="mb-4 text-slate-600">
-        가고 싶은 명소를 고르면 바로 날아가요. 명소에서 여행 영어를 익히고{" "}
+        아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요. 명소에서 여행 영어를 익히고{" "}
         <b>여권 도장</b>을 받으면 코인 {LANDMARK_REWARD}개를 드려요.
       </p>
+      {here !== "village" && (
+        <button
+          onClick={() => {
+            setPanel(null);
+            rideHome();
+          }}
+          className="mb-4 flex min-h-12 w-full items-center justify-between rounded-2xl bg-accent px-4 py-3 text-left font-bold text-white hover:brightness-110"
+        >
+          <span>🏡 마을로 돌아가기</span>
+          <span className="text-sm font-medium">
+            {zoneOf(here).name}에서 {MODE[modeBetween(here, "village")].name}로
+          </span>
+        </button>
+      )}
       {!query && <FieldMissionList onGo={go} />}
       <input
         value={q}
@@ -45,7 +71,7 @@ export function TravelPanel() {
         className="mb-3 w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-accent"
       />
       <div className="space-y-2">
-        {REGIONS.map((r) => {
+        {regions.map((r) => {
           const all = LANDMARKS.filter((l) => l.region === r.id);
           const list = all.filter(match);
           const done = all.filter((l) => stamps.includes(l.id)).length;
@@ -60,7 +86,7 @@ export function TravelPanel() {
                 <span>
                   {expanded ? "▾" : "▸"} {r.emoji} {r.name}{" "}
                   <span className="text-xs font-medium text-slate-500">
-                    {all.length}곳
+                    {all.length}곳 · {MODE[r.mode].emoji} {MODE[r.mode].name}
                   </span>
                 </span>
                 <span className="text-xs font-medium text-slate-500">
