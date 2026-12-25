@@ -64,6 +64,7 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -125,6 +126,8 @@ export function Hud() {
               ? "🎣 낚시터"
             : nearby === "retro"
               ? "🪀 추억의 놀이마당"
+            : nearby === "pizza"
+              ? "🍕 피자 가게"
             : nearby === "boat"
               ? "⛵ 배"
             : nearby === "surf"
@@ -436,6 +439,7 @@ export function Hud() {
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
+      {panel === "pizza" && <PizzaPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
       {panel === "fishbook" && <FishBookPanel />}

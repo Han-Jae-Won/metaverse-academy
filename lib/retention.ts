@@ -72,7 +72,7 @@ export const levelUpReward = (level: number) => level * 10;
 /* Daily missions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "surf" | "bottle";
+export type Counter = "game" | "game50" | "lesson" | "landmark" | "stamp" | "chat" | "emote" | "coins" | "shop" | "hall" | "fish" | "golf" | "retro" | "pizza" | "surf" | "bottle";
 
 type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -101,6 +101,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "coins60", counter: "coins", target: 60, text: "코인 60개 모으기", emoji: "🪙" },
   { id: "fish3", counter: "fish", target: 3, text: "낚시터에서 3번 낚기", emoji: "🎣" },
   { id: "retro2", counter: "retro", target: 2, text: "놀이마당에서 옛날 놀이 2판 하기", emoji: "🪀" },
+  { id: "pizza1", counter: "pizza", target: 1, text: "피자 가게 한 번 열기", emoji: "🍕" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
   { id: "bottle2", counter: "bottle", target: 2, text: "배를 타고 유리병 편지 2개 찾기", emoji: "🍾" },
@@ -151,6 +152,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "fish50", emoji: "🐟", name: "강태공", desc: "낚시터에서 50번 낚기", reward: 100, goal: 50, value: (x) => x.r.counters.fish ?? 0 },
   { id: "retro1", emoji: "🪀", name: "골목대장", desc: "옛날 놀이 1판", reward: 15, goal: 1, value: (x) => x.r.counters.retro ?? 0 },
   { id: "retro30", emoji: "🪨", name: "추억 부자", desc: "옛날 놀이 30판", reward: 80, goal: 30, value: (x) => x.r.counters.retro ?? 0 },
+  { id: "pizza1", emoji: "🍕", name: "개업 축하", desc: "피자 가게 1번 열기", reward: 15, goal: 1, value: (x) => x.r.counters.pizza ?? 0 },
+  { id: "pizza20", emoji: "👨‍🍳", name: "동네 맛집", desc: "피자 가게 20번 열기", reward: 80, goal: 20, value: (x) => x.r.counters.pizza ?? 0 },
   { id: "golf1", emoji: "⛳", name: "첫 홀", desc: "파크 골프 1홀 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.golf ?? 0 },
   { id: "golf45", emoji: "🏌️", name: "필드의 단골", desc: "파크 골프 45홀 마치기", reward: 100, goal: 45, value: (x) => x.r.counters.golf ?? 0 },
   { id: "surf1", emoji: "🏄", name: "첫 파도", desc: "서핑 1번 타기", reward: 15, goal: 1, value: (x) => x.r.counters.surf ?? 0 },
