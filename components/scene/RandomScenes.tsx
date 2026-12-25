@@ -26,6 +26,7 @@ import {
 } from "three";
 import { FIRST_GAP, GAP, SCENES, between, pickScene, seasonOf, type SceneId } from "@/lib/randomScenes";
 import { LANDMARKS, LANDMARK_RADIUS } from "@/lib/landmarks";
+import { useFireworks } from "@/lib/fireworks";
 import { myPos } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
@@ -120,7 +121,6 @@ const DURATION: Record<SceneId, (r: Run) => number> = {
   meteors: () => 6,
   fireflies: () => 16,
   lanterns: () => 20,
-  fireworks: () => 10,
 };
 
 /** Plays one small scene near the player every so often, never while they are studying or reading a panel. */
@@ -153,7 +153,7 @@ export function RandomScenes() {
       }
       return;
     }
-    if (useStore.getState().panel || trip.current || useStudy.getState().mode !== "idle" || reducedMotion()) return;
+    if (useStore.getState().panel || trip.current || useFireworks.getState().show || useStudy.getState().mode !== "idle" || reducedMotion()) return;
     wait.current -= dt;
     if (wait.current > 0) return;
     const id = pickScene(paletteFor(useTimeOfDay.getState().mode).phase, recent.current);
@@ -545,56 +545,6 @@ function Lanterns({ run }: SceneProps) {
   );
 }
 
-const SHELLS = 6;
-const SPARKS = 46;
-const SHELL_TONES = ["#ffd35c", "#ff7a8a", "#7fd4ff", "#c79bff", "#8ff0a8", "#ffffff"];
-
-function Fireworks({ run }: SceneProps) {
-  const shells = useRand(SHELLS, 3);
-  const { colors, dirs } = useMemo(() => {
-    const first = Math.floor(Math.random() * SHELL_TONES.length);
-    return {
-      colors: Array.from({ length: SHELLS * SPARKS }, (_, i) => SHELL_TONES[(first + Math.floor(i / SPARKS)) % SHELL_TONES.length]),
-      // evenly spread over a sphere
-      dirs: Array.from({ length: SPARKS }, (_, i) => {
-        const y = 1 - (2 * (i + 0.5)) / SPARKS;
-        const r = Math.sqrt(1 - y * y);
-        return [Math.cos(i * 2.4) * r, y, Math.sin(i * 2.4) * r];
-      }),
-    };
-  }, []);
-  return (
-    <Swarm
-      n={SHELLS * SPARKS}
-      geo={dotGeo}
-      mat={glowMat}
-      colors={colors}
-      place={(i) => {
-        const s = Math.floor(i / SPARKS);
-        const j = i % SPARKS;
-        const [a, b, c] = shells[s];
-        const z = -6 - b * 8;
-        const x = (a - 0.5) * run.half(z) * 1.2;
-        const top = 7 + c * 1.6;
-        const t = run.t - s * 1.25;
-        if (t < 0 || t > 2.7) return o.scale.setScalar(0);
-        if (t < 0.8) {
-          // rising: a short tail of sparks
-          const k = Math.max(0, t - (j % 6) * 0.03) / 0.8;
-          o.position.set(x, top * (1 - (1 - k) * (1 - k)), z);
-          o.scale.setScalar(j < 6 ? 0.14 - j * 0.018 : 0);
-          return;
-        }
-        const k = (t - 0.8) / 1.9;
-        const r = 3.4 * (1 - Math.pow(1 - k, 3));
-        const [dx, dy, dz] = dirs[j];
-        o.position.set(x + dx * r, top + dy * r - k * k * 1.6, z + dz * r);
-        o.scale.setScalar(0.19 * (1 - k * k) * (k > 0.55 ? 0.6 + 0.4 * Math.sin(t * 40 + j) : 1));
-      }}
-    />
-  );
-}
-
 const VIEWS: Record<SceneId, ComponentType<SceneProps>> = {
   birds: Birds,
   butterflies: Butterflies,
@@ -606,5 +556,4 @@ const VIEWS: Record<SceneId, ComponentType<SceneProps>> = {
   meteors: Meteors,
   fireflies: Fireflies,
   lanterns: Lanterns,
-  fireworks: Fireworks,
 };
