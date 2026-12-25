@@ -17,6 +17,7 @@ import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { modeBetween, zoneAt, zoneOf, type TripMode } from "@/lib/world/map";
 import { Button, Modal } from "./Modal";
+import { RidePicker } from "./RidePicker";
 
 const MODE: Record<TripMode, { emoji: string; name: string }> = {
   train: { emoji: "🚆", name: "기차" },
@@ -75,6 +76,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           <span className="text-sm font-medium text-slate-600">파크 골프, 축구, 트램펄린, 미로</span>
         </button>
       )}
+      {!query && <RidePicker />}
       {!query && <FieldMissionList onGo={go} />}
       <input
         value={q}

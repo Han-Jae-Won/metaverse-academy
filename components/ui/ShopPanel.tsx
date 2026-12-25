@@ -138,7 +138,7 @@ export function ShopPanel() {
           );
         })}
       </div>
-      {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리, 🚆 기차 기관차, 🚗 자동차 색이 바뀌어요.</p>}
+      {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리, 🚆 기차, 🚗 자동차 색이 바뀌어요. 어떤 종류를 골라 타도 칠해져요.</p>}
       {tab === "room" && (
         <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
           <span>🪴 구입한 소품은 나만의 3D 공부방 책상에 바로 배치돼요!</span>

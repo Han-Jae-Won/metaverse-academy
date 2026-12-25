@@ -692,7 +692,7 @@ function TripBanner() {
       {cut > 0 && <div key={cut} className="trip-cut" aria-hidden />}
       {active && (
         <div className="fixed left-1/2 top-[7.75rem] z-30 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full py-1.5 pl-5 pr-1.5 text-sm font-semibold glass-dark sm:top-20">
-          {TRIP_LABEL[active.mode]} · {active.name} 가는 중
+          {active.ride ?? TRIP_LABEL[active.mode]} · {active.name} 가는 중
           <button onClick={skipTrip} className="min-h-9 rounded-full bg-white/20 px-3.5 text-[13px] hover:bg-white/30">
             바로 도착
           </button>

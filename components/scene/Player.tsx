@@ -22,6 +22,7 @@ import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
+import { pushOut } from "@/lib/traffic";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -194,8 +195,10 @@ export function Player() {
         myPos.m = 0;
         if (group.current) group.current.visible = false;
         // chase camera behind and above the vehicle
-        const back = t.mode === "plane" ? 20 : t.mode === "train" ? 17 : 12;
-        const up = t.mode === "plane" ? 7 : t.mode === "train" ? 8 : 6.5;
+        const back = t.mode === "plane" ? 20 : t.mode === "train" ? 14 : 12;
+        const up = t.mode === "plane" ? 7 : t.mode === "train" ? 5.5 : 6.5;
+        // beside the track, to see what kind of train it is
+        const side = t.mode === "train" ? 10 : 0;
         const fx = Math.sin(p.yaw),
           fz = Math.cos(p.yaw);
         tmpV.set(p.x, p.y, p.z);
@@ -203,7 +206,7 @@ export function Player() {
         boarded.current = t;
         // planes and trains outrun a loose camera
         camTarget.current.lerp(tmpV, Math.min(1, dt * (t.mode === "car" ? 5 : 14)));
-        camOffset.current.lerp(tmpV.set(-fx * back, up, -fz * back), Math.min(1, dt * 2.5));
+        camOffset.current.lerp(tmpV.set(-fx * back - fz * side, up, -fz * back + fx * side), Math.min(1, dt * 2.5));
         camLook.current.lerp(tmpV.set(fx * 8, 1.5, fz * 8), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
         camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
@@ -307,7 +310,7 @@ export function Player() {
       if (useStudy.getState().mode !== "idle") useStudy.getState().stop();
       dx /= len;
       dz /= len;
-      const [nx, nz] = resolveCollision(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt);
+      const [nx, nz] = resolveCollision(...pushOut(pos.current[0] + dx * v * dt, pos.current[1] + dz * v * dt));
       pos.current = [nx, nz];
       const target = Math.atan2(dx, dz);
       let diff = target - heading.current;

@@ -8,6 +8,7 @@ import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { ROAD_WIDTH } from "@/lib/traffic";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
 import { furnitureMat } from "./Plaza";
 import { CAROUSEL, FERRIS, FIELDS, HOUSES, LIGHTHOUSE, PARASOLS, STALLS, TENTS, WINDMILL, clearOfVillage, faceIn } from "./villagePlan";
@@ -23,7 +24,7 @@ export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
   return (
     <>
       <Lanes lines={lanes} />
-      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={3} />
+      <RingRoad at={[0, 0]} r={PROMENADE_R} from={PROMENADE_GAP[1]} to={360 + PROMENADE_GAP[0]} width={ROAD_WIDTH} />
       <Cottages lampsOn={lampsOn} />
       <PromenadeLamps lampsOn={lampsOn} />
       <Market />
