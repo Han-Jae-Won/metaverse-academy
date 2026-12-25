@@ -26,10 +26,14 @@ type Msg =
   | { t: "chat"; id: string; line: ChatLine }
   | { t: "emote"; id: string; emote: Exclude<Emote, null> }
   | { t: "fireworks"; id: string; seed: number }
+  | { t: "notes"; id: string; inst: string; notes: [number, number][] }
   | { t: "bye"; id: string };
 
 /** Latest network position per peer. Read every frame by RemotePlayers (kept out of React state). */
 export const peerPositions = new Map<string, PeerPos & { at: number }>();
+
+/** Who plays the notes that friends make on the stage. Set by lib/band.ts, which checks them first. */
+export const friendNotes: { current: ((id: string, inst: unknown, notes: unknown) => void) | null } = { current: null };
 
 /** My own position, written every frame by Player. */
 export const myPos: PeerPos = { x: 0, z: 13, h: Math.PI, m: 0 };
@@ -161,6 +165,9 @@ export function connect(profile: PeerProfile, room: string) {
       case "fireworks":
         if (st.peers[m.id]) friendFireworks(m.seed, st.peers[m.id].name);
         break;
+      case "notes":
+        if (st.peers[m.id]) friendNotes.current?.(m.id, m.inst, m.notes);
+        break;
       case "bye":
         removePeer(m.id);
         break;
@@ -253,4 +260,10 @@ export function sendEmote(emote: Exclude<Emote, null>) {
 export function sendFireworks(seed: number) {
   const { myId } = usePeers.getState();
   transport?.send({ t: "fireworks", id: myId, seed });
+}
+
+/** Let everyone else on campus hear what I play on the stage. */
+export function sendNotes(inst: string, notes: [number, number][]) {
+  const { myId } = usePeers.getState();
+  transport?.send({ t: "notes", id: myId, inst, notes });
 }

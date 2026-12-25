@@ -62,6 +62,7 @@ const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.Monste
 const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
 const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
+const BandPanel = dynamic(() => import("./BandPanel").then((m) => m.BandPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
 const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
@@ -137,6 +138,8 @@ export function Hud() {
               ? "⛵ 배"
             : nearby === "surf"
               ? "🏄 서핑"
+            : nearby === "band"
+              ? "🎵 합주 무대에서"
             : nearby === "ashore"
               ? `🏝️ ${zoneOf(shore).name}에`
             : isGolf(nearby)
@@ -169,6 +172,8 @@ export function Hud() {
               ? "타기"
             : nearby === "surf"
               ? "하기"
+            : nearby === "band"
+              ? "연주하기"
             : nearby === "ashore"
               ? "내리기"
             : isGolf(nearby)
@@ -455,6 +460,7 @@ export function Hud() {
       {panel === "pizza" && <PizzaPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
+      {panel === "band" && <BandPanel />}
       {panel === "fishbook" && <FishBookPanel />}
       {panel === "ranking" && <RankingPanel />}
       <RetentionLayer />

@@ -19,7 +19,7 @@ import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
-import { MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
+import { BAND_ENTRY, BAND_SEATS, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
@@ -28,6 +28,9 @@ import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
 import { boat, surf, useSea } from "@/lib/seaPlay";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { Board, surfer } from "./Surf";
+import { Held } from "./BandStage";
+import { heldInstrument, strike, useBand } from "@/lib/band";
+import { BAND_POS } from "@/lib/bandNotes";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -291,14 +294,18 @@ export function Player() {
       return;
     }
     // Fishing: stand at a free place on the deck, facing the water; step back to the ring afterwards.
+    // The stage works the same way: a free place on it, facing the plaza.
     const fishing = st.panel === "fishing";
-    if (fishing) {
-      seat.current ??= FISHING_SEATS.find(([x, z]) => [...peerPositions.values()].every((p) => Math.hypot(p.x - x, p.z - z) > 1.2)) ?? FISHING_SEATS[0];
+    const onStage = st.panel === "band";
+    if (fishing || onStage) {
+      const seats = fishing ? FISHING_SEATS : BAND_SEATS;
+      seat.current ??= seats.find(([x, z]) => [...peerPositions.values()].every((p) => Math.hypot(p.x - x, p.z - z) > 1.2)) ?? seats[0];
       pos.current = [...seat.current];
       heading.current = 0;
+      club.current = onStage ? strike("me") : 0;
     } else if (seat.current) {
+      pos.current = [...(BAND_SEATS.includes(seat.current) ? BAND_ENTRY : FISHING_ENTRY)];
       seat.current = null;
-      pos.current = [...FISHING_ENTRY];
     }
     // Golf: walk to the ball and stand beside it.
     const golfOn = isGolf(st.panel);
@@ -394,7 +401,7 @@ export function Player() {
       speed.current += ((running ? 1 : 0.7) - speed.current) * Math.min(1, dt * 10);
     } else if (!golfOn) {
       speed.current += (0 - speed.current) * Math.min(1, dt * 10);
-      if (faceRequest.current && !fishing) {
+      if (faceRequest.current && !fishing && !onStage) {
         const diff = Math.atan2(faceRequest.current[0] - pos.current[0], faceRequest.current[1] - pos.current[1]) - heading.current;
         heading.current += Math.atan2(Math.sin(diff), Math.cos(diff)) * Math.min(1, dt * 8);
       }
@@ -436,6 +443,12 @@ export function Player() {
     if (fishing) {
       farOffset.set(1.6, 5.4, -7.2);
       lookAt.set(0, 0.2, 3.4);
+    } else if (onStage) {
+      // from the front, high enough on the screen to clear the keys below
+      const side = (BAND_POS[0] - pos.current[0]) * (tall ? 0.35 : 0.75);
+      farOffset.set(side, tall ? 3.6 : 3.4, tall ? 11.5 : 10.5);
+      // on a phone on its side the keys take half the screen
+      lookAt.set(side, tall ? -0.7 : gl.domElement.clientHeight < 480 ? -1.9 : 0.2, 0);
     } else if (golfOn) {
       // behind the ball, looking where you aim, with the ball above the golf strip and the flag below the top bar
       const fx = Math.sin(golf.yaw);
@@ -532,6 +545,7 @@ export function Player() {
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";
     if (!near && moored && Math.hypot(moored.spot[0] - pos.current[0], moored.spot[1] - pos.current[1]) < 2.6) near = "boat";
     if (!near && Math.hypot(SURF_ENTRY[0] - pos.current[0], SURF_ENTRY[1] - pos.current[1]) < 2.4) near = "surf";
+    if (!near && Math.hypot(BAND_ENTRY[0] - pos.current[0], BAND_ENTRY[1] - pos.current[1]) < 2.4) near = "band";
 
     if (!near && inPark) {
       const dGolf = Math.hypot(GOLF_ENTRY[0] - pos.current[0], GOLF_ENTRY[1] - pos.current[1]);
@@ -553,8 +567,11 @@ export function Player() {
   const golfPose = useLeisure((s) => (s.phase === "aim" || s.phase === "charge" || s.phase === "roll" ? "golf" : s.phase === "done" && s.result?.holed ? "cheer" : null));
   const sailing = useSea((s) => s.sailing);
   const onBoard = useStore((s) => s.panel === "surf");
+  const onStage = useStore((s) => s.panel === "band");
+  const owned = useStore((s) => s.owned);
+  const held = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
   const standing = useSea((s) => s.phase === "ride");
-  const activeEmote = onBoard ? (standing ? "surf" : "sit") : sailing ? emote ?? "sit" : isFishing ? "fish" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
+  const activeEmote = onBoard ? (standing ? "surf" : "sit") : sailing ? emote ?? "sit" : isFishing ? "fish" : onStage ? "band" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>
@@ -565,6 +582,7 @@ export function Player() {
       {onBoard && <Board tone={color} />}
       <group position={[0, 0, sailing ? -1.05 : 0]}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
+      {onStage && <Held kind={held} />}
       </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
