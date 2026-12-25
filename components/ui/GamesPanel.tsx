@@ -15,7 +15,7 @@ import ParsonsGame from "@/components/games/ParsonsGame";
 import TypingGame from "@/components/games/TypingGame";
 import RobotGame from "@/components/games/RobotGame";
 import { teleportRequest } from "@/components/scene/Player";
-import { RETRO_ENTRY } from "@/components/scene/villagePlan";
+import { PIZZA_ENTRY, RETRO_ENTRY } from "@/components/scene/villagePlan";
 import { Modal } from "./Modal";
 
 type GameInfo = { title: string; emoji: string; desc: string; color: string; Component: ComponentType<GameProps> };
@@ -80,6 +80,19 @@ export function GamesPanel() {
         <span className="min-w-0">
           <span className="block font-bold text-ink">추억의 놀이마당으로 가기</span>
           <span className="block break-keep text-sm text-slate-600">비석치기, 제기차기, 딱지치기, 공기놀이, 무궁화 꽃이 피었습니다</span>
+        </span>
+      </button>
+      <button
+        onClick={() => {
+          teleportRequest.current = [...PIZZA_ENTRY];
+          setPanel("pizza");
+        }}
+        className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200"
+      >
+        <span className="text-2xl">🍕</span>
+        <span className="min-w-0">
+          <span className="block font-bold text-ink">피자 가게로 가기</span>
+          <span className="block break-keep text-sm text-slate-600">피자를 분수만큼 자르고 거스름돈을 내주는 수학 놀이</span>
         </span>
       </button>
       <p className="mt-4 text-center text-sm text-slate-500">

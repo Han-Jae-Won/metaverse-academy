@@ -24,6 +24,7 @@ import { zoneOf } from "@/lib/world/map";
 import { usePhoto } from "@/components/scene/PhotoBooth";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { MonsterLine, MonsterNotice } from "./MonsterStatus";
+import { ArrivalGuide } from "./ArrivalGuide";
 import { FishLine } from "./FishLine";
 import { isGolf } from "@/lib/leisure";
 import { useSea } from "@/lib/seaPlay";
@@ -63,6 +64,7 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -126,6 +128,8 @@ export function Hud() {
               ? "🪀 추억의 놀이마당"
             : nearby === "myroom"
               ? "🏠 내 방"
+            : nearby === "pizza"
+              ? "🍕 피자 가게"
             : nearby === "boat"
               ? "⛵ 배"
             : nearby === "surf"
@@ -309,6 +313,7 @@ export function Hud() {
       <TripBanner />
       <SeaBar />
       <MonsterNotice />
+      <ArrivalGuide />
       <FocusBanner />
       <OxBanner />
       <PerfBadge />
@@ -436,6 +441,7 @@ export function Hud() {
       {panel === "monster" && <MonsterPanel />}
       {panel === "fishing" && <FishingPanel />}
       {panel === "retro" && <RetroPanel />}
+      {panel === "pizza" && <PizzaPanel />}
       {isGolf(panel) && <GolfPanel />}
       {panel === "surf" && <SurfPanel />}
       {panel === "fishbook" && <FishBookPanel />}

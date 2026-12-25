@@ -55,6 +55,12 @@ export const MY_HOUSE: House = HOUSES[6];
 const [gateX, gateZ] = MY_HOUSE.pos;
 export const MY_HOUSE_ENTRY: [number, number] = [gateX * (49 / Math.hypot(gateX, gateZ)), gateZ * (49 / Math.hypot(gateX, gateZ))];
 
+/** Pizza shop on the way to the fair, facing south. PIZZA_ENTRY is where you step up to the counter. */
+export const PIZZA_POS: [number, number] = [26, -29];
+export const PIZZA_ENTRY: [number, number] = [PIZZA_POS[0], PIZZA_POS[1] + 4.8];
+/** Kept free for the shop, its tables and the view of them from the south. */
+export const PIZZA_LOT: [number, number, number, number] = [20, 32, -32, -18];
+
 /** Solid things, as [x, z, radius]. */
 export const SOLIDS: [number, number, number][] = [
   ...HOUSES.map((h): [number, number, number] => [...h.pos, Math.max(h.w, h.d) / 2 + 0.3]),
@@ -65,6 +71,7 @@ export const SOLIDS: [number, number, number][] = [
   [...WINDMILL, 2.6],
   [...LIGHTHOUSE, 2.2],
   ...[-3, 0, 3].map((dx): [number, number, number] => [RETRO_POS[0] + dx, RETRO_POS[1], 2.4]),
+  ...[-2, 2].map((dx): [number, number, number] => [PIZZA_POS[0] + dx, PIZZA_POS[1], 2.5]),
 ];
 
 const inBox = (x: number, z: number, [x0, x1, z0, z1]: [number, number, number, number], pad: number) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
@@ -78,6 +85,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !inBox(x, z, POND_LOT, 0) &&
     !inBox(x, z, RETRO_LOT, 0) &&
     Math.hypot(x - MY_HOUSE_ENTRY[0], z - MY_HOUSE_ENTRY[1]) > 2.2 + gap &&
+    !inBox(x, z, PIZZA_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
   );

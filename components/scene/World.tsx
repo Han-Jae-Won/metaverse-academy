@@ -22,6 +22,7 @@ import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
 import { RetroCorner } from "./RetroCorner";
+import { PizzaShop } from "./PizzaShop";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
@@ -95,6 +96,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Campfire lampsOn={lampsOn} />
       <FishingPond lampsOn={lampsOn} />
       <RetroCorner lampsOn={lampsOn} />
+      <PizzaShop lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />

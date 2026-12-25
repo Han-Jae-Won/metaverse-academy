@@ -18,6 +18,7 @@ import {
   useRetention,
   xpForLevel,
 } from "@/lib/retention";
+import { useArrival } from "@/lib/arrival";
 import { CalendarCheck } from "lucide-react";
 import { Button, Modal, ProgressBar } from "./Modal";
 
@@ -261,8 +262,18 @@ export function RetentionLayer() {
     const open = () => {
       if (useRetention.getState().lastCheckIn !== today() && !useStore.getState().panel) useStore.getState().setPanel("daily");
     };
-    const t = setTimeout(open, 1200);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    let unsub = () => {};
+    if (useArrival.getState().guided) {
+      // They came for one thing picked at the entrance: wait until that window closes.
+      unsub = useStore.subscribe((s, prev) => {
+        if (s.panel || !prev.panel) return;
+        unsub();
+        t = setTimeout(open, 1200);
+      });
+    } else t = setTimeout(open, 1200);
     return () => {
+      unsub();
       clearTimeout(t);
       stop();
     };
