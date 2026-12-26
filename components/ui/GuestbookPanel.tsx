@@ -4,7 +4,18 @@ import { useEffect, useState } from "react";
 import { HALLS, type HallId } from "@/lib/halls";
 import { useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
-import type { GuestbookEntry } from "@/app/api/guestbook/route";
+import type { GuestbookEntry } from "@/lib/guestbook";
+
+const LIKED_KEY = "metaverse-academy-guestbook-likes";
+
+/** Entries this browser already liked, so opening the board again does not allow another like. */
+function readLiked(): Record<string, true> {
+  try {
+    return JSON.parse(localStorage.getItem(LIKED_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
 
 function timeAgo(iso: string) {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -25,15 +36,15 @@ export function GuestbookPanel() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [filterHall, setFilterHall] = useState<"all" | HallId>("all");
-  const [likedIds, setLikedIds] = useState<Record<string, true>>({});
+  const [likedIds, setLikedIds] = useState<Record<string, true>>(readLiked);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
     fetch("/api/guestbook", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { entries: [] }))
-      .then((d) => {
-        if (alive && Array.isArray(d.entries)) setEntries(d.entries);
-      })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => alive && setEntries(d.entries))
+      .catch(() => alive && setFailed(true))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -51,12 +62,15 @@ export function GuestbookPanel() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name: name || "학생", hall: hallId, text: clean }),
       });
+      const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        const d = await r.json();
-        if (Array.isArray(d.entries)) setEntries(d.entries);
+        setEntries(d.entries);
+        setFailed(false);
         setText("");
         if (!rewardGuestbook()) showToast("✍️ 방명록을 남겼어요!");
-      }
+      } else showToast(d.error ?? "방명록을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요.");
+    } catch {
+      showToast("인터넷 연결을 확인하고 다시 해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -64,13 +78,25 @@ export function GuestbookPanel() {
 
   const like = async (id: string) => {
     if (likedIds[id]) return;
-    setLikedIds((s) => ({ ...s, [id]: true }));
-    setEntries((list) => list.map((it) => (it.id === id ? { ...it, likes: it.likes + 1 } : it)));
-    await fetch("/api/guestbook", {
+    const bump = (n: number) => setEntries((list) => list.map((it) => (it.id === id ? { ...it, likes: it.likes + n } : it)));
+    const keep = (liked: Record<string, true>) => {
+      setLikedIds(liked);
+      localStorage.setItem(LIKED_KEY, JSON.stringify(liked));
+    };
+    // Only entries still on the board are remembered, so the list stays short.
+    const before = Object.fromEntries(entries.filter((e) => likedIds[e.id]).map((e) => [e.id, true as const]));
+    keep({ ...before, [id]: true });
+    bump(1);
+    const r = await fetch("/api/guestbook", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id }),
-    }).catch(() => {});
+    }).catch(() => null);
+    if (r?.ok) return;
+    keep(before);
+    bump(-1);
+    const d = await r?.json().catch(() => null);
+    showToast(d?.error ?? "좋아요를 보내지 못했어요. 잠시 뒤에 다시 해 주세요.");
   };
 
   const visible = filterHall === "all" ? entries : entries.filter((e) => e.hall === filterHall);
@@ -110,6 +136,8 @@ export function GuestbookPanel() {
 
         {loading ? (
           <div className="py-8 text-center text-sm text-slate-400">칠판 읽어오는 중...</div>
+        ) : failed ? (
+          <div className="py-8 text-center text-sm text-slate-500">방명록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</div>
         ) : visible.length === 0 ? (
           <div className="py-8 text-center text-sm text-slate-400">아직 글이 없어요. 첫 번째 다짐을 남겨 보세요!</div>
         ) : (

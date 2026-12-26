@@ -40,6 +40,7 @@ export function RemotePlayers() {
 
 function RemotePlayer({ id }: { id: string }) {
   const peer = usePeers((s) => s.peers[id]);
+  const hidden = usePeers((s) => !!s.hidden[id]);
   const g = useRef<Group>(null);
   const speed = useRef(0);
   const hand = useRef(0);
@@ -110,13 +111,13 @@ function RemotePlayer({ id }: { id: string }) {
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
         <div ref={tag} className="flex flex-col items-center gap-1">
           {bubble && <ChatBubble text={bubble} />}
-          {peer.status && (
+          {peer.status && !hidden && (
             <div className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 shadow">
               {peer.status}
             </div>
           )}
           <div className="whitespace-nowrap rounded-full bg-indigo-600/80 px-3 py-1 text-sm font-semibold text-white">
-            {peer.name || "학생"}
+            {hidden ? "숨긴 친구" : peer.name || "학생"}
           </div>
         </div>
       </Html>

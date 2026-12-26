@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { MessageCircle, SendHorizontal } from "lucide-react";
-import { MAX_CHAT_LEN, sendChat, usePeers } from "@/lib/multiplayer";
+import { EllipsisVertical, MessageCircle, SendHorizontal } from "lucide-react";
+import { type ChatLine, MAX_CHAT_LEN, sendChat, showAllPeers, usePeers } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
+import { ChatReport } from "./ChatReport";
 
 /** Bottom-left chat. Enter focuses the box, Enter again sends, Esc leaves it. */
 export function ChatBox() {
@@ -15,12 +16,15 @@ export function ChatBox() {
   const panel = useStore((s) => s.panel);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<ChatLine | null>(null);
+  const closeReport = useCallback(() => setPicked(null), []);
+  const hiddenCount = usePeers((s) => Object.keys(s.hidden).length);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (useStore.getState().panel) return;
+      if (picked || useStore.getState().panel) return;
       if (e.key === "Enter" && document.activeElement !== input.current) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -31,7 +35,7 @@ export function ChatBox() {
     // capture phase so it wins over the player's "Enter = enter building"
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [picked]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -52,16 +56,44 @@ export function ChatBox() {
           "연결 중..."
         )}
       </div>
+      {picked && <ChatReport line={picked} onClose={closeReport} />}
+      {open && hiddenCount > 0 && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={showAllPeers}
+          className="glass inline-flex h-8 items-center rounded-full px-3 align-middle text-xs font-semibold hover:bg-white pointer-coarse:h-11"
+        >
+          숨긴 친구 {hiddenCount}명 다시 보기
+        </button>
+      )}
       {recent.length > 0 && (
         <div
           ref={list}
           className={`mb-1 space-y-0.5 overflow-y-auto rounded-xl p-2 text-sm ${open ? "max-h-56 bg-ink/70" : "max-h-32 bg-ink/50"}`}
         >
-          {recent.map((c) => (
-            <div key={c.id} className="break-all text-white drop-shadow">
-              <b className={c.from === myId ? "text-amber-300" : "text-sky-300"}>{c.name}</b> {c.text}
-            </div>
-          ))}
+          {recent.map((c) =>
+            c.from === myId ? (
+              <div key={c.id} className="break-all text-white drop-shadow">
+                <b className="text-amber-300">{c.name}</b> {c.text}
+              </div>
+            ) : (
+              <button
+                key={c.id}
+                type="button"
+                // keeps the keyboard and the open chat in place while a message is picked
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setPicked(c)}
+                aria-label={`${c.name}: ${c.text}. 숨기거나 신고하기`}
+                className="flex w-full items-start gap-1 rounded-md text-left text-white drop-shadow hover:bg-white/15 pointer-coarse:min-h-9 pointer-coarse:items-center"
+              >
+                <span className="min-w-0 flex-1 break-all">
+                  <b className="text-sky-300">{c.name}</b> {c.text}
+                </span>
+                <EllipsisVertical size={16} aria-hidden className="mt-0.5 shrink-0 opacity-70" />
+              </button>
+            ),
+          )}
         </div>
       )}
       {open ? (
