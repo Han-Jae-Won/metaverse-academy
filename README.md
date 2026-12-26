@@ -63,6 +63,7 @@ npm run dev      # http://localhost:3000
 | `components/games/` | 미니게임 10종 |
 | `components/scene/` | 3D 월드, 플레이어, 아바타, NPC, 건물 배치(`layout.ts`), 마을(`Village.tsx`), 섬·공항·철길(`Islands.tsx`), 여행(`Trip.tsx`) |
 | `components/ui/` | HUD, 강의·퀴즈·수료증·게임·상점 창 |
+| `components/ui/panels.tsx` | 창 등록표: 새 놀이나 창은 여기에 한 줄만 더하면 창 열기, 들어가기 버튼 말, 친구에게 보이는 상태가 함께 이어져요 |
 | `lib/courses/` | 영어·파이썬 강의 내용과 시험 문제 (여기만 고치면 강의가 바뀝니다) |
 | `lib/games.ts` | 미니게임 단어와 버그 퍼즐 |
 | `lib/store.ts` | 진도·코인·수료증 상태 (Zustand + localStorage) |
@@ -105,7 +106,7 @@ DATABASE_URL=<Postgres 접속 주소 (Neon, Supabase 등)>
 ```
 처음 한 번 `psql "$DATABASE_URL" -f db/schema.sql`로 테이블을 만들어요(`academy` 스키마만 사용). 지금은 idea-miner Supabase를 함께 쓰고, `db/supabase-role.sql`로 만든 `academy_app` 계정이라 `academy` 밖의 표는 못 읽어요. 값이 없으면 저장 버튼이 숨겨지고 예전처럼 기기에만 저장돼요.
 - 로그인은 이메일 대신 무작위 학습 코드 12자리로 해요. 어린이도 쓰기 때문에 개인정보를 받지 않아요. 저장 항목 안내는 `/privacy`
-- 두 기기의 기록 합치기 규칙은 `lib/account/merge.ts`, 저장할 store 목록은 `lib/account/client.ts`의 `STORES`와 `lib/account/server.ts`의 `SECTIONS`에 있어요. 새 store를 만들면 두 곳에 추가해 주세요
+- 두 기기의 기록 합치기 규칙은 `lib/account/merge.ts`, 저장할 구간 목록과 크기 상한(60KB)은 `lib/account/sections.ts` 한 곳에 있고 브라우저와 서버가 함께 써요. 새 store를 만들면 여기에 한 줄 더해 주세요. 빠뜨리면 `npm test`가, store를 잇지 않으면 `npm run typecheck`가 알려 줘요. 지금 얼마나 찼는지는 "학습 기록 저장" 창의 저장 공간 막대에서 보여요
 - 감사 일기(`journal`)는 서버로 보내지 않아요
 - 순위표는 참여를 누른 사람만 보이고, 이번 주(월요일부터, 한국 시간) 번 경험치 순서예요. 하루 2000까지만 세요
 - 초대 링크로 온 친구가 학습 코드를 받고 첫 강의를 끝내면 초대한 사람이 코인 100개를 받아요(최대 20명)

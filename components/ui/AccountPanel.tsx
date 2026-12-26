@@ -6,6 +6,7 @@ import { clearDevice, createAccount, deleteAccount, hasLocalProgress, login, log
 import { CODE_LENGTH, formatCode, normalizeCode } from "@/lib/account/code";
 import { useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
+import { SaveSize } from "./SaveSize";
 
 /** Keeps saving in the background. Put it on every page where progress can change. */
 export function AccountSync() {
@@ -211,6 +212,7 @@ function LoggedIn({ onCode }: { onCode: (c: string) => void }) {
         </p>
       </div>
       <p className="text-sm">다른 기기에서는 학습 코드를 넣으면 이어서 할 수 있어요. 감사 일기는 비밀이라 이 기기에만 남아요.</p>
+      <SaveSize />
       <ErrorLine>{error}</ErrorLine>
       <Button
         variant="ghost"
