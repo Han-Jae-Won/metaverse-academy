@@ -3,6 +3,8 @@
 import { speakEn } from "@/lib/speech";
 import { useEffect, useState } from "react";
 import { useArrival } from "@/lib/arrival";
+import { firstLessonStep } from "@/lib/first-visit";
+import { useRetention } from "@/lib/retention";
 import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
 import { progressOf, useStore } from "@/lib/store";
@@ -146,6 +148,10 @@ function LessonView({
   const PASS_LESSON_QUIZ = Math.min(content.settings.lessonPassCount, lesson.quiz.length);
   const isLast = content.courses[courseId].lessons.at(-1)?.id === lesson.id;
 
+  useEffect(() => {
+    if (mode !== "result") firstLessonStep(mode === "quiz" ? "quiz" : "lesson");
+  }, [mode]);
+
   if (mode === "quiz") {
     return (
       <Quiz
@@ -154,7 +160,11 @@ function LessonView({
         questions={lesson.quiz}
         onFinish={(c) => {
           setScore(c);
-          if (c >= PASS_LESSON_QUIZ) completeLesson(lesson.id);
+          if (c >= PASS_LESSON_QUIZ) {
+            completeLesson(lesson.id);
+            firstLessonStep("done");
+            useRetention.getState().learn();
+          }
           setMode("result");
         }}
       />

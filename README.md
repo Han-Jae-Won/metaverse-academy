@@ -23,6 +23,8 @@
 - **파도**: 섬 둘레 해변으로 파도가 밀려와 하얗게 부서지고 모래 위로 올라왔다 빠져요. 먼바다에는 흰 물결이 일어요(`components/scene/Waves.tsx`, 카메라 둘레 해안만 그려요)
 - **추억의 놀이마당**: 광장 남서쪽 구멍가게 앞마당에서 비석치기·제기차기·딱지치기·공기놀이·무궁화 꽃이 피었습니다를 도트 그림 화면으로 즐겨요. 모두 버튼 하나(또는 Space)로 해요. 점수에 따라 별 1~3개, 별 하나에 3코인(하루 10판까지), 놀이마다 처음 별 3개를 받으면 +20. 규칙과 난이도는 `lib/retroGames.ts`(`npm test`가 가상 플레이어로 확인), 그림은 `components/retro/`, 자리는 `components/scene/villagePlan.ts`의 `RETRO_POS`, 저장 키 `metaverse-academy-retro-v1`(`lib/retro.ts`)
 - **영어 그림책 듣기**: 광장 북서쪽 그림책 나무에서 영어 그림책 6권(첫·이야기·긴 그림책 2권씩)을 읽어 줘요. 순서는 듣기(6쪽, 읽는 낱말 표시, 천천히, 낱말 눌러 듣기, 우리말) → 그림 고르기(4문제, 틀리면 고른 그림의 뜻을 알려 주고 다시) → 따라 말하기(3문장). 따라 말하기는 녹음해서 내 소리와 견줘 보고, 녹음은 기기 밖으로 나가지 않아요(`lib/voiceMemo.ts`). 처음에 틀린 문장은 복습 몬스터로 나와요. 별 1~3개, 별 하나에 4코인(하루 5권까지), 책마다 처음 별 3개를 받으면 +20. 이야기·그림 배치·문제는 `lib/bookStories.ts`, 그림은 `components/ui/BookArt.tsx`(SVG), 화면은 `components/ui/BooksPanel.tsx`, 나무는 `components/scene/ReadingTree.tsx`, 자리는 `components/scene/villagePlan.ts`의 `BOOK_POS`, 저장 키 `metaverse-academy-books-v1`(`lib/books.ts`)
+- **연속 학습일**: 강의 퀴즈 통과·복습 몬스터·수료·현장 미션·그림책·피자 가게·과학 궁금증·마을 이야기 중 하나를 하면 그날이 학습한 날이 돼요(출석만 한 날은 아니에요). 그날 처음이면 불꽃 애니메이션과 +5 코인, 7일째마다 +30. 입구와 "오늘의 할 일"에 이번 주 불꽃이 보여요. 계산은 `lib/streak.ts`(`npm test`), 기록은 `lib/retention.ts`의 `learnDays`, 화면은 `components/ui/LearnStreak.tsx`. 새 배우기 놀이를 더하면 `useRetention.getState().learn()`을 부르거나 `LEARNING`에 넣어 주세요
+- **진도 지도**: 네 과정 28강과 기말 시험을 동그라미 길로 보여 주고 다음에 갈 곳을 표시해요. 동그라미를 누르고 "가기"를 누르면 다른 관이라도 그 강의가 바로 열려요. 입구와 왼쪽 위 카드에서 열어요. "오늘은 이것 하나"도 같은 다음 갈 곳을 써요. 규칙은 `lib/roadmap.ts`(`npm test`), 화면은 `components/ui/RoadmapPanel.tsx`
 - **피자 가게 수학**: 광장 동북쪽 피자 가게에서 손님 5명을 맞아요. 주문한 분수만큼 피자를 자르고 담은 뒤(크기가 같은 분수도 정답), 지폐와 동전으로 거스름돈을 내줘요. 새싹(1/2, 3/4), 솜씨(음료 더하기, 6·8조각), 달인(토핑 두 가지, 한 판 값의 몇 분의 몇) 세 단계이고 시간 제한은 없어요. 틀리면 이유를 알려 주고 다시 해요. 별 1~3개, 별 하나에 4코인(하루 5번까지), 단계마다 처음 별 3개를 받으면 +20. 문제와 풀이 말은 `lib/pizzaMath.ts`(`npm test`가 모든 주문을 확인), 화면은 `components/ui/PizzaPanel.tsx`, 가게 모형은 `components/scene/PizzaShop.tsx`, 자리는 `components/scene/villagePlan.ts`의 `PIZZA_POS`, 저장 키 `metaverse-academy-pizza-v1`(`lib/pizza.ts`)
 - **과학 실험실**: 기차역 옆 실험실에서 화산 폭발(소다·액체·양·세제)과 공 굴리기(공·빗면 높이·바닥)를 해요. 먼저 짐작하고, 조건을 바꿔 가며 해 보고, 내 결과 표를 보고 답해요. 한 번에 하나만 바꾼 결과가 모여야 답할 수 있고, 여러 개를 함께 바꾸면 왜 비교할 수 없는지 알려 줘요. 궁금증 6개, 처음 풀면 +15, 모두 풀면 +40. **식물 키우기**는 씨앗 4종(강낭콩은 공짜, 나머지 10~20코인)을 심고 하루 한 번 물을 줘요(+3). 그림을 보고 달라진 점을 고르면 관찰 일지에 남고, 물 6~9번이면 다 자라 15~50코인을 받아요. 며칠 빠져도 시들기만 하고 죽지 않아요. 내 식물은 마을의 실험실 화분에도 보이고, 물 줄 때가 되면 입구의 "오늘은 이것 하나"에 나와요. 실험 결과와 문장은 `lib/labScience.ts`(`npm test`가 모든 조건에서 답이 맞는지 확인), 보상과 저장은 `lib/lab.ts`(저장 키 `metaverse-academy-lab-v1`), 화면은 `components/ui/LabPanel.tsx`와 `LabArt.tsx`, 건물은 `components/scene/ScienceLab.tsx`, 자리는 `components/scene/villagePlan.ts`의 `LAB_POS`
 - **놀이섬**: 마을 광장에서 남쪽으로 걸어 다리를 건너면 나오는 섬이에요(이 섬에서는 카메라가 돌아 남쪽을 봐요). 방향과 힘을 맞춰 치는 **파크 골프 9홀**(파 33, 연못과 OB, 홀마다 하루 한 번 3~20코인, 9홀 완주 +30), 공에 달려가 차는 **축구**(하루 5골까지 +3), **트램펄린**, 날마다 바뀌는 **미로**(하루 첫 탈출 +10, 최고 기록)가 있어요. 저장 키 `metaverse-academy-leisure-v1`(`lib/leisure.ts`)
@@ -86,6 +88,13 @@ Vercel 대시보드의 [Analytics](https://vercel.com/111-40b9/metaverse-academy
 | `/exit/zoo/games` | 동물원에서 나감, 마지막으로 연 곳은 게임존 |
 | `/exit/zoo/start` | 동물원에 들어왔다가 아무것도 열지 않고 나감 |
 | `/exit/home` | 입구에서 바로 나감 |
+| `/first/home/1-arrive` | 처음 온 사람이 입구에 도착 |
+| `/first/home/2-pick`, `2-look` | 영어/파이썬 버튼으로 들어감, 그냥 둘러보러 들어감 |
+| `/first/home/3-lesson`, `4-quiz` | 첫 강의를 엶, 퀴즈를 시작함 |
+| `/first/home/5-done` | 첫 강의를 끝냄 |
+| `/first/link/...` | 입구를 거치지 않고 링크로 관에 바로 온 사람의 같은 단계 |
+
+**첫 강의 완료 비율** = `5-done` 페이지뷰 ÷ `1-arrive` 페이지뷰. 단계마다 기기에서 한 번만 보내므로(`lib/first-visit.ts`) 이 줄들은 방문자 수 말고 페이지뷰로 읽어요. 처음 온 사람 한 명에 많아야 5건이라 무료 한도에 부담이 없어요. 어느 단계에서 숫자가 가장 많이 줄어드는지 보면 고칠 곳을 알 수 있어요. 10명도 안 될 때는 비율을 믿지 마세요.
 
 휴대폰에서 앱을 강제로 닫으면 나가기 기록이 빠질 수 있어요. 닉네임이 들어 있는 초대 링크의 `?ref=`와 내 방 링크의 `?d=`는 보내지 않고, `/admin`은 세지 않아요.
 

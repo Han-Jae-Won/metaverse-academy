@@ -74,6 +74,7 @@ const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.Pass
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 export function Hud() {
@@ -318,6 +319,12 @@ export function Hud() {
             </div>
             <div className="mt-3 grid grid-cols-2 gap-1.5 text-[13px] font-semibold">
               <button
+                onClick={() => setPanel("roadmap")}
+                className="col-span-2 min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
+              >
+                진도 지도
+              </button>
+              <button
                 onClick={() => setPanel("passport")}
                 className="col-span-2 min-h-9 rounded-lg bg-ink/5 py-1 pointer-coarse:min-h-11 hover:bg-ink/10"
               >
@@ -470,6 +477,7 @@ export function Hud() {
       {panel === "daily" && <DailyPanel />}
       {panel === "guestbook" && <GuestbookPanel />}
       {panel === "study" && <StudyPanel />}
+      {panel === "roadmap" && <RoadmapPanel />}
       {panel === "myroom" && <MyRoomPanel />}
       {(panel === "passport" || panel === "album") && <PassportPanel tab={panel} />}
       {panel === "postcard" && <PostcardPanel />}
