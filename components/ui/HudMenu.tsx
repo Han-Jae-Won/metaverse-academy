@@ -7,6 +7,7 @@ import { rideHome, useTrip } from "@/components/scene/Trip";
 import { useGraphics } from "@/lib/graphics";
 import { getOxSnapshot, useOxEvent } from "@/lib/oxEvent";
 import { useSea } from "@/lib/seaPlay";
+import { SOUND_LEVELS, useSound, type SoundLevel } from "@/lib/soundscape";
 import { useStore } from "@/lib/store";
 import { kstPhase, paletteFor, useTimeOfDay, type TimeMode, type TimePhase } from "@/lib/timeOfDay";
 import { spatial } from "@/lib/wasmSpatial";
@@ -40,7 +41,7 @@ const TIME_CHOICES: TimeMode[] = ["auto", "morning", "day", "sunset", "night"];
 const segment = (on: boolean) =>
   `flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold transition disabled:opacity-40 ${on ? "bg-white text-ink shadow-sm" : "text-slate-500 hover:text-ink"}`;
 
-/** View settings: time of day, graphics quality, and the renderer details tucked under "고급". */
+/** View and sound settings: time of day, sounds of the place, graphics quality, and the renderer details tucked under "고급". */
 function SettingsButton({ onHelp }: { onHelp: () => void }) {
   const mode = useTimeOfDay((s) => s.mode);
   const setMode = useTimeOfDay((s) => s.setMode);
@@ -52,18 +53,20 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
   const gpuName = useGraphics((s) => s.gpuName);
   const showPerf = useGraphics((s) => s.showPerf);
   const togglePerf = useGraphics((s) => s.togglePerf);
+  const sound = useSound((s) => s.level);
+  const setSound = useSound((s) => s.setLevel);
   const [open, setOpen] = useState(false);
   const high = quality === "high";
 
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="hud-btn" aria-label="화면 설정" title="화면 설정" aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className="hud-btn" aria-label="화면과 소리 설정" title="화면과 소리 설정" aria-expanded={open}>
         <SlidersHorizontal />
       </button>
       {open && (
         <div className="glass rise absolute right-0 top-14 w-[min(19rem,calc(100vw-1rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl !bg-white/95 p-4 text-sm">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-base font-bold">화면 설정</span>
+            <span className="text-base font-bold">화면과 소리 설정</span>
             <button onClick={() => setOpen(false)} className="-mr-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="설정 닫기">
               <X size={18} />
             </button>
@@ -81,6 +84,16 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
               );
             })}
           </div>
+
+          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">주변 소리</div>
+          <div className="grid grid-cols-4 gap-0.5 rounded-xl bg-slate-100 p-1">
+            {(Object.keys(SOUND_LEVELS) as SoundLevel[]).map((l) => (
+              <button key={l} onClick={() => setSound(l)} aria-pressed={sound === l} data-sound={l} className={segment(sound === l)}>
+                {SOUND_LEVELS[l].name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">있는 곳의 소리와 발소리예요. 영어를 듣거나 녹음할 때는 저절로 멈춰요.</p>
 
           <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">화질</div>
           <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">

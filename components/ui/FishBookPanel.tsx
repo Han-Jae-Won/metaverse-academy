@@ -71,7 +71,7 @@ export function FishBookPanel() {
         })}
       </div>
       {last && <ListenBar text={last} className="mt-3" />}
-      <p className="mt-3 text-sm text-slate-500">만난 물고기를 누르면 영어 이름을 들려줘요. 시간대는 화면 설정에서 바꿀 수 있어요.</p>
+      <p className="mt-3 text-sm text-slate-500">만난 물고기를 누르면 영어 이름을 들려줘요. 시간대는 화면과 소리 설정에서 바꿀 수 있어요.</p>
       {atPond && (
         <div className="mt-4 flex justify-end">
           <Button onClick={() => setPanel("fishing")}>낚시 계속하기</Button>

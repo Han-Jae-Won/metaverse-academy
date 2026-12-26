@@ -109,9 +109,14 @@ function drum(key: number, t: number, v: number) {
   }
 }
 
+/** When a note last sounded here, for things that keep quiet meanwhile. */
+let notedAt = -Infinity;
+export const notesPlaying = () => performance.now() - notedAt < 2500;
+
 /** Plays one key. `delay` is in seconds from now, `volume` 0 to 1. */
 export function playNote(inst: InstrumentId, key: number, volume = 1, delay = 0) {
   if (volume <= 0.01) return;
+  notedAt = performance.now();
   try {
     const { ctx, out } = stage();
     const t = ctx.currentTime + delay;

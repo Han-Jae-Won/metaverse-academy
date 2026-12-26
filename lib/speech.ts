@@ -111,3 +111,6 @@ export function stopSpeaking() {
   current = null;
   if (supported()) window.speechSynthesis.cancel();
 }
+
+/** True from the moment something is about to be said until it ends. */
+export const isSpeaking = () => supported() && current !== null && (window.speechSynthesis.speaking || window.speechSynthesis.pending);

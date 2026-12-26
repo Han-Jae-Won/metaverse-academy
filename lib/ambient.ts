@@ -8,7 +8,8 @@ let stopCurrent: (() => void) | null = null;
 
 export function audio() {
   if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  if (ctx.state === "suspended") void ctx.resume();
+  // "interrupted" is what iPhones call it after a phone call
+  if (ctx.state !== "running") void ctx.resume();
   return ctx;
 }
 
@@ -274,6 +275,9 @@ export function playAmbient(id: SoundId, volume = 0.6) {
     for (const n of nodes) n.stop(t + 0.9);
   };
 }
+
+/** True while playAmbient() is on. */
+export const ambientOn = () => stopCurrent !== null;
 
 export function stopAmbient() {
   stopCurrent?.();

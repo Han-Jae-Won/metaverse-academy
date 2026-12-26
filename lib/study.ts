@@ -1,13 +1,13 @@
 "use client";
 
 import { create } from "zustand";
-import { bell, playAmbient, stopAmbient } from "./ambient";
+import { bell, stopAmbient } from "./ambient";
 import { useStore } from "./store";
 
 /**
  * Ambient stay features:
  *  - 3D Pomodoro Study Zone (sit at desk, timer above avatar head, coins on completion)
- *  - Campfire ("불멍" relaxation mode with procedural wood crackling audio)
+ *  - Campfire ("불멍" relaxation mode with crackling wood)
  */
 export type StudyDuration = 5 | 25 | 50;
 
@@ -56,7 +56,7 @@ export const useStudy = create<StudyState>((set, get) => ({
 
   startCampfire: () => {
     const now = Date.now();
-    playAmbient("campfire", 0.55);
+    // the crackling comes from lib/soundscape.ts, which plays it here even when 주변 소리 is off
     set({
       mode: "campfire",
       seatId: "campfire",
@@ -67,7 +67,6 @@ export const useStudy = create<StudyState>((set, get) => ({
   },
 
   stop: () => {
-    if (get().mode === "campfire") stopAmbient();
     set({ mode: "idle", seatId: null, startedAt: null, endAt: null });
   },
 

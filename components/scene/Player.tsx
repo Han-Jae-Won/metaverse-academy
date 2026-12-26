@@ -24,6 +24,7 @@ import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
+import { soundState, walk } from "@/lib/soundscape";
 import { pushOut } from "@/lib/traffic";
 import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
 import { boat, surf, useSea } from "@/lib/seaPlay";
@@ -128,6 +129,7 @@ export function Player() {
           sea: useSea,
           boat,
           surf,
+          sound: soundState,
           pos,
           gl,
           scene,
@@ -405,6 +407,7 @@ export function Player() {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       heading.current += diff * Math.min(1, dt * 12);
       speed.current += ((running ? 1 : 0.7) - speed.current) * Math.min(1, dt * 10);
+      if (!air.current) walk(nx, nz, speed.current, dt);
     } else if (!golfOn) {
       speed.current += (0 - speed.current) * Math.min(1, dt * 10);
       if (faceRequest.current && !fishing && !onStage) {
