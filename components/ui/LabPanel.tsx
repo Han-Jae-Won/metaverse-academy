@@ -6,6 +6,7 @@ import { blip, splash } from "@/lib/ambient";
 import { FOUND_REWARD, WATER_REWARD, canWater, isGrown, plantWaits, thirstyDays, useLab } from "@/lib/lab";
 import { BEHIND, LABS, QUESTIONS, SEEDS, SEEN, judge, lookChoices, measure, rollOf, seedOf, type LabId, type Question, type Seed, type Setup, type Stage, type Trial } from "@/lib/labScience";
 import { reducedMotion } from "@/lib/motion";
+import { shortBy } from "@/lib/purchase";
 import { useStore } from "@/lib/store";
 import { ERUPTION, PlantPicture, RampPicture, VolcanoPicture } from "./LabArt";
 import { Button, Modal } from "./Modal";
@@ -356,7 +357,7 @@ function SeedShelf() {
       <p className="break-keep text-slate-600">어떤 씨앗을 심을까요? 하루에 한 번 물을 주면 날마다 조금씩 자라요.</p>
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {SEEDS.map((s) => (
-          <button key={s.id} disabled={coins < s.price} onClick={() => (click(), useLab.getState().sow(s.id))} className={`${ROW} disabled:opacity-50`}>
+          <button key={s.id} disabled={shortBy(coins, s.price) > 0} onClick={() => (click(), useLab.getState().sow(s.id))} className={`${ROW} disabled:opacity-50`}>
             <span className="w-20 shrink-0">
               <PlantPicture seed={s} day={s.days.length} />
             </span>

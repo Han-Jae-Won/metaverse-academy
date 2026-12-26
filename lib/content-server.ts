@@ -3,13 +3,14 @@ import { timingSafeEqual } from "node:crypto";
 import { del, list, put } from "@vercel/blob";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { DEFAULT_CONTENT, normalizeContent, type Content } from "./content";
+import { isOn } from "./setup";
 
 const PREFIX = "content/courses-";
 const KEEP_VERSIONS = 10;
 const TAG = "academy-content";
 
 export function blobConfigured() {
-  return !!process.env.BLOB_READ_WRITE_TOKEN;
+  return isOn("adminCourses");
 }
 
 async function listVersions() {

@@ -35,10 +35,7 @@ export function ShopPanel() {
 
   const act = (item: ShopItem) => {
     if (!owned.includes(item.id)) {
-      if (!buy(item.id, item.price)) {
-        showToast(`코인이 ${item.price - coins}개 모자라요. 강의, 게임, 보물찾기로 모아 봐요!`);
-        return;
-      }
+      if (!buy(item.id, item.price)) return;
       showToast(
         item.kind === "emote"
           ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`

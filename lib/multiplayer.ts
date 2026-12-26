@@ -6,6 +6,7 @@ import { clean } from "./clean";
 import type { HatId, Look } from "./shop";
 import type { Emote } from "./store";
 import { friendFireworks } from "./fireworks";
+import { isOn } from "./setup";
 
 /**
  * Multiplayer for the campus.
@@ -143,7 +144,7 @@ let timers: ReturnType<typeof setInterval>[] = [];
 let myProfile: PeerProfile = { name: "", color: "#60a5fa", hat: "none" };
 
 export function isSupabaseConfigured() {
-  return !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return isOn("multiplayer");
 }
 
 export function connect(profile: PeerProfile, room: string) {

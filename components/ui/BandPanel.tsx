@@ -15,7 +15,6 @@ export function BandPanel() {
   const setPanel = useStore((s) => s.setPanel);
   const showToast = useStore((s) => s.showToast);
   const owned = useStore((s) => s.owned);
-  const coins = useStore((s) => s.coins);
   const inst = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
   const backing = useBand((s) => s.backing);
   const friends = useBand((s) => s.friends);
@@ -45,7 +44,7 @@ export function BandPanel() {
     playNote(i.id, 0);
   };
   const buy = (i: Instrument) => {
-    if (!useBand.getState().pick(i)) return showToast(`코인이 ${i.price - coins}개 모자라요. 강의, 게임, 보물찾기로 모아 봐요!`);
+    if (!useBand.getState().pick(i)) return;
     setOffer(null);
     showToast(`${i.emoji} 이제 ${i.name} 연주를 할 수 있어요!`);
   };

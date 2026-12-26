@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Lightbulb, LightbulbOff, PackageOpen, Play, RotateCw, Share2, X } from "lucide-react";
 import { blip, tap } from "@/lib/ambient";
 import { ROOM_ITEMS, ROOM_TOTAL, SURFACES, arrange, encodeRoomData, fits, isMine, nearestFit, roomCollection, roomItem, writeSpot, type Placed, type RoomGroup, type RoomItem, type RoomShareData, type RoomSurface, type Spot } from "@/lib/room";
+import { shortBy } from "@/lib/purchase";
 import { useStore } from "@/lib/store";
 import { shareLink } from "@/lib/share";
 
@@ -160,7 +161,7 @@ export function MyRoomPanel() {
   const purchase = () => {
     if (!trial) return;
     const { thing, spot } = trial;
-    if (!buy(thing.id, thing.price)) return toast(`코인이 ${thing.price - coins}개 모자라요. 강의, 게임, 보물찾기로 모아 봐요!`);
+    if (!buy(thing.id, thing.price)) return;
     if (isSurface(thing)) editRoom({ roomStyle: { ...roomStyle, [thing.kind]: thing.value } });
     else if (spot) putDown(thing, spot);
     else editRoom({ roomItems: [...roomItems, thing.value] });
@@ -203,7 +204,7 @@ export function MyRoomPanel() {
       : x.layer === "desk"
         ? mine.onDesk.includes(x.value)
         : mine.placed.some((p) => p.item.value === x.value);
-  const short = trial ? trial.thing.price - coins : 0;
+  const short = trial ? shortBy(coins, trial.thing.price) : 0;
   const turnable = trial ? !isSurface(trial.thing) && !!trial.spot && trial.thing.layer !== "wall" : !!chosen && chosen.item.layer !== "wall";
 
   return (

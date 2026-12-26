@@ -46,9 +46,7 @@ export const useLab = create<State>()(
       },
       sow: (id) => {
         const { price } = seedOf(id);
-        const s = useStore.getState();
-        if (get().plant || s.coins < price) return false;
-        if (price) s.addCoins(-price);
+        if (get().plant || !useStore.getState().buy(null, price)) return false;
         set({ plant: { date: new Date().toISOString(), seed: id, watered: [] } });
         return true;
       },

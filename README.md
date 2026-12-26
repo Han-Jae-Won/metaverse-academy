@@ -76,7 +76,11 @@ npm run dev      # http://localhost:3000
 | `components/ui/panels.tsx` | 창 등록표: 새 놀이나 창은 여기에 한 줄만 더하면 창 열기, 들어가기 버튼 말, 친구에게 보이는 상태가 함께 이어져요 |
 | `lib/courses/` | 영어·파이썬 강의 내용과 시험 문제 (여기만 고치면 강의가 바뀝니다) |
 | `lib/games.ts` | 미니게임 단어와 버그 퍼즐 |
-| `lib/store.ts` | 진도·코인·수료증 상태 (Zustand + localStorage) |
+| `lib/store.ts`, `lib/store-parts/` | 저장되는 상태. 학습 기록(`learning.ts`), 코인·소유(`wallet.ts`), 이름·꾸미기·내 방(`style.ts`)으로 나뉘고 각자 자기 칸만 고칠 수 있어요. 저장 키와 모양은 `saved.ts` (바꾸지 마세요, `npm test`가 예전 기록으로 확인) |
+| `lib/purchase.ts` | 코인으로 사는 규칙 하나(잔액 확인·차감·부족 안내). 살 때는 `useStore`의 `buy(id, 값)`, 써서 없어지는 것은 `buy(null, 값)`. 가격표는 각자 파일에 |
+| `lib/setup.ts` | 환경 변수마다 켜지는 기능과 없을 때 바뀌는 점. `/admin`의 설정 점검에 보여요 |
+| `scripts/links.test.mjs` | 관·강의·명소 식별자가 겹치거나 없는 것을 가리키면 `npm test`가 실패해요. 일부러 늘렸다면 맨 위 개수를 고쳐 주세요 |
+| `app/campus/[hall]/` | `page.tsx`는 조립만, 입장은 `useEnterHall.ts`, 접속과 상태 표시는 `useCampusConnection.ts` |
 
 ## 휴대폰 화면
 
@@ -139,6 +143,7 @@ DATABASE_URL=<Postgres 접속 주소 (Neon, Supabase 등)>
 ADMIN_PASSWORD=<관리자 비밀번호>
 BLOB_READ_WRITE_TOKEN=<Vercel Blob 토큰, Blob 저장소를 프로젝트에 연결하면 자동으로 생김>
 ```
+`/admin`의 운영 설정 맨 위 **설정 점검**에서 어떤 기능이 켜졌고, 꺼졌다면 어떤 값이 없어서인지 볼 수 있어요. 새 환경 변수를 쓰면 `lib/setup.ts`에 더해 주세요(빠뜨리면 `npm test`가 실패해요).
 저장된 과정은 Blob에 `content/courses-*.json`으로 최근 10개 버전까지 남아요. 저장된 게 없으면 `lib/courses/`의 기본 강의를 써요.
 
 ## 배포
@@ -147,4 +152,4 @@ Vercel에서 이 저장소를 Import 하면 별도 설정 없이 배포됩니다
 `main`에 push하면 자동으로 프로덕션 배포돼요. 커밋 작성자 이메일이 GitHub 계정에 인증된 주소여야 Vercel이 배포를 막지 않아요.
 
 ## 다음 단계 후보
-채널 나누기(접속자 많을 때), 학원 전용 Supabase 프로젝트로 분리, 계정과 서버 저장(Supabase), 강사용 강의 편집 화면, 영어 발음 연습.
+채널 나누기(접속자 많을 때), 학원 전용 Supabase 프로젝트로 분리. 콘텐츠 후보는 [docs/PLAN.md](docs/PLAN.md)에 있어요.
