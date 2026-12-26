@@ -1,37 +1,53 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleHelp, House, Moon, Plane, SlidersHorizontal, Sun, Sunrise, Sunset, X, type LucideIcon } from "lucide-react";
+import { CircleHelp, House, LayoutGrid, Moon, Plane, SlidersHorizontal, Sun, Sunrise, Sunset, X, type LucideIcon } from "lucide-react";
 import { teleportRequest } from "@/components/scene/Player";
 import { rideHome, useTrip } from "@/components/scene/Trip";
 import { useGraphics } from "@/lib/graphics";
 import { getOxSnapshot, useOxEvent } from "@/lib/oxEvent";
 import { useSea } from "@/lib/seaPlay";
-import { SOUND_LEVELS, useSound, type SoundLevel } from "@/lib/soundscape";
+import { useSound, SOUND_LEVELS, type SoundLevel } from "@/lib/soundscape";
 import { useStore } from "@/lib/store";
 import { kstPhase, paletteFor, useTimeOfDay, type TimeMode, type TimePhase } from "@/lib/timeOfDay";
+import { useViewSettings } from "@/lib/viewSettings";
 import { spatial } from "@/lib/wasmSpatial";
 import { useZone } from "@/lib/zone";
+import { ControlsModal } from "./ControlsModal";
 import { DailyButton } from "./DailyPanel";
+import { ExploreRowsModal } from "./ExploreRows";
 
-/** Top-right: daily, OX, travel, help and view settings. */
+/** Top-right: daily, OX, explore cards, travel, controls guide, help and view settings. */
 export function HudMenu() {
   const setPanel = useStore((s) => s.setPanel);
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   return (
-    <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4 short:right-2 short:top-2">
-      <DailyButton />
-      <OxTriggerButton />
-      <HomeButton className="max-sm:hidden" />
-      <button onClick={() => setPanel("travel")} className="hud-btn" aria-label="명소 가기">
-        <Plane />
-        <span className="hidden lg:inline">세계 명소</span>
-      </button>
-      <span className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
-      <button onClick={() => setPanel("plaza")} className="hud-btn max-sm:hidden" aria-label="도움말" title="도움말">
-        <CircleHelp />
-      </button>
-      <SettingsButton onHelp={() => setPanel("plaza")} />
-    </div>
+    <>
+      <div className="glass fixed right-2 top-2 z-30 flex flex-nowrap items-center rounded-2xl p-1 sm:right-4 sm:top-4 short:right-2 short:top-2">
+        <button onClick={() => setExploreOpen(true)} className="hud-btn" aria-label="둘러보기" title="둘러보기">
+          <LayoutGrid />
+          <span className="hidden lg:inline">둘러보기</span>
+        </button>
+        <DailyButton />
+        <OxTriggerButton />
+        <HomeButton className="max-sm:hidden" />
+        <button onClick={() => setPanel("travel")} className="hud-btn" aria-label="명소 가기">
+          <Plane />
+          <span className="hidden lg:inline">세계 명소</span>
+        </button>
+        <button onClick={() => setControlsOpen(true)} className="hud-btn max-sm:hidden" aria-label="움직이는 법" title="움직이는 법">
+          <span className="text-[13px] font-bold">움직이는 법</span>
+        </button>
+        <span className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
+        <button onClick={() => setPanel("plaza")} className="hud-btn max-sm:hidden" aria-label="도움말" title="도움말">
+          <CircleHelp />
+        </button>
+        <SettingsButton onHelp={() => setPanel("plaza")} onControls={() => setControlsOpen(true)} />
+      </div>
+      {controlsOpen && <ControlsModal onClose={() => setControlsOpen(false)} />}
+      {exploreOpen && <ExploreRowsModal onClose={() => setExploreOpen(false)} />}
+    </>
   );
 }
 
@@ -42,7 +58,7 @@ const segment = (on: boolean) =>
   `flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold transition disabled:opacity-40 ${on ? "bg-white text-ink shadow-sm" : "text-slate-500 hover:text-ink"}`;
 
 /** View and sound settings: time of day, sounds of the place, graphics quality, and the renderer details tucked under "고급". */
-function SettingsButton({ onHelp }: { onHelp: () => void }) {
+function SettingsButton({ onHelp, onControls }: { onHelp: () => void; onControls: () => void }) {
   const mode = useTimeOfDay((s) => s.mode);
   const setMode = useTimeOfDay((s) => s.setMode);
   const quality = useGraphics((s) => s.quality);
@@ -55,6 +71,12 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
   const togglePerf = useGraphics((s) => s.togglePerf);
   const sound = useSound((s) => s.level);
   const setSound = useSound((s) => s.setLevel);
+  const fontScale = useViewSettings((s) => s.fontScale);
+  const setFontScale = useViewSettings((s) => s.setFontScale);
+  const speechVolume = useViewSettings((s) => s.speechVolume);
+  const setSpeechVolume = useViewSettings((s) => s.setSpeechVolume);
+  const reduceMotion = useViewSettings((s) => s.reduceMotion);
+  const setReduceMotion = useViewSettings((s) => s.setReduceMotion);
   const [open, setOpen] = useState(false);
   const high = quality === "high";
 
@@ -85,7 +107,32 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
             })}
           </div>
 
-          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">주변 소리</div>
+          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">글자 크기</div>
+          <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">
+            <button onClick={() => setFontScale("normal")} aria-pressed={fontScale === "normal"} className={segment(fontScale === "normal")}>
+              보통
+            </button>
+            <button onClick={() => setFontScale("large")} aria-pressed={fontScale === "large"} className={segment(fontScale === "large")}>
+              크게
+            </button>
+          </div>
+
+          <div className="mb-1.5 mt-4 flex items-center justify-between text-[13px] font-semibold text-slate-600">
+            <span>말소리 크기</span>
+            <span className="tabular-nums text-slate-500">{Math.round(speechVolume * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(speechVolume * 100)}
+            onChange={(e) => setSpeechVolume(Number(e.target.value) / 100)}
+            aria-label="말소리 크기"
+            className="w-full accent-ink"
+          />
+
+          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">배경음 · 주변 소리</div>
           <div className="grid grid-cols-4 gap-0.5 rounded-xl bg-slate-100 p-1">
             {(Object.keys(SOUND_LEVELS) as SoundLevel[]).map((l) => (
               <button key={l} onClick={() => setSound(l)} aria-pressed={sound === l} data-sound={l} className={segment(sound === l)}>
@@ -94,6 +141,16 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
             ))}
           </div>
           <p className="mt-1.5 text-xs text-slate-500">있는 곳의 소리와 발소리예요. 영어를 듣거나 녹음할 때는 저절로 멈춰요.</p>
+
+          <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">움직임 줄이기</div>
+          <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">
+            <button onClick={() => setReduceMotion(false)} aria-pressed={!reduceMotion} className={segment(!reduceMotion)}>
+              기본
+            </button>
+            <button onClick={() => setReduceMotion(true)} aria-pressed={reduceMotion} className={segment(reduceMotion)}>
+              줄이기
+            </button>
+          </div>
 
           <div className="mb-1.5 mt-4 text-[13px] font-semibold text-slate-600">화질</div>
           <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-slate-100 p-1">
@@ -108,9 +165,19 @@ function SettingsButton({ onHelp }: { onHelp: () => void }) {
           <button
             onClick={() => {
               setOpen(false);
-              onHelp();
+              onControls();
             }}
             className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl px-2 font-semibold hover:bg-slate-100 sm:hidden"
+          >
+            움직이는 법
+          </button>
+
+          <button
+            onClick={() => {
+              setOpen(false);
+              onHelp();
+            }}
+            className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-2 font-semibold hover:bg-slate-100 sm:hidden"
           >
             <CircleHelp size={18} /> 도움말
           </button>

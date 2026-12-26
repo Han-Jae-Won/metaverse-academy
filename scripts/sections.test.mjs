@@ -1,16 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { DEVICE_ONLY_KEYS, MAX_SAVE_BYTES, SECTIONS, SECTION_IDS, jsonBytes, saveUsage } from "../lib/account/sections.ts";
+import { useTsImports } from "./ts-imports.mjs";
+
+useTsImports();
+const { DEVICE_ONLY_KEYS, MAX_SAVE_BYTES, SECTIONS, SECTION_IDS, jsonBytes, saveUsage } = await import("../lib/account/sections.ts");
+const { STORAGE_KEYS } = await import("../lib/storageKeys.ts");
 
 const lib = new URL("../lib/", import.meta.url);
-const files = readdirSync(lib, { recursive: true }).filter((f) => f.endsWith(".ts") && !f.endsWith("sections.ts"));
-const stored = files.flatMap((f) => [...readFileSync(new URL(f, lib), "utf8").matchAll(/name: "(metaverse-academy-[\w-]+)"/g)].map((m) => m[1]));
+const files = readdirSync(lib, { recursive: true }).filter((f) => f.endsWith(".ts") && !f.endsWith("sections.ts") && !f.endsWith("storageKeys.ts"));
+
+const stored = files.flatMap((f) => {
+  const src = readFileSync(new URL(f, lib), "utf8");
+  const literals = [...src.matchAll(/name: "(metaverse-academy-[\w-]+)"/g)].map((m) => m[1]);
+  const refs = [...src.matchAll(/name: STORAGE_KEYS\.(\w+)/g)].map((m) => STORAGE_KEYS[m[1]]);
+  return [...literals, ...refs];
+});
 
 test("every stored key is saved with the account, or left out on purpose", () => {
   const listed = [...SECTION_IDS.map((id) => SECTIONS[id].key), ...DEVICE_ONLY_KEYS];
-  assert.ok(stored.length >= 16, "found the stores");
-  assert.deepEqual([...stored].sort(), [...listed].sort());
+  // Exclude viewSettings which is device-only UI preference and not synced to the account
+  const accountChecked = stored.filter((k) => k !== STORAGE_KEYS.viewSettings);
+  assert.ok(accountChecked.length >= 16, "found the stores");
+  assert.deepEqual([...accountChecked].sort(), [...listed].sort());
   assert.equal(new Set(stored).size, stored.length, "no two stores share a key");
 });
 

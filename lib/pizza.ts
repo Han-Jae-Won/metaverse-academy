@@ -4,6 +4,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CUSTOMERS, pizzaStars, type LevelId } from "./pizzaMath";
 import { trackGame, useRetention } from "./retention";
+import { payoutWithDailyCap } from "./reward";
+import { STORAGE_KEYS } from "./storageKeys";
 import { today, useStore } from "./store";
 
 /** The pizza shop: fractions and change, as a game. Orders and answers are in pizzaMath.ts. */
@@ -40,16 +42,29 @@ export const usePizza = create<State>()(
         const before = best[id] ?? 0;
         const stars = pizzaStars(score);
         const n = shiftsToday(get());
+        const day = today();
         const mastered = stars === 3 && pizzaStars(before) < 3;
-        const coins = (n < PAID_SHIFTS ? stars * COINS_PER_STAR : 0) + (mastered ? MASTER_BONUS : 0);
-        set({ best: { ...best, [id]: Math.max(before, score) }, served: served + CUSTOMERS, ...(stars > 0 ? { paid: { date: today(), n: n + 1 } } : {}) });
+        const capResult = payoutWithDailyCap({
+          paid: { date: get().paid.date, count: get().paid.n },
+          today: day,
+          cap: PAID_SHIFTS,
+          amount: stars * COINS_PER_STAR,
+          reason: "",
+          pay: () => {},
+        });
+        const coins = (capResult.rewarded ? stars * COINS_PER_STAR : 0) + (mastered ? MASTER_BONUS : 0);
+        set({
+          best: { ...best, [id]: Math.max(before, score) },
+          served: served + CUSTOMERS,
+          ...(stars > 0 ? { paid: { date: day, n: n + 1 } } : {}),
+        });
         if (coins > 0) useStore.getState().addCoins(coins);
         trackGame(score);
         useRetention.getState().track("pizza");
         return { score, stars, coins, record: before > 0 && score > before, mastered };
       },
     }),
-    { name: "metaverse-academy-pizza-v1", partialize: (s) => ({ best: s.best, served: s.served, paid: s.paid }) },
+    { name: STORAGE_KEYS.pizza, partialize: (s) => ({ best: s.best, served: s.served, paid: s.paid }) },
   ),
 );
 

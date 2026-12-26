@@ -24,11 +24,35 @@ export type FeedId = (typeof FEED_IDS)[number];
 
 const UA = "MetaverseAcademy/1.0 (educational demo; https://metaverse-academy.vercel.app)";
 const REVALIDATE = 600;
+const FEED_TIMEOUT_MS = 8000;
 
 async function get(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, { ...init, headers: { "User-Agent": UA, ...(init?.headers ?? {}) }, next: { revalidate: REVALIDATE } });
+  const signal = init?.signal ?? AbortSignal.timeout(FEED_TIMEOUT_MS);
+  const res = await fetch(url, {
+    ...init,
+    signal,
+    headers: { "User-Agent": UA, ...(init?.headers ?? {}) },
+    next: { revalidate: REVALIDATE },
+  });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return res;
+}
+
+/** Shared fallback wrapper so every external feed handles timeout and fetch errors uniformly. */
+async function withFallback(
+  meta: Omit<Feed, "items" | "updatedAt">,
+  loader: () => Promise<FeedItem[]>,
+  updatedAt: string,
+): Promise<Feed> {
+  try {
+    return { ...meta, updatedAt, items: await loader() };
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    const note = timedOut
+      ? "외부 정보 응답이 늦어 잠시 불러오지 못했어요. 조금 뒤 다시 열어 주세요."
+      : "지금은 외부 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";
+    return { ...meta, updatedAt, items: [], note };
+  }
 }
 
 // ── RSS ──────────────────────────────────────────────────────────────
@@ -259,24 +283,66 @@ export async function loadFeed(id: FeedId): Promise<Feed> {
   const updatedAt = new Date().toISOString();
   switch (id) {
     case "weather":
-      return { title: "🌤️ 세계 날씨", source: "Open-Meteo", sourceUrl: "https://open-meteo.com", updatedAt, items: await weather() };
-    case "money": {
-      const m = await money();
-      return { title: "💱 환율 정보", source: "Frankfurter (유럽중앙은행 기준환율)", sourceUrl: "https://frankfurter.dev", updatedAt, items: m.items, note: `${m.date} 기준. 실제 은행 환전 가격과는 달라요.` };
-    }
+      return withFallback({ title: "🌤️ 세계 날씨", source: "Open-Meteo", sourceUrl: "https://open-meteo.com" }, weather, updatedAt);
+    case "money":
+      try {
+        const m = await money();
+        return {
+          title: "💱 환율 정보",
+          source: "Frankfurter (유럽중앙은행 기준환율)",
+          sourceUrl: "https://frankfurter.dev",
+          updatedAt,
+          items: m.items,
+          note: `${m.date} 기준. 실제 은행 환전 가격과는 달라요.`,
+        };
+      } catch (err) {
+        return withFallback(
+          { title: "💱 환율 정보", source: "Frankfurter (유럽중앙은행 기준환율)", sourceUrl: "https://frankfurter.dev" },
+          () => Promise.reject(err),
+          updatedAt,
+        );
+      }
     case "onthisday":
-      return { title: "📜 역사 속 오늘 (영어)", source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries", updatedAt, items: await onThisDay(), note: "🔊를 누르면 영어로 읽어 줘요." };
+      return withFallback(
+        { title: "📜 역사 속 오늘 (영어)", source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries", note: "🔊를 누르면 영어로 읽어 줘요." },
+        onThisDay,
+        updatedAt,
+      );
     case "trend-kr":
-      return { title: "🇰🇷 한국 인기 검색어", source: "Google 트렌드", sourceUrl: "https://trends.google.co.kr/trending?geo=KR", updatedAt, items: await googleTrends("KR") };
+      return withFallback(
+        { title: "🇰🇷 한국 인기 검색어", source: "Google 트렌드", sourceUrl: "https://trends.google.co.kr/trending?geo=KR" },
+        () => googleTrends("KR"),
+        updatedAt,
+      );
     case "trend-us":
-      return { title: "🌎 세계(미국) 인기 검색어", source: "Google Trends", sourceUrl: "https://trends.google.com/trending?geo=US", updatedAt, items: await googleTrends("US"), note: "영어 검색어는 🔊로 발음을 들어 볼 수 있어요." };
+      return withFallback(
+        { title: "🌎 세계(미국) 인기 검색어", source: "Google Trends", sourceUrl: "https://trends.google.com/trending?geo=US", note: "영어 검색어는 🔊로 발음을 들어 볼 수 있어요." },
+        () => googleTrends("US"),
+        updatedAt,
+      );
     case "trend-tech":
-      return { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", updatedAt, items: await hackerNews(), note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요." };
+      return withFallback(
+        { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요." },
+        hackerNews,
+        updatedAt,
+      );
     case "news-top":
-      return { title: "📰 주요 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/?hl=ko&gl=KR&ceid=KR:ko", updatedAt, items: await googleNews(`https://news.google.com/rss?${GN}`) };
+      return withFallback(
+        { title: "📰 주요 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/?hl=ko&gl=KR&ceid=KR:ko" },
+        () => googleNews(`https://news.google.com/rss?${GN}`),
+        updatedAt,
+      );
     case "news-world":
-      return { title: "🌍 세계 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx1YlY4U0FtdHZHZ0pMVWlnQVAB?hl=ko&gl=KR&ceid=KR:ko", updatedAt, items: await googleNews(`https://news.google.com/rss/headlines/section/topic/WORLD?${GN}`) };
+      return withFallback(
+        { title: "🌍 세계 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx1YlY4U0FtdHZHZ0pMVWlnQVAB?hl=ko&gl=KR&ceid=KR:ko" },
+        () => googleNews(`https://news.google.com/rss/headlines/section/topic/WORLD?${GN}`),
+        updatedAt,
+      );
     case "news-en":
-      return { title: "🇬🇧 영어 뉴스", source: "BBC News", sourceUrl: "https://www.bbc.com/news/world", updatedAt, items: await bbc(), note: "🔊를 누르면 헤드라인과 요약을 영어로 읽어 줘요." };
+      return withFallback(
+        { title: "🇬🇧 영어 뉴스", source: "BBC News", sourceUrl: "https://www.bbc.com/news/world", note: "🔊를 누르면 헤드라인과 요약을 영어로 읽어 줘요." },
+        bbc,
+        updatedAt,
+      );
   }
 }

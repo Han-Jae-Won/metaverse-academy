@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { FREE_COLORS, SHOP_ITEMS, SHOP_TABS, type ShopItem } from "@/lib/shop";
-import { ROOM_TOTAL, roomCollection } from "@/lib/room";
+import { ROOM_ITEMS, ROOM_TOTAL, SURFACES, roomCollection } from "@/lib/room";
+import { INSTRUMENTS, itemId as instItemId } from "@/lib/bandNotes";
 import { useStore } from "@/lib/store";
+import { BuyConfirm } from "./BuyConfirm";
 import { Button, Modal } from "./Modal";
 
 export function ShopPanel() {
@@ -18,7 +20,8 @@ export function ShopPanel() {
   const setBodyColor = useStore((s) => s.setBodyColor);
   const setPanel = useStore((s) => s.setPanel);
   const showToast = useStore((s) => s.showToast);
-  const [tab, setTab] = useState<(typeof SHOP_TABS)[number]["id"]>("hat");
+  const [tab, setTab] = useState<(typeof SHOP_TABS)[number]["id"] | "dex">("hat");
+  const [confirmItem, setConfirmItem] = useState<ShopItem | null>(null);
 
   const isOn = (item: ShopItem) => {
     switch (item.kind) {
@@ -33,15 +36,7 @@ export function ShopPanel() {
     }
   };
 
-  const act = (item: ShopItem) => {
-    if (!owned.includes(item.id)) {
-      if (!buy(item.id, item.price)) return;
-      showToast(
-        item.kind === "emote"
-          ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`
-          : `${item.emoji} ${item.name} 구입 완료!`,
-      );
-    }
+  const wearOrApply = (item: ShopItem) => {
     switch (item.kind) {
       case "hat":
         setHat(hat === item.hat ? "none" : item.hat);
@@ -56,7 +51,28 @@ export function ShopPanel() {
     }
   };
 
-  const items = SHOP_ITEMS.filter((i) => i.kind === tab);
+  const act = (item: ShopItem) => {
+    if (!owned.includes(item.id)) {
+      setConfirmItem(item);
+      return;
+    }
+    wearOrApply(item);
+  };
+
+  const confirmBuy = () => {
+    if (!confirmItem) return;
+    const item = confirmItem;
+    setConfirmItem(null);
+    if (!buy(item.id, item.price)) return;
+    showToast(
+      item.kind === "emote"
+        ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`
+        : `${item.emoji} ${item.name} 구입 완료!`,
+    );
+    wearOrApply(item);
+  };
+
+  const items = tab === "dex" ? [] : SHOP_ITEMS.filter((i) => i.kind === tab);
   const ownedCount = SHOP_ITEMS.filter((i) => owned.includes(i.id)).length;
 
   return (
@@ -79,6 +95,14 @@ export function ShopPanel() {
             {t.emoji} {t.name}
           </button>
         ))}
+        <button
+          onClick={() => setTab("dex")}
+          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold pointer-coarse:min-h-11 ${
+            tab === "dex" ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          📖 도감
+        </button>
       </div>
       {tab === "color" && (
         <>
@@ -127,6 +151,82 @@ export function ShopPanel() {
           );
         })}
       </div>
+      {tab === "dex" && (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            모은 것과 아직 못 모은 것을 한눈에 봐요. 누르면 입어 보거나 내 방으로 바로 가요.
+          </p>
+          <div>
+            <h3 className="mb-2 text-sm font-bold text-slate-700">
+              상점 아이템 ({SHOP_ITEMS.filter((i) => owned.includes(i.id)).length}/{SHOP_ITEMS.length})
+            </h3>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {SHOP_ITEMS.map((item) => {
+                const has = owned.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => act(item)}
+                    className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                    }`}
+                  >
+                    <span className={`text-2xl ${has ? "" : "grayscale"}`}>{item.emoji}</span>
+                    <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{item.name}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : `🪙 ${item.price}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-bold text-slate-700">
+              내 방 가구·벽지·바닥 ({roomCollection(owned)}/{ROOM_TOTAL})
+            </h3>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {[...ROOM_ITEMS, ...SURFACES].filter((x) => x.price > 0).map((item) => {
+                const has = owned.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setPanel("myroom")}
+                    className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                    }`}
+                  >
+                    <span className={`text-2xl ${has ? "" : "grayscale"}`}>{item.emoji}</span>
+                    <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{item.name}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : `🪙 ${item.price}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-bold text-slate-700">
+              합주 악기 ({INSTRUMENTS.filter((i) => i.price === 0 || owned.includes(instItemId(i.id))).length}/{INSTRUMENTS.length})
+            </h3>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {INSTRUMENTS.map((inst) => {
+                const has = inst.price === 0 || owned.includes(instItemId(inst.id));
+                return (
+                  <button
+                    key={inst.id}
+                    onClick={() => setPanel("band")}
+                    className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                    }`}
+                  >
+                    <span className={`text-2xl ${has ? "" : "grayscale"}`}>{inst.emoji}</span>
+                    <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{inst.name}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{inst.price === 0 ? "무료" : has ? "보유" : `🪙 ${inst.price}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       {tab === "ride" && <p className="mt-3 text-xs text-slate-500">✈️ 비행기 꼬리와 엔진, 🚁 헬리콥터 몸통, 🎈 열기구 줄무늬, 🚆 기차, 🚗 자동차 색이 바뀌어요.</p>}
       {tab === "room" && (
         <div className="rounded-2xl bg-slate-50 p-5 text-center">
@@ -137,6 +237,16 @@ export function ShopPanel() {
           </p>
           <Button onClick={() => setPanel("myroom")}>내 방 꾸미러 가기</Button>
         </div>
+      )}
+      {confirmItem && (
+        <BuyConfirm
+          emoji={confirmItem.emoji}
+          name={confirmItem.name}
+          price={confirmItem.price}
+          coins={coins}
+          onCancel={() => setConfirmItem(null)}
+          onBuy={confirmBuy}
+        />
       )}
     </Modal>
   );

@@ -1,0 +1,130 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { goToHall } from "@/lib/arrival";
+
+type Card = {
+  emoji: string;
+  title: string;
+  sub: string;
+  color: string;
+  go: () => void;
+};
+
+type Row = {
+  label: string;
+  cards: Card[];
+};
+
+/** Netflix-style horizontal card rows grouped into 영어 · 파이썬 · 놀기 · 꾸미기. */
+export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
+  const setPanel = useStore((s) => s.setPanel);
+  const hallId = useStore((s) => s.hallId);
+
+  const openPanel = (p: string) => {
+    onClose();
+    setPanel(p);
+  };
+
+  const rows: Row[] = [
+    {
+      label: "영어",
+      cards: [
+        {
+          emoji: "🗣️",
+          title: "영어 강의",
+          sub: "기초 · 상황별 회화",
+          color: "from-sky-500 to-blue-600",
+          go: () => (hallId === "conversation" ? openPanel("course") : goToHall("conversation", { kind: "course", start: null })),
+        },
+        { emoji: "📖", title: "영어 그림책", sub: "듣고 · 고르고 · 말하기", color: "from-indigo-500 to-violet-600", go: () => openPanel("books") },
+        { emoji: "🍕", title: "피자 가게", sub: "영어 주문 + 분수", color: "from-orange-500 to-amber-600", go: () => openPanel("pizza") },
+        { emoji: "🐾", title: "동물 관찰", sub: "영어 이름 카드", color: "from-emerald-500 to-teal-600", go: () => (hallId === "zoo" ? openPanel("plaza") : goToHall("zoo", { kind: "landmark", id: "namsan" })) },
+      ],
+    },
+    {
+      label: "파이썬",
+      cards: [
+        {
+          emoji: "💻",
+          title: "파이썬 강의",
+          sub: "첫걸음 · 놀이 프로젝트",
+          color: "from-emerald-600 to-cyan-700",
+          go: () => (hallId === "coding" ? openPanel("course") : goToHall("coding", { kind: "course", start: null })),
+        },
+        { emoji: "🚆", title: "기차 명령 놀이", sub: "코드로 기차 운전", color: "from-slate-600 to-slate-800", go: () => openPanel("train") },
+        { emoji: "🧪", title: "과학 실험실", sub: "화산 · 공 굴리기 · 화분", color: "from-teal-500 to-emerald-600", go: () => openPanel("lab") },
+      ],
+    },
+    {
+      label: "놀기",
+      cards: [
+        { emoji: "🎮", title: "미니게임", sub: "10종 게임으로 코인", color: "from-rose-500 to-pink-600", go: () => openPanel("games") },
+        { emoji: "🎣", title: "낚시터", sub: "물고기 15종 도감", color: "from-cyan-500 to-sky-600", go: () => openPanel("fishing") },
+        { emoji: "🎵", title: "광장 합주", sub: "악기 7종 · 악보 따라하기", color: "from-purple-500 to-fuchsia-600", go: () => openPanel("band") },
+        { emoji: "🪀", title: "추억의 놀이", sub: "옛날 놀이 5종", color: "from-amber-500 to-yellow-600", go: () => openPanel("retro") },
+        { emoji: "✈️", title: "세계 명소", sub: "114곳 · 여권 도장", color: "from-blue-500 to-indigo-600", go: () => openPanel("travel") },
+      ],
+    },
+    {
+      label: "꾸미기",
+      cards: [
+        { emoji: "🛍️", title: "상점 · 도감", sub: "모자 · 색 · 이모트", color: "from-pink-500 to-rose-600", go: () => openPanel("shop") },
+        { emoji: "🏠", title: "내 방", sub: "가구 · 주제 꾸미기", color: "from-amber-600 to-orange-700", go: () => openPanel("myroom") },
+        { emoji: "🛂", title: "내 여권", sub: "도장 · 산책 코스", color: "from-indigo-600 to-slate-700", go: () => openPanel("passport") },
+      ],
+    },
+  ];
+
+  return (
+    <div
+      role="dialog"
+      aria-label="활동 둘러보기"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-extrabold text-ink">무엇을 해 볼까요?</h2>
+            <p className="text-xs text-slate-500">그림 카드를 눌러 원하는 활동으로 바로 가요.</p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="닫기"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="space-y-5">
+          {rows.map((row) => (
+            <section key={row.label}>
+              <h3 className="mb-2 text-sm font-extrabold text-slate-700">{row.label}</h3>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {row.cards.map((card) => (
+                  <button
+                    key={card.title}
+                    onClick={card.go}
+                    className={`flex min-w-[9.5rem] shrink-0 flex-col justify-between rounded-2xl bg-gradient-to-br ${card.color} p-3.5 text-left text-white shadow-sm transition hover:brightness-110 active:scale-95`}
+                  >
+                    <span className="text-3xl leading-none">{card.emoji}</span>
+                    <div className="mt-3">
+                      <div className="text-sm font-extrabold">{card.title}</div>
+                      <div className="mt-0.5 text-[11px] text-white/85">{card.sub}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

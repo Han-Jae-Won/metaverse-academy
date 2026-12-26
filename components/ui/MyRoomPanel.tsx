@@ -6,15 +6,17 @@ import { ArrowLeft, Lightbulb, LightbulbOff, PackageOpen, Play, RotateCw, Share2
 import { blip, tap } from "@/lib/ambient";
 import { ROOM_ITEMS, ROOM_TOTAL, SURFACES, arrange, encodeRoomData, fits, isMine, nearestFit, roomCollection, roomItem, writeSpot, type Placed, type RoomGroup, type RoomItem, type RoomShareData, type RoomSurface, type Spot } from "@/lib/room";
 import { shortBy } from "@/lib/purchase";
+import { ROOM_THEMES, THEME_GOAL, themeProgress } from "@/lib/roomThemes";
 import { useStore } from "@/lib/store";
 import { shareLink } from "@/lib/share";
+import { pickEarnTarget } from "./BuyConfirm";
 
 const RoomScene = dynamic(() => import("@/components/scene/RoomScene"), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center text-sm font-semibold text-slate-500">방 문을 여는 중...</div>,
 });
 
-type Tab = RoomGroup | "paper" | "floor";
+type Tab = RoomGroup | "paper" | "floor" | "themes";
 const TABS: { id: Tab; name: string }[] = [
   { id: "furniture", name: "가구" },
   { id: "fun", name: "놀 거리" },
@@ -23,6 +25,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: "desk", name: "책상 위" },
   { id: "paper", name: "벽지" },
   { id: "floor", name: "바닥" },
+  { id: "themes", name: "주제" },
 ];
 const isSurface = (x: RoomItem | RoomSurface): x is RoomSurface => "kind" in x;
 
@@ -197,7 +200,7 @@ export function MyRoomPanel() {
     return () => window.removeEventListener("keydown", on, true);
   }, []);
 
-  const list = tab === "paper" || tab === "floor" ? SURFACES.filter((s) => s.kind === tab) : ROOM_ITEMS.filter((i) => i.group === tab);
+  const list = tab === "themes" ? [] : tab === "paper" || tab === "floor" ? SURFACES.filter((s) => s.kind === tab) : ROOM_ITEMS.filter((i) => i.group === tab);
   const inUse = (x: RoomItem | RoomSurface) =>
     isSurface(x)
       ? (roomStyle[x.kind] ?? SURFACES.find((s) => s.kind === x.kind)!.value) === x.value
@@ -205,6 +208,7 @@ export function MyRoomPanel() {
         ? mine.onDesk.includes(x.value)
         : mine.placed.some((p) => p.item.value === x.value);
   const short = trial ? shortBy(coins, trial.thing.price) : 0;
+  const earn = short > 0 ? pickEarnTarget() : null;
   const turnable = trial ? !isSurface(trial.thing) && !!trial.spot && trial.thing.layer !== "wall" : !!chosen && chosen.item.layer !== "wall";
 
   return (
@@ -245,9 +249,15 @@ export function MyRoomPanel() {
             <Bar label={`${trial.thing.emoji} ${trial.thing.name}`} hint={short > 0 ? `코인 ${short}개가 모자라요` : isSurface(trial.thing) || !trial.spot ? "미리 보는 중" : "끌어서 자리를 정해 보세요"}>
               {turnable && <Tool onClick={turn} label="돌리기" icon={<RotateCw size={18} />} />}
               <Tool onClick={clear} label="그만두기" icon={<X size={18} />} />
-              <button onClick={purchase} disabled={short > 0} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-4 font-bold text-white disabled:opacity-40">
-                <Coin /> {trial.thing.price} 사기
-              </button>
+              {earn ? (
+                <button onClick={earn.go} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-500 px-3.5 text-sm font-bold text-white">
+                  코인 모으러 가기
+                </button>
+              ) : (
+                <button onClick={purchase} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-4 font-bold text-white">
+                  <Coin /> {trial.thing.price} 사기
+                </button>
+              )}
             </Bar>
           ) : chosen ? (
             <Bar label={`${chosen.item.emoji} ${chosen.item.name}`} hint="끌어서 옮겨요">
@@ -291,6 +301,35 @@ export function MyRoomPanel() {
           key={tab}
           className="flex gap-2 overflow-x-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1.5 sm:grid sm:min-h-0 sm:flex-1 sm:auto-rows-min sm:grid-cols-2 sm:overflow-y-auto sm:overflow-x-hidden short:grid short:min-h-0 short:flex-1 short:auto-rows-min short:grid-cols-2 short:overflow-y-auto short:overflow-x-hidden"
         >
+          {tab === "themes" &&
+            ROOM_THEMES.map((t) => {
+              const p = themeProgress(t, {
+                items: [...mine.placed.map((x) => x.item.value), ...mine.onDesk],
+                paper: roomStyle.paper ?? "cream",
+                floor: roomStyle.floor ?? "oak",
+              });
+              return (
+                <div
+                  key={t.id}
+                  className={`w-40 shrink-0 rounded-2xl border-2 p-3 sm:w-auto short:w-auto ${
+                    p.done ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-2xl">{t.emoji}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        p.done ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {p.done ? "완성!" : `${p.count}/${THEME_GOAL}`}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-sm font-bold text-ink">{t.name}</div>
+                  <p className="mt-0.5 break-keep text-xs text-slate-500">{t.desc}</p>
+                </div>
+              );
+            })}
           {list.map((x) => {
             const have = isMine(owned, x);
             const on = have && inUse(x);

@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from "../storageKeys";
+
 /**
  * What a learner's account keeps. The browser (client.ts) and the server (server.ts) both read this list.
  *
@@ -6,31 +8,31 @@
  * Never rename a section or a key: people's saved progress is filed under them.
  */
 export const SECTIONS = {
-  main: { key: "metaverse-academy-v1", label: "진도·코인·내 방" },
-  adventure: { key: "metaverse-academy-adventure-v1", label: "명소·보물찾기" },
-  retention: { key: "metaverse-academy-retention-v1", label: "출석·임무·업적" },
-  invite: { key: "metaverse-academy-invite-v1", label: "친구 초대" },
-  review: { key: "metaverse-academy-review-v1", label: "복습 몬스터" },
-  fishing: { key: "metaverse-academy-fishing-v1", label: "낚시" },
-  leisure: { key: "metaverse-academy-leisure-v1", label: "놀이섬" },
-  retro: { key: "metaverse-academy-retro-v1", label: "추억의 놀이" },
-  books: { key: "metaverse-academy-books-v1", label: "그림책" },
-  pizza: { key: "metaverse-academy-pizza-v1", label: "피자 가게" },
-  lab: { key: "metaverse-academy-lab-v1", label: "과학 실험실" },
-  sea: { key: "metaverse-academy-sea-v1", label: "배·서핑" },
-  band: { key: "metaverse-academy-band-v1", label: "합주" },
-  story: { key: "metaverse-academy-story-v1", label: "마을 이야기" },
-  life: { key: "metaverse-academy-life-v1", label: "생활 퀴즈" },
-  zoo: { key: "metaverse-academy-zoo-notes-v1", label: "동물 관찰 카드" },
-  mind: { key: "metaverse-academy-mind-v1", label: "마음 산책" },
-  train: { key: "metaverse-academy-train-v1", label: "기차 명령" },
+  main: { key: STORAGE_KEYS.main, label: "진도·코인·내 방" },
+  adventure: { key: STORAGE_KEYS.adventure, label: "명소·보물찾기" },
+  retention: { key: STORAGE_KEYS.retention, label: "출석·임무·업적" },
+  invite: { key: STORAGE_KEYS.invite, label: "친구 초대" },
+  review: { key: STORAGE_KEYS.review, label: "복습 몬스터" },
+  fishing: { key: STORAGE_KEYS.fishing, label: "낚시" },
+  leisure: { key: STORAGE_KEYS.leisure, label: "놀이섬" },
+  retro: { key: STORAGE_KEYS.retro, label: "추억의 놀이" },
+  books: { key: STORAGE_KEYS.books, label: "그림책" },
+  pizza: { key: STORAGE_KEYS.pizza, label: "피자 가게" },
+  lab: { key: STORAGE_KEYS.lab, label: "과학 실험실" },
+  sea: { key: STORAGE_KEYS.sea, label: "배·서핑" },
+  band: { key: STORAGE_KEYS.band, label: "합주" },
+  story: { key: STORAGE_KEYS.story, label: "마을 이야기" },
+  life: { key: STORAGE_KEYS.life, label: "생활 퀴즈" },
+  zoo: { key: STORAGE_KEYS.zooNotes, label: "동물 관찰 카드" },
+  mind: { key: STORAGE_KEYS.mind, label: "마음 산책" },
+  train: { key: STORAGE_KEYS.train, label: "기차 명령" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;
 export const SECTION_IDS = Object.keys(SECTIONS) as Section[];
 
 /** Stored in the browser but not sent to the account, on purpose: the login itself, and a choice of rides for this device. */
-export const DEVICE_ONLY_KEYS = ["metaverse-academy-account-v1", "metaverse-academy-rides-v1"];
+export const DEVICE_ONLY_KEYS = [STORAGE_KEYS.account, STORAGE_KEYS.rides];
 
 /** Browsers refuse background (keepalive) requests over 64 KB, so saves must stay below that. */
 export const MAX_SAVE_BYTES = 60_000;

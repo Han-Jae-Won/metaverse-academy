@@ -4,6 +4,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bookStars, type Book } from "./bookStories";
 import { trackGame, useRetention } from "./retention";
+import { payoutWithDailyCap } from "./reward";
+import { STORAGE_KEYS } from "./storageKeys";
 import { today, useStore } from "./store";
 
 /** The reading tree: English picture books to listen to. Stories and questions are in bookStories.ts. */
@@ -32,16 +34,25 @@ export const useBooks = create<State>()(
         const before = best[book.id] ?? 0;
         const stars = bookStars(right, book.picks.length);
         const n = booksToday(get());
+        const day = today();
         const mastered = stars === 3 && before < 3;
-        const coins = (n < PAID_BOOKS ? stars * COINS_PER_STAR : 0) + (mastered ? MASTER_BONUS : 0);
-        set({ best: { ...best, [book.id]: Math.max(before, stars) }, paid: { date: today(), n: n + 1 } });
+        const capResult = payoutWithDailyCap({
+          paid: { date: get().paid.date, count: get().paid.n },
+          today: day,
+          cap: PAID_BOOKS,
+          amount: stars * COINS_PER_STAR,
+          reason: "",
+          pay: () => {},
+        });
+        const coins = (capResult.rewarded ? stars * COINS_PER_STAR : 0) + (mastered ? MASTER_BONUS : 0);
+        set({ best: { ...best, [book.id]: Math.max(before, stars) }, paid: { date: day, n: n + 1 } });
         if (coins > 0) useStore.getState().addCoins(coins);
         trackGame(Math.round((right / book.picks.length) * 100));
         useRetention.getState().track("book");
         return { right, stars, coins, mastered };
       },
     }),
-    { name: "metaverse-academy-books-v1", partialize: (s) => ({ best: s.best, paid: s.paid }) },
+    { name: STORAGE_KEYS.books, partialize: (s) => ({ best: s.best, paid: s.paid }) },
   ),
 );
 

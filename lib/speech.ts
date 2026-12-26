@@ -1,6 +1,7 @@
 "use client";
 
 import { useStore } from "./store";
+import { useViewSettings } from "./viewSettings";
 
 /**
  * English text-to-speech with the Web Speech API, hardened for the usual failure modes:
@@ -63,7 +64,7 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US";
   u.rate = rate;
-  u.volume = 1;
+  u.volume = useViewSettings.getState().speechVolume;
   const v = englishVoice();
   if (v) {
     u.voice = v;
