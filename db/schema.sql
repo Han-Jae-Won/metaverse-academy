@@ -60,3 +60,27 @@ create table if not exists academy.certificates (
 );
 create index if not exists certificates_account on academy.certificates(account_id);
 alter table academy.certificates enable row level security;
+
+-- 광장 방명록: 글 하나가 한 줄이라 동시에 쓰거나 좋아요를 눌러도 서로 덮어쓰지 않아요.
+create table if not exists academy.guestbook (
+  id text primary key,
+  name text not null,
+  hall text not null,
+  text text not null,
+  likes integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists guestbook_newest on academy.guestbook(created_at desc);
+alter table academy.guestbook enable row level security;
+
+-- 채팅 신고: 신고한 사람은 남기지 않고, 90일이 지나면 지워요.
+create table if not exists academy.reports (
+  id uuid primary key default gen_random_uuid(),
+  reason text not null,
+  hall text not null,
+  name text not null,
+  text text not null,
+  recent text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+alter table academy.reports enable row level security;
