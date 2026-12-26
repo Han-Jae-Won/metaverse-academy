@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { speakEn } from "@/lib/speech";
 import {
   LANDMARKS,
   LANDMARK_REWARD,
@@ -19,6 +18,7 @@ import { myPos } from "@/lib/multiplayer";
 import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
 import { Button, Modal } from "./Modal";
 import { RidePicker } from "./RidePicker";
+import { PhraseList } from "./Listen";
 
 const CRAFTS: { id: Craft | null; emoji: string; name: string; hint: string }[] = [
   { id: null, emoji: "🧭", name: "추천", hint: "아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요." },
@@ -248,23 +248,7 @@ export function LandmarkPanel({ id }: { id: string }) {
           <h3 className="mb-2 font-bold text-ink">
             여기서 쓰는 여행 영어 (🔊 눌러서 듣기)
           </h3>
-          <ul className="space-y-2">
-            {l.phrases.map((p) => (
-              <li key={p.en} className="flex items-start gap-3">
-                <button
-                  onClick={() => speakEn(p.en)}
-                  className="mt-0.5 shrink-0 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-slate-100 pointer-coarse:h-11 pointer-coarse:w-11"
-                  aria-label="발음 듣기"
-                >
-                  🔊
-                </button>
-                <div>
-                  <div className="font-semibold text-slate-800">{p.en}</div>
-                  <div className="text-sm text-slate-500">{p.ko}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PhraseList items={l.phrases} />
         </div>
         <div ref={quiz}>
           <LandmarkQuiz l={l} open={quizOpen} onOpen={() => setQuizOpen(true)} stamp={stamped ? passport : stampButton} />

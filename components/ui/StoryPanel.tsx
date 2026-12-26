@@ -22,6 +22,7 @@ import {
 } from "@/lib/storyChapters";
 import { StepRunner } from "./FieldMission";
 import { Button, Modal, ProgressBar } from "./Modal";
+import { English, ListenBar } from "./Listen";
 
 /** Jump to where the story goes on. For fishing the game opens right away, since that is what you came for. */
 export function goStory() {
@@ -178,7 +179,7 @@ function Says({ v, lines }: { v: Villager; lines: Line[] }) {
       <div className="min-w-0 flex-1 space-y-2 break-keep rounded-2xl rounded-tl-none bg-slate-100 p-4 text-slate-800">
         {lines.map((l) => (
           <div key={l.ko}>
-            <p className={l.en ? "font-semibold" : ""}>{l.en ?? l.ko}</p>
+            <p className={l.en ? "font-semibold" : ""}>{l.en ? <English>{l.en}</English> : l.ko}</p>
             {l.en && ko && <p className="text-sm text-slate-600">{l.ko}</p>}
           </div>
         ))}
@@ -194,6 +195,7 @@ function Says({ v, lines }: { v: Villager; lines: Line[] }) {
             )}
           </div>
         )}
+        {english.length > 0 && <ListenBar text={english.map((l) => l.en).join(" ")} />}
       </div>
     </div>
   );

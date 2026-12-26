@@ -1,10 +1,10 @@
 "use client";
 
-import { speakEn } from "@/lib/speech";
 import { useEffect, useState } from "react";
 import { useArrival } from "@/lib/arrival";
 import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
+import { PhraseList } from "./Listen";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
@@ -215,23 +215,7 @@ function LessonView({
       {lesson.examples && (
         <div className="rounded-2xl bg-sky-50 p-4">
           <h3 className="mb-2 font-bold text-sky-900">예문 (🔊 눌러서 듣기)</h3>
-          <ul className="space-y-2">
-            {lesson.examples.map((ex) => (
-              <li key={ex.en} className="flex items-start gap-3">
-                <button
-                  onClick={() => speakEn(ex.en)}
-                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
-                  aria-label="발음 듣기"
-                >
-                  🔊
-                </button>
-                <div>
-                  <div className="font-semibold text-slate-800">{ex.en}</div>
-                  <div className="text-sm text-slate-500">{ex.ko}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PhraseList items={lesson.examples} />
         </div>
       )}
 

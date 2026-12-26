@@ -3,21 +3,13 @@
 import { useEffect, useState } from "react";
 import { rideToLandmark } from "@/components/scene/Trip";
 import { REGION_BONUS, useAdventure } from "@/lib/adventure";
-import { LANDMARKS, REGIONS, type Landmark, type Region } from "@/lib/landmarks";
+import { LANDMARKS, REGIONS, REGION_INK, type Landmark, type Region } from "@/lib/landmarks";
 import { ALBUM_MAX, POSTCARD_REWARD } from "@/lib/postcard";
 import { deleteCard, listCards, type SavedCard } from "@/lib/postcardAlbum";
 import { useStore } from "@/lib/store";
+import { LearnCardView } from "./LearnCardView";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { downloadImage, sharePostcard } from "./PostcardPanel";
-
-const INK: Record<Region, string> = {
-  asia: "#b3261e",
-  europe: "#1d4e9e",
-  africa: "#a04a08",
-  namerica: "#6b2fa8",
-  samerica: "#04704f",
-  oceania: "#0b6b85",
-};
 
 const shortDay = (day: string) => day.slice(2).replaceAll("-", ".");
 
@@ -28,7 +20,7 @@ export function InkStamp({ l, day, fresh }: { l: Landmark; day?: string; fresh?:
     <span className="inline-block" style={{ rotate: `${tilt}deg` }}>
       <span
         className={`flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center rounded-full border-[3px] outline outline-1 -outline-offset-[7px] ${fresh ? "stamp-in" : ""}`}
-        style={{ color: INK[l.region], borderColor: INK[l.region], outlineColor: INK[l.region] }}
+        style={{ color: REGION_INK[l.region], borderColor: REGION_INK[l.region], outlineColor: REGION_INK[l.region] }}
       >
         <span className="text-2xl leading-none">{l.emoji}</span>
         <span className="mt-1 line-clamp-2 max-w-[4.4rem] break-keep text-center text-[11px] [overflow-wrap:anywhere] font-extrabold leading-tight">{l.name}</span>
@@ -41,6 +33,13 @@ export function InkStamp({ l, day, fresh }: { l: Landmark; day?: string; fresh?:
 /** The passport: stamps by continent, and the album of postcards. */
 export function PassportPanel({ tab }: { tab: "passport" | "album" }) {
   const setPanel = useStore((s) => s.setPanel);
+  const [card, setCard] = useState(false);
+  if (card)
+    return (
+      <Modal title="배운 것 카드">
+        <LearnCardView onBack={() => setCard(false)} />
+      </Modal>
+    );
   return (
     <Modal title="🛂 내 여권">
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
@@ -62,6 +61,11 @@ export function PassportPanel({ tab }: { tab: "passport" | "album" }) {
         ))}
       </div>
       {tab === "passport" ? <Stamps /> : <Album />}
+      {tab === "passport" && (
+        <Button variant="ghost" className="mt-4 w-full" onClick={() => setCard(true)}>
+          배운 것 카드 만들기
+        </Button>
+      )}
     </Modal>
   );
 }

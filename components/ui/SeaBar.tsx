@@ -7,6 +7,7 @@ import { BOTTLE_COUNT, bottlesOf } from "@/lib/sea";
 import { boat, bottlesGotToday, useSea } from "@/lib/seaPlay";
 import { speakEn } from "@/lib/speech";
 import { today, useStore } from "@/lib/store";
+import { English, ListenBar } from "./Listen";
 
 /** While sailing: how many bottles are found, which way the next one is, and the way back. */
 export function SeaBar() {
@@ -58,13 +59,18 @@ function Bar() {
         </button>
       </div>
       {letter && (
-        <button onClick={() => speakEn(letter.en)} className="glass rise pointer-events-auto flex max-w-sm items-center gap-3 whitespace-normal rounded-2xl !bg-white/95 px-4 py-2.5 text-left">
+        <div className="glass rise pointer-events-auto max-w-sm whitespace-normal rounded-2xl !bg-white/95 px-4 py-2.5">
+        <button onClick={() => speakEn(letter.en)} className="flex w-full items-center gap-3 text-left">
           <Volume2 size={20} className="shrink-0 text-accent" aria-label="발음 듣기" />
           <span className="text-sm break-keep">
-            <b className="block text-base text-ink">{letter.en}</b>
+            <b className="block text-base text-ink">
+              <English>{letter.en}</English>
+            </b>
             <span className="text-slate-600">{letter.ko}</span>
           </span>
         </button>
+        <ListenBar text={letter.en} className="mt-2" />
+        </div>
       )}
     </div>
   );

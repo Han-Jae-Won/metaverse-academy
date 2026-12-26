@@ -9,6 +9,7 @@ import { PAID_ROUNDS, RETRO_GAMES, retroInfo, roundsToday, starTotal, useRetro, 
 import { BISEOK_STAGES, CHANT, GONGGI_LEVELS, JEGI_GOAL, RETRO_RULES, starsFor, type RetroEvent, type RetroGame, type RetroId } from "@/lib/retroGames";
 import { speakEn } from "@/lib/speech";
 import { Button, Modal } from "./Modal";
+import { English, ListenBar } from "./Listen";
 
 /** The retro corner: pick a game, then play it with one button. */
 export function RetroPanel() {
@@ -341,10 +342,13 @@ function Result({ id, result, onRetry, onExit }: { id: RetroId; result: RetroRes
       <button onClick={() => speakEn(info.en)} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-slate-100 px-3 py-2 text-left hover:bg-slate-200">
         <Volume2 size={20} className="shrink-0 text-accent" aria-label="발음 듣기" />
         <span className="text-sm">
-          <b className="text-ink">{info.en}</b>
+          <b className="text-ink">
+            <English>{info.en}</English>
+          </b>
           <span className="block text-slate-500">{info.ko}</span>
         </span>
       </button>
+      <ListenBar text={info.en} className="mt-2" />
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button variant="ghost" onClick={onExit} className="min-h-14">
           다른 놀이

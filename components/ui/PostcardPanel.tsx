@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePhoto, takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
+import { download } from "@/lib/cardArt";
 import { LANDMARKS, type Landmark } from "@/lib/landmarks";
 import { ALBUM_MAX, CARD_STYLES, MESSAGE_MAX, POSTCARD_REWARD, hasStyle, rewardPostcard, styleItem } from "@/lib/postcard";
 import { addCard } from "@/lib/postcardAlbum";
@@ -12,12 +13,7 @@ import { today, useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
 
 export function downloadImage(image: Blob, name: string) {
-  const url = URL.createObjectURL(image);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `엽서_${name}.jpg`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  download(image, `엽서_${name}.jpg`);
 }
 
 export function sharePostcard(image: Blob, l: Landmark) {
