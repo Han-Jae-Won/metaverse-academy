@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { ANIMALS, ANIMAL_REWARD, ZOO_COMPLETE_REWARD } from "@/lib/animals";
 import { speakEn } from "@/lib/speech";
 import { useStore } from "@/lib/store";
 import { useZooNotes } from "@/lib/zooNotes";
+import { English, ListenBar, PhraseList } from "./Listen";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { ObservationCard } from "./ObservationCard";
 
@@ -25,19 +27,7 @@ export function AnimalPanel({ id }: { id: string }) {
         </ul>
         <div className="rounded-2xl bg-sky-50 p-4">
           <h3 className="mb-2 font-bold text-sky-900">더 들어 봐요 (🔊 눌러서 듣기)</h3>
-          <ul className="space-y-2">
-            {a.sentences.map((p) => (
-              <li key={p.en} className="flex items-start gap-3">
-                <button onClick={() => speakEn(p.en)} className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100" aria-label="발음 듣기">
-                  🔊
-                </button>
-                <div>
-                  <div className="font-semibold text-slate-800">{p.en}</div>
-                  <div className="text-sm text-slate-500">{p.ko}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PhraseList items={a.sentences} />
         </div>
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setPanel("zoobook")}>
@@ -62,6 +52,7 @@ export function ZooBookPanel() {
   const noted = useZooNotes((s) => s.done);
   const setPanel = useStore((s) => s.setPanel);
   const n = ANIMALS.filter((a) => got.includes(a.id)).length;
+  const [last, setLast] = useState(() => ANIMALS.find((a) => got.includes(a.id))?.en);
   return (
     <Modal title="📖 동물 도감">
       <p className="mb-3 text-slate-600">
@@ -85,17 +76,30 @@ export function ZooBookPanel() {
           return (
             <button
               key={a.id}
-              onClick={() => (has ? speakEn(a.en, 0.8) : setPanel(null))}
+              onClick={() => {
+                if (!has) return setPanel(null);
+                setLast(a.en);
+                speakEn(a.en, 0.8);
+              }}
               className={`rounded-2xl border-2 p-3 text-center transition hover:scale-105 ${has ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-100"}`}
             >
               <div className={`text-4xl ${has ? "" : "opacity-25 grayscale"}`}>{a.emoji}</div>
               <div className="mt-1 font-bold text-slate-800">{has ? a.name : "???"}</div>
-              <div className="text-sm text-emerald-700">{has ? `🔊 ${a.en}` : "찾으러 가기"}</div>
+              <div className="text-sm text-emerald-700">
+                {has ? (
+                  <>
+                    🔊 <English>{a.en}</English>
+                  </>
+                ) : (
+                  "찾으러 가기"
+                )}
+              </div>
               {noted.includes(a.id) && <div className="text-xs font-semibold text-slate-600">🔍 관찰 완성</div>}
             </button>
           );
         })}
       </div>
+      {last && <ListenBar text={last} className="mt-3" />}
     </Modal>
   );
 }

@@ -10,6 +10,7 @@ import { stopSpeaking } from "@/lib/speech";
 import { CARD_REWARD, ZOO_CARDS, zooQuiz } from "@/lib/zooCards";
 import { useZooNotes } from "@/lib/zooNotes";
 import { ListenButtons, SayLine, useReader } from "./BooksPanel";
+import { English } from "./Listen";
 import { Button } from "./Modal";
 
 const animal = (id: AnimalKind) => ANIMALS.find((a) => a.id === id)!;
@@ -33,10 +34,11 @@ export function ObservationCard({ a }: { a: Animal }) {
       <ol className="space-y-2">
         <Step n={0} step={step} title="이름 듣기" note={a.en}>
           <p lang="en" className="mb-2 text-3xl font-extrabold text-ink">
-            {a.en}
+            <English>{a.en}</English>
           </p>
           <ListenButtons
             text={a.en}
+            cover
             reader={{
               at: reader.at,
               read: (text, slow) => {
@@ -89,7 +91,7 @@ function Step({ n, step, title, note, children }: { n: number; step: number; tit
         <span className={`shrink-0 font-semibold ${step >= n ? "text-ink" : "text-slate-600"}`}>{title}</span>
         {done && (
           <span lang="en" className="min-w-0 truncate text-sm text-slate-600">
-            {note}
+            <English>{note}</English>
           </span>
         )}
       </div>
@@ -114,9 +116,9 @@ function Pick({ a, reader, onDone }: { a: Animal; reader: ReturnType<typeof useR
   return (
     <div>
       <p lang="en" className="mb-2 text-lg font-bold text-ink">
-        {card.clue.en}
+        <English>{card.clue.en}</English>
       </p>
-      <ListenButtons text={card.clue.en} reader={reader} />
+      <ListenButtons text={card.clue.en} reader={reader} cover />
       <div className="mt-3 grid grid-cols-4 gap-2">
         {options.map((id) => {
           const out = tried.includes(id) && id !== a.id;
