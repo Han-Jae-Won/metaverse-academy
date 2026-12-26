@@ -17,6 +17,7 @@ import { Minimap } from "./Minimap";
 import { MonsterNotice } from "./MonsterStatus";
 import { panelOf, preloadPanels, promptFor, renderPanel } from "./panels";
 import { SeaBar } from "./SeaBar";
+import { Soundscape } from "./Soundscape";
 import { StoryNotice, StoryReturn } from "./StoryLine";
 import { useBackButton } from "./useBackButton";
 
@@ -43,6 +44,7 @@ export function Hud() {
 
   return (
     <>
+      <Soundscape kind={hall.kind} />
       <HudCard />
 
       <TripBanner />
