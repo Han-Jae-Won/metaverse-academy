@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { COURSE_IDS, DEFAULT_CONTENT, normalizeContent, validateContent, type Content } from "@/lib/content";
 import { ReportsTab } from "@/components/ui/ReportsTab";
 import { courseKind, type Course, type CourseId, type Lesson, type QuizQuestion } from "@/lib/courses";
+import { SetupCheck } from "./SetupCheck";
 
 type Mutator = (fn: (draft: Content) => void) => void;
 type Tab = "settings" | "reports" | CourseId;
@@ -179,7 +180,10 @@ export default function AdminPage() {
         )}
 
         {tab === "settings" ? (
-          <SettingsEditor draft={draft} mutate={mutate} onReset={resetToDefault} />
+          <>
+            <SetupCheck pw={pw} />
+            <SettingsEditor draft={draft} mutate={mutate} onReset={resetToDefault} />
+          </>
         ) : tab === "reports" ? (
           <ReportsTab password={pw} />
         ) : (

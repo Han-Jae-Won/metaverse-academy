@@ -9,6 +9,7 @@ import { ALBUM_MAX, CARD_STYLES, MESSAGE_MAX, POSTCARD_REWARD, hasStyle, rewardP
 import { addCard } from "@/lib/postcardAlbum";
 import { drawPostcard } from "@/lib/postcardArt";
 import { inviteUrl, shareLink } from "@/lib/share";
+import { shortBy, shortMessage } from "@/lib/purchase";
 import { today, useStore } from "@/lib/store";
 import { walkWith } from "@/lib/walks";
 import { Button, Modal } from "./Modal";
@@ -51,6 +52,7 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const style = CARD_STYLES.find((s) => s.id === styleId)!;
+  const short = shortBy(coins, style.price);
   const mine = hasStyle(style, owned);
   const phrases = l.phrases.filter((p) => p.en.length <= MESSAGE_MAX);
 
@@ -174,10 +176,10 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-3">
             <span className="text-sm text-slate-600">
-              {coins < style.price ? `코인이 ${style.price - coins}개 모자라요. 다른 틀을 골라 보세요.` : `내 코인 ${coins}개`}
+              {short ? shortMessage(short, "다른 틀을 골라 보세요.") : `내 코인 ${coins}개`}
             </span>
             <Button
-              disabled={coins < style.price}
+              disabled={short > 0}
               onClick={() => {
                 if (buy(styleItem(style.id), style.price)) showToast(`${style.name} 엽서 틀을 샀어요. 이제 계속 쓸 수 있어요!`);
               }}

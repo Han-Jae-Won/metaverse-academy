@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, scrypt } from "node:cry
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import postgres from "postgres";
+import { isOn } from "../setup";
 import { CODE_ALPHABET, CODE_LENGTH, isCode, normalizeCode } from "./code";
 import type { SaveDoc } from "./merge";
 import { MAX_SAVE_BYTES, SECTION_IDS, jsonBytes } from "./sections";
@@ -19,7 +20,7 @@ export type Sql = ReturnType<typeof postgres>;
 let client: Sql | null = null;
 
 export function accountsEnabled() {
-  return !!process.env.DATABASE_URL;
+  return isOn("accounts");
 }
 
 export function db() {
