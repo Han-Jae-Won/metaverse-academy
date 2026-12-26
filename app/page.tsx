@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { FREE_COLORS } from "@/lib/shop";
 import { HALL_LIST, HALLS, hallCourseIds, type HallId } from "@/lib/halls";
 import { WELCOME_GIFT, claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
+import { EntranceSearch } from "@/components/ui/EntranceSearch";
 import { HallCard } from "@/components/ui/HallCard";
 import { InstallButton } from "@/components/ui/InstallButton";
 import { AccountButton, AccountPanel, AccountSync } from "@/components/ui/AccountPanel";
@@ -92,7 +93,7 @@ export default function Home() {
     SUBJECTS.find((s) => hallCourseIds(HALLS[s.hall]).some((id) => courses[id].lessons.some((l) => completed[l.id])))?.hall ??
     "conversation";
   const learn = (hall: HallId) => enter(hall, { kind: "course", start: next(hall) });
-  // a lesson opens in its own hall, monsters and treasure are in every hall
+  // a lesson opens in its own hall, monsters, treasure and landmarks are in every hall
   const goToday = (a: Arrival) => {
     const id = a.kind === "course" && a.start?.courseId;
     enter((id && SUBJECTS.find((s) => hallCourseIds(HALLS[s.hall]).includes(id))?.hall) || lastHall || "conversation", a);
@@ -165,6 +166,7 @@ export default function Home() {
                   );
                 })}
               </div>
+              <EntranceSearch onGo={goToday} />
             </div>
 
             <form

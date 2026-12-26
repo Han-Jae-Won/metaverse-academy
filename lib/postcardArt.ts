@@ -1,18 +1,16 @@
 "use client";
 
+import { fitText, font, loadFont } from "./cardArt";
 import type { CardStyle } from "./postcard";
 
 export type CardText = { place: string; city: string; flag: string; emoji: string; name: string; date: string; message: string; stamped: boolean };
 
-const FACE = '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
-const font = (w: number, s: number) => `${w} ${s}px ${FACE}`;
 const PAD = 44;
 const FOOT = 236;
 
 /** Draws a finished postcard: photo on top, writing on the left, stamp and postmark on the right. */
 export async function drawPostcard(cv: HTMLCanvasElement, photo: HTMLImageElement, style: CardStyle, t: CardText) {
-  // the web font arrives in pieces, one for each group of letters
-  await document.fonts.load(font(700, 40), `${t.place}${t.name}${t.message}${t.city}메타버스 학원 여권 도장`).catch(() => {});
+  await loadFont(`${t.place}${t.name}${t.message}${t.city}메타버스 학원 여권 도장`);
   const W = photo.naturalWidth + PAD * 2;
   const H = photo.naturalHeight + PAD + FOOT;
   cv.width = W;
@@ -37,13 +35,6 @@ export async function drawPostcard(cv: HTMLCanvasElement, photo: HTMLImageElemen
 
   postage(g, right - stampW, top + 32, stampW, 156, t);
   if (t.stamped) postmark(g, right - stampW - 26, top + 122, 62, t, style);
-}
-
-/** One line, made smaller until it fits. */
-function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, weight: number, size: number) {
-  let s = size;
-  for (g.font = font(weight, s); s > 18 && g.measureText(text).width > max; ) g.font = font(weight, --s);
-  g.fillText(text, x, y, max);
 }
 
 function edge(g: CanvasRenderingContext2D, style: CardStyle, W: number, H: number) {

@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { clearDevice, createAccount, deleteAccount, hasLocalProgress, login, logout, replaceCode, startAccountSync, useAccount } from "@/lib/account/client";
 import { CODE_LENGTH, formatCode, normalizeCode } from "@/lib/account/code";
+import { download } from "@/lib/cardArt";
+import { codeCard } from "@/lib/codeCard";
 import { useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
 
@@ -32,7 +34,7 @@ export function AccountPanel() {
   /** A new code is shown once; the server only keeps a scrambled copy. */
   const [code, setCode] = useState<string | null>(null);
   return (
-    <Modal title="학습 기록 저장">
+    <Modal title="학습 기록 저장" locked={code ? "코드를 적거나 저장한 다음 ‘적어 뒀어요’를 눌러 주세요" : undefined}>
       {code ? (
         <NewCode code={code} onDone={() => setCode(null)} />
       ) : accountId && !expired ? (
@@ -162,6 +164,21 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
 function NewCode({ code, onDone }: { code: string; onDone: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);
   const text = formatCode(code);
+  const [saved, setSaved] = useState<string | null>(null);
+  // leaving or reloading the page would lose the code too
+  useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, []);
+  const save = async () => {
+    try {
+      download(await codeCard(text, window.location.host), "메타버스학원_학습코드.png");
+      setSaved("한 번 더 저장하기");
+    } catch {
+      setSaved("저장이 안 돼요. 적어 주세요");
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -173,19 +190,23 @@ function NewCode({ code, onDone }: { code: string; onDone: () => void }) {
   return (
     <div className="space-y-4 text-center text-slate-700">
       <p className="font-bold text-ink">내 학습 코드예요</p>
+      <p className="break-keep rounded-xl bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-800">이 코드는 내 기록을 여는 열쇠예요. 친구나 모르는 사람에게 보여 주거나 알려 주지 마세요.</p>
       <div className="select-all rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-2 py-5 font-mono text-2xl font-extrabold tracking-wider text-ink sm:text-3xl">
         {text}
       </div>
       <ul className="list-disc space-y-1 pl-5 text-left text-sm">
-        <li>지금 적거나 복사해 두세요. 이 창을 닫으면 다시 볼 수 없어요.</li>
+        <li>지금 그림으로 저장하거나 적어 두세요. 넘어가면 다시 볼 수 없어요.</li>
         <li>다른 기기에서 이 코드를 넣으면 이어서 할 수 있어요.</li>
-        <li>코드를 아는 사람은 내 기록을 열 수 있으니 친구에게 알려 주지 마세요.</li>
+        <li>여럿이 쓰는 컴퓨터라면 그림으로 저장하지 말고 종이에 적어 주세요.</li>
       </ul>
-      <div className="flex gap-2">
-        <Button variant="ghost" className="flex-1" onClick={copy}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="ghost" onClick={save} className="!px-2">
+          {saved ?? "코드 카드 저장"}
+        </Button>
+        <Button variant="ghost" onClick={copy} className="!px-2">
           {copied ?? "복사하기"}
         </Button>
-        <Button className="flex-1" onClick={onDone}>
+        <Button className="col-span-2" onClick={onDone}>
           적어 뒀어요
         </Button>
       </div>

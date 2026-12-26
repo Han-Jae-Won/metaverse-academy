@@ -12,6 +12,7 @@ import { speakEn, stopSpeaking } from "@/lib/speech";
 import { canRecord, useVoiceMemo } from "@/lib/voiceMemo";
 import { BookPicture } from "./BookArt";
 import { Button, Modal } from "./Modal";
+import { English, SLOW_RATE, TextToggle, useListen } from "./Listen";
 
 const LEVELS: BookLevel[] = [1, 2, 3];
 
@@ -71,7 +72,7 @@ function useReader(rate: number) {
   const read = useCallback(
     (text: string, slow = false) => {
       setAt(null);
-      speakEn(text, slow ? 0.55 : rate, { word: setAt, end: () => setAt(null) });
+      speakEn(text, slow ? SLOW_RATE : rate, { word: setAt, end: () => setAt(null) });
     },
     [rate],
   );
@@ -159,10 +160,12 @@ const LAYOUT = "short:grid short:grid-cols-[48%_1fr] short:gap-x-5";
 
 /** English set word by word: the word being read is marked, and each can be tapped to hear it alone. */
 function Words({ text, at, onWord }: { text: string; at: number | null; onWord: (word: string) => void }) {
+  const hidden = useListen((s) => s.hidden);
   const words = useMemo(() => [...text.matchAll(/\S+/g)].map((m) => ({ word: m[0], from: m.index, to: m.index + m[0].length })), [text]);
   return (
     <p lang="en" className="text-[21px] font-bold leading-snug sm:leading-relaxed text-ink short:text-lg short:leading-relaxed">
-      {words.map((w) => (
+      {hidden && <English>{text}</English>}
+      {!hidden && words.map((w) => (
         <span key={w.from}>
           <button onClick={() => onWord(w.word.replace(/[^\w'’-]/g, ""))} className={`-mx-0.5 rounded px-0.5 transition-colors hover:bg-slate-100 ${at !== null && at >= w.from && at < w.to ? "bg-amber-200 hover:bg-amber-200" : ""}`}>
             {w.word}
@@ -173,16 +176,19 @@ function Words({ text, at, onWord }: { text: string; at: number | null; onWord: 
   );
 }
 
-function ListenButtons({ text, reader }: { text: string; reader: Reader }) {
-  const cls = "flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 font-semibold text-ink transition hover:bg-slate-200";
+/** `cover`: also the button that covers the English. Picking a picture has its own "글자 보기" instead. */
+function ListenButtons({ text, reader, cover }: { text: string; reader: Reader; cover?: boolean }) {
+  // four buttons share one row on a phone, so the icons give way to the words there
+  const cls = "flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 font-semibold text-ink transition hover:bg-slate-200 max-sm:px-2.5 max-sm:text-[15px] max-sm:[&_svg]:hidden short:px-2.5 short:[&_svg]:hidden";
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-1.5 sm:gap-2">
       <button onClick={() => reader.read(text)} className={cls}>
         <Volume2 size={19} className="text-accent" /> 다시 듣기
       </button>
       <button onClick={() => reader.read(text, true)} className={cls}>
         <Turtle size={19} className="text-accent" /> 천천히
       </button>
+      {cover && <TextToggle className={cls} />}
     </div>
   );
 }
@@ -202,9 +208,9 @@ function ReadStage({ book, reader, onDone }: { book: Book; reader: Reader; onDon
           <Words text={page.en} at={at} onWord={(w) => read(w)} />
           {ko && <p className="mt-1 break-keep text-slate-600">{page.ko}</p>}
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <ListenButtons text={page.en} reader={reader} />
-          <button onClick={() => setKo(!ko)} aria-pressed={ko} className={`min-h-11 rounded-xl px-3.5 font-semibold transition ${ko ? "bg-ink text-white" : "bg-slate-100 text-ink hover:bg-slate-200"}`}>
+        <div className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
+          <ListenButtons text={page.en} reader={reader} cover />
+          <button onClick={() => setKo(!ko)} aria-pressed={ko} className={`min-h-11 rounded-xl px-3.5 max-sm:px-2.5 max-sm:text-[15px] short:px-2.5 font-semibold transition ${ko ? "bg-ink text-white" : "bg-slate-100 text-ink hover:bg-slate-200"}`}>
             우리말
           </button>
         </div>
@@ -350,6 +356,7 @@ function SayLine({ line, n, of, reader, onNext }: { line: Book["say"][number]; n
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 short:mt-2">
         <ListenButtons
           text={line.en}
+          cover
           reader={{
             at,
             read: (text, slow) => {

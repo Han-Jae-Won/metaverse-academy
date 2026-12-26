@@ -34,6 +34,7 @@ import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
 import { useStory } from "@/lib/story";
 import { VILLAGERS, isAshore } from "@/lib/storyChapters";
+import { windowLock } from "@/lib/windowLock";
 
 /** Shared between the ground (click-to-move) and the player. */
 export const moveTarget: { current: [number, number] | null } = { current: null };
@@ -144,7 +145,7 @@ export function Player() {
       if (isTyping()) return;
       const st = useStore.getState();
       if (st.panel) {
-        if (e.key === "Escape") st.setPanel(null);
+        if (e.key === "Escape" && !windowLock.current) st.setPanel(null);
         return;
       }
       keys.current[e.code] = true;

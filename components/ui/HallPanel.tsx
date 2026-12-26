@@ -6,6 +6,7 @@ import { courseList, useContent } from "@/lib/content-client";
 import { HALLS, hallCourseIds } from "@/lib/halls";
 import { progressOf, useStore, type Certificate } from "@/lib/store";
 import { shuffle } from "@/lib/games";
+import { LearnCardView } from "./LearnCardView";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 import { inviteUrl, shareLink } from "@/lib/share";
@@ -24,6 +25,14 @@ export function HallPanel() {
   const [exam, setExam] = useState<{ id: CourseId; questions: QuizQuestion[] } | null>(null);
   const [result, setResult] = useState<{ courseId: CourseId; ratio: number } | null>(null);
   const [viewCert, setViewCert] = useState<Certificate | null>(null);
+  const [card, setCard] = useState(false);
+
+  if (card)
+    return (
+      <Modal title="배운 것 카드">
+        <LearnCardView onBack={() => setCard(false)} />
+      </Modal>
+    );
 
   if (exam) {
     const { id, questions } = exam;
@@ -111,6 +120,9 @@ export function HallPanel() {
           );
         })}
       </div>
+      <Button variant="ghost" className="mt-4 w-full" onClick={() => setCard(true)}>
+        배운 것 카드 만들기
+      </Button>
     </Modal>
   );
 }

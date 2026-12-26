@@ -8,6 +8,7 @@ import { CUSTOMERS, MONEY, TOPPING_NAME, checkChange, checkPizza, newShift, orde
 import { speakEn } from "@/lib/speech";
 import { Button, Modal } from "./Modal";
 import { Customer, MathText, Money, PizzaPicture } from "./PizzaArt";
+import { English, ListenBar } from "./Listen";
 
 /** The pizza shop: cut the fraction each customer orders, then give the right change. */
 export function PizzaPanel() {
@@ -193,8 +194,9 @@ function PizzaStep({ who, order, onNext }: { who: number; order: Order; onNext: 
           )}
         </p>
         <button onClick={() => speakEn(orderEn(order))} className="-mx-2 flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-left text-[13px] leading-snug sm:text-sm text-slate-600 hover:bg-slate-200">
-          <Volume2 size={17} className="shrink-0 text-accent" aria-label="발음 듣기" /> {orderEn(order)}
+          <Volume2 size={17} className="shrink-0 text-accent" aria-label="발음 듣기" /> <English>{orderEn(order)}</English>
         </button>
+        <ListenBar text={orderEn(order)} className="mt-1" />
       </Says>
       <div className={WORK}>
         <PizzaPicture cut={cut} slices={slices} topped={!two} onSlice={done ? undefined : tap} />

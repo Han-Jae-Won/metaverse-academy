@@ -1,16 +1,24 @@
 "use client";
 
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { windowLock } from "@/lib/windowLock";
 
-export function Modal({ title, children, wide }: { title: ReactNode; children: ReactNode; wide?: boolean }) {
+/** `locked` says what to press instead of closing, for a window that must not be lost by a stray tap (see lib/windowLock). */
+export function Modal({ title, children, wide, locked }: { title: ReactNode; children: ReactNode; wide?: boolean; locked?: string }) {
   const setPanel = useStore((s) => s.setPanel);
   // On touch screens the title can be pulled down to close the window.
   const from = useRef<number | null>(null);
   const [pull, setPull] = useState(0);
+  useEffect(() => {
+    windowLock.current = locked ?? null;
+    return () => {
+      windowLock.current = null;
+    };
+  }, [locked]);
   const grab = (e: PointerEvent) => {
-    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
+    if (locked || e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
     from.current = e.clientY;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -37,15 +45,17 @@ export function Modal({ title, children, wide }: { title: ReactNode; children: R
           onPointerUp={() => drop(pull > 90)}
           onPointerCancel={() => drop(false)}
         >
-          <span aria-hidden className="absolute left-1/2 top-2 hidden h-1 w-10 -translate-x-1/2 rounded-full bg-ink/20 pointer-coarse:block" />
+          {!locked && <span aria-hidden className="absolute left-1/2 top-2 hidden h-1 w-10 -translate-x-1/2 rounded-full bg-ink/20 pointer-coarse:block" />}
           <h2 className="min-w-0 break-keep text-[22px] font-bold tracking-tight text-ink max-sm:text-xl short:text-lg">{title}</h2>
-          <button
-            onClick={() => setPanel(null)}
-            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-ink"
-            aria-label="닫기"
-          >
-            <X size={22} />
-          </button>
+          {!locked && (
+            <button
+              onClick={() => setPanel(null)}
+              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-ink"
+              aria-label="닫기"
+            >
+              <X size={22} />
+            </button>
+          )}
         </div>
         <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-7">{children}</div>
       </div>

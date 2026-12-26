@@ -5,6 +5,7 @@ import { LANDMARKS, LANDMARK_REWARD, type Landmark } from "@/lib/landmarks";
 import { QUIZ_REWARD, useAdventure } from "@/lib/adventure";
 import { speakEn } from "@/lib/speech";
 import { useStore } from "@/lib/store";
+import { English, ListenBar } from "./Listen";
 
 type Q = { prompt: string; en?: string; options: string[]; answer: number };
 
@@ -120,9 +121,10 @@ export function LandmarkQuiz({ l, open, onOpen, stamp }: { l: Landmark; open: bo
       <div className="font-bold text-violet-950">{q.prompt}</div>
       {q.en && (
         <button onClick={() => speakEn(q.en!)} className="mt-2 rounded-xl bg-white px-3 py-2 text-left font-semibold text-slate-800 shadow-sm hover:bg-violet-100">
-          🔊 {q.en}
+          🔊 <English>{q.en}</English>
         </button>
       )}
+      {q.en && <ListenBar text={q.en} className="mt-2" />}
       <div className="mt-3 grid gap-2">
         {q.options.map((o, i) => {
           const show = picked !== null;

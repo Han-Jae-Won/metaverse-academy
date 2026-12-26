@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { speakEn } from "@/lib/speech";
 import { Modal } from "./Modal";
+import { English, ListenBar } from "./Listen";
 
 type FeedItem = { title: string; sub?: string; link?: string; image?: string; meta?: string; badge?: string; speak?: string };
 type Feed = { title: string; source: string; sourceUrl: string; updatedAt: string; items: FeedItem[]; note?: string };
@@ -14,6 +15,8 @@ export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: st
   const hit = cache.get(id);
   const [feed, setFeed] = useState<Feed | null>(hit && Date.now() - hit.at < 300_000 ? hit.feed : null);
   const [error, setError] = useState<string | null>(null);
+  const [heard, setLast] = useState<string>();
+  const last = heard ?? feed?.items.find((i) => i.speak)?.speak;
 
   useEffect(() => {
     if (feed) return;
@@ -54,16 +57,23 @@ export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: st
                 <div className="min-w-0 flex-1">
                   {it.link ? (
                     <a href={it.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-800 hover:text-indigo-600 hover:underline">
-                      {it.title}
+                      {it.speak ? <English>{it.title}</English> : it.title}
                     </a>
                   ) : (
-                    <div className="font-semibold text-slate-800">{it.title}</div>
+                    <div className="font-semibold text-slate-800">{it.speak ? <English>{it.title}</English> : it.title}</div>
                   )}
-                  {it.sub && <div className="mt-0.5 line-clamp-2 text-sm text-slate-500">{it.sub}</div>}
+                  {it.sub && <div className="mt-0.5 line-clamp-2 text-sm text-slate-500">{it.speak ? <English>{it.sub}</English> : it.sub}</div>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {it.speak && (
-                    <button onClick={() => speakEn(it.speak!)} className="rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100" aria-label="영어로 듣기">
+                    <button
+                      onClick={() => {
+                        setLast(it.speak!);
+                        speakEn(it.speak!);
+                      }}
+                      className="rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
+                      aria-label="영어로 듣기"
+                    >
                       🔊
                     </button>
                   )}
@@ -72,6 +82,7 @@ export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: st
               </li>
             ))}
           </ul>
+          {last && <ListenBar text={last} className="sticky bottom-0 bg-white py-2" />}
           <p className="text-right text-xs text-slate-400">
             출처:{" "}
             <a href={feed.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">

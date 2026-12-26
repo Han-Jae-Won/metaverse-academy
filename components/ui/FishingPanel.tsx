@@ -7,6 +7,7 @@ import { PAID_CATCHES, bookCount, coached as isCoached, fightFor, paidToday, pra
 import { speakEn } from "@/lib/speech";
 import { useStore } from "@/lib/store";
 import { FishArt } from "./FishArt";
+import { English, ListenBar } from "./Listen";
 
 /** How long you have to press after a bite. */
 const BITE_MS = 1700;
@@ -295,10 +296,13 @@ function Caught() {
       <button onClick={() => speakEn(`${fish.en}. ${fish.sentence.en}`)} className="mt-2 flex w-full items-center gap-3 rounded-2xl bg-slate-100 px-3 py-2 text-left hover:bg-slate-200">
         <Volume2 size={20} className="shrink-0 text-accent" aria-label="발음 듣기" />
         <span className="text-sm">
-          <b className="text-ink">{fish.sentence.en}</b>
+          <b className="text-ink">
+            <English>{fish.sentence.en}</English>
+          </b>
           <span className="block text-slate-500">{fish.sentence.ko}</span>
         </span>
       </button>
+      <ListenBar text={`${fish.en}. ${fish.sentence.en}`} className="mt-2" />
     </div>
   );
 }
