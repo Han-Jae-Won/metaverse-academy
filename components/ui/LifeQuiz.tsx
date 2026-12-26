@@ -8,6 +8,7 @@ import { lifeQuestions, type LifeQuestion } from "@/lib/lifeQuestions";
 import { LIFE_COINS, useLifeQuiz } from "@/lib/lifeQuiz";
 import { speakEn, stopSpeaking } from "@/lib/speech";
 import { today } from "@/lib/store";
+import { English, ListenBar } from "./Listen";
 import { Button, Modal } from "./Modal";
 
 /** Opens the day's three questions from a weather, money or news window. */
@@ -119,9 +120,10 @@ function Question({ q, n, of, onNext }: { q: LifeQuestion; n: number; of: number
       {q.en && (
         <button onClick={() => speakEn(q.en!)} className="mt-3 flex min-h-12 w-full items-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-left text-lg font-bold text-ink hover:bg-slate-200">
           <Volume2 size={20} className="shrink-0 text-accent" aria-label="듣기" />
-          <span lang="en">{q.en}</span>
+          <English>{q.en}</English>
         </button>
       )}
+      {q.en && <ListenBar text={q.en} className="mt-2" />}
       <p className="mt-3 break-keep text-lg font-bold text-ink">{q.prompt}</p>
       <div className="mt-3 grid gap-2">
         {q.options.map((o, i) => {
