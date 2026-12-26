@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { speakEn } from "@/lib/speech";
+import { ChevronDown } from "lucide-react";
 import {
   LANDMARKS,
   LANDMARK_REWARD,
@@ -17,8 +17,11 @@ import { FieldMission, FieldMissionCard } from "./FieldMission";
 import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
+import { WalkList, WalkStrip } from "./Walks";
+import { TrainPlayCard, TrainPlay } from "./TrainPlayCard";
 import { Button, Modal } from "./Modal";
 import { RidePicker } from "./RidePicker";
+import { PhraseList } from "./Listen";
 
 const CRAFTS: { id: Craft | null; emoji: string; name: string; hint: string }[] = [
   { id: null, emoji: "🧭", name: "추천", hint: "아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요." },
@@ -50,6 +53,8 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
     ride();
   };
   const go = (l: (typeof LANDMARKS)[number]) => leave(() => rideToLandmark(l));
+  const [driving, setDriving] = useState(false);
+  if (driving) return <TrainPlay onBack={() => setDriving(false)} />;
   return (
     <Modal title={TITLE[via]}>
       <p className="mb-4 text-slate-600">
@@ -93,6 +98,22 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           <span>⛳ 놀이섬 가기</span>
           <span className="text-sm font-medium text-slate-600">파크 골프, 축구, 트램펄린, 미로</span>
         </button>
+      )}
+      {!query && via === "station" && (
+        <div className="mb-4">
+          <TrainPlayCard onStart={() => setDriving(true)} />
+        </div>
+      )}
+      {!query && (
+        <details className="group mb-4 rounded-2xl border border-slate-200 p-4">
+          <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-2 font-bold text-ink">
+            <span>🥾 주제별 산책 코스 6개</span>
+            <ChevronDown size={18} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-3">
+            <WalkList onGo={go} />
+          </div>
+        </details>
       )}
       {!query && <FieldMissionList onGo={go} />}
       <input
@@ -248,27 +269,19 @@ export function LandmarkPanel({ id }: { id: string }) {
           <h3 className="mb-2 font-bold text-ink">
             여기서 쓰는 여행 영어 (🔊 눌러서 듣기)
           </h3>
-          <ul className="space-y-2">
-            {l.phrases.map((p) => (
-              <li key={p.en} className="flex items-start gap-3">
-                <button
-                  onClick={() => speakEn(p.en)}
-                  className="mt-0.5 shrink-0 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-slate-100 pointer-coarse:h-11 pointer-coarse:w-11"
-                  aria-label="발음 듣기"
-                >
-                  🔊
-                </button>
-                <div>
-                  <div className="font-semibold text-slate-800">{p.en}</div>
-                  <div className="text-sm text-slate-500">{p.ko}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PhraseList items={l.phrases} />
         </div>
         <div ref={quiz}>
           <LandmarkQuiz l={l} open={quizOpen} onOpen={() => setQuizOpen(true)} stamp={stamped ? passport : stampButton} />
         </div>
+        <WalkStrip
+          l={l}
+          onPhoto={() => takePhoto(l.id)}
+          onGo={(next) => {
+            setPanel(null);
+            rideToLandmark(next);
+          }}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setPanel("travel")}>
             ✈️ 다른 명소

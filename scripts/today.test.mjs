@@ -17,14 +17,14 @@ test("a course already begun is finished before another is opened", () => {
 });
 test("nothing is left when every lesson is done", () => assert.equal(next(["e1", "e2", "t1", "t2"]), null));
 
-const lesson = { courseId: "english", lesson: { id: "e1" } };
-const kind = (o) => pickToday({ monsters: 0, lesson, heardToday: false, plantWaits: false, treasuresLeft: 6, ...o })?.kind;
+const stop = { kind: "lesson", courseId: "english", lesson: { id: "e1" } };
+const kind = (o) => pickToday({ monsters: 0, stop, heardToday: false, plantWaits: false, treasuresLeft: 6, ...o })?.kind;
 test("review comes first, then a lesson, then the plant, then treasure", () => {
   assert.equal(kind({ monsters: 2 }), "monster");
-  assert.equal(kind({}), "lesson");
-  assert.equal(kind({ plantWaits: true }), "lesson");
+  assert.equal(kind({}), "study");
+  assert.equal(kind({ plantWaits: true }), "study");
   assert.equal(kind({ heardToday: true, plantWaits: true }), "plant");
   assert.equal(kind({ heardToday: true }), "treasure");
-  assert.equal(kind({ heardToday: true, treasuresLeft: 0 }), "lesson");
-  assert.equal(kind({ lesson: null, treasuresLeft: 0 }), undefined);
+  assert.equal(kind({ heardToday: true, treasuresLeft: 0 }), "study");
+  assert.equal(kind({ stop: null, treasuresLeft: 0 }), undefined);
 });

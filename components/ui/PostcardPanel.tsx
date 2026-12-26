@@ -3,21 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { usePhoto, takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
+import { download } from "@/lib/cardArt";
 import { LANDMARKS, type Landmark } from "@/lib/landmarks";
 import { ALBUM_MAX, CARD_STYLES, MESSAGE_MAX, POSTCARD_REWARD, hasStyle, rewardPostcard, styleItem } from "@/lib/postcard";
 import { addCard } from "@/lib/postcardAlbum";
 import { drawPostcard } from "@/lib/postcardArt";
 import { inviteUrl, shareLink } from "@/lib/share";
 import { today, useStore } from "@/lib/store";
+import { walkWith } from "@/lib/walks";
 import { Button, Modal } from "./Modal";
 
 export function downloadImage(image: Blob, name: string) {
-  const url = URL.createObjectURL(image);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `엽서_${name}.jpg`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  download(image, `엽서_${name}.jpg`);
 }
 
 export function sharePostcard(image: Blob, l: Landmark) {
@@ -46,6 +43,8 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
   const showToast = useStore((s) => s.showToast);
   const stamped = useStore((s) => s.stamps.includes(l.id));
   const rewarded = useAdventure((s) => s.postcards.includes(l.id));
+  const walk = walkWith(l.id);
+  const walked = useAdventure((s) => !!walk && !!s.walkDays[walk.id]);
   const [styleId, setStyleId] = useState(CARD_STYLES[0].id);
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
@@ -61,7 +60,7 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
     img.src = url;
   }, [url]);
 
-  const text = { place: l.name, city: l.city, flag: l.flag, emoji: l.emoji, name, date: today().replaceAll("-", "."), message: message.trim(), stamped };
+  const text = { place: l.name, city: l.city, flag: l.flag, emoji: l.emoji, name, date: today().replaceAll("-", "."), message: message.trim(), stamped, walk: walk && walked ? `${walk.emoji} ${walk.name}` : undefined };
   const words = JSON.stringify(text);
   useEffect(() => {
     if (!photo) return;

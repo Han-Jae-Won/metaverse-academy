@@ -3,7 +3,9 @@
 import { ANIMALS, ANIMAL_REWARD, ZOO_COMPLETE_REWARD } from "@/lib/animals";
 import { speakEn } from "@/lib/speech";
 import { useStore } from "@/lib/store";
+import { useZooNotes } from "@/lib/zooNotes";
 import { Button, Modal, ProgressBar } from "./Modal";
+import { ObservationCard } from "./ObservationCard";
 
 /** Standing at a pen: the animal's English name, facts, two sentences, and the guide stamp. */
 export function AnimalPanel({ id }: { id: string }) {
@@ -15,19 +17,14 @@ export function AnimalPanel({ id }: { id: string }) {
   return (
     <Modal title={`${a.emoji} ${a.name}`}>
       <div className="space-y-4">
-        <button
-          onClick={() => speakEn(a.en, 0.8)}
-          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-lime-100 to-emerald-100 py-4 text-3xl font-extrabold text-emerald-900 hover:from-lime-200"
-        >
-          <span>🔊</span> {a.en}
-        </button>
+        <ObservationCard key={a.id} a={a} />
         <ul className="list-inside list-disc space-y-1 text-slate-700">
           {a.facts.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
         <div className="rounded-2xl bg-sky-50 p-4">
-          <h3 className="mb-2 font-bold text-sky-900">영어로 말해 봐요 (🔊 눌러서 듣기)</h3>
+          <h3 className="mb-2 font-bold text-sky-900">더 들어 봐요 (🔊 눌러서 듣기)</h3>
           <ul className="space-y-2">
             {a.sentences.map((p) => (
               <li key={p.en} className="flex items-start gap-3">
@@ -62,6 +59,7 @@ export function AnimalPanel({ id }: { id: string }) {
 /** The zoo guide: which animals you have met. Unmet ones show as silhouettes. */
 export function ZooBookPanel() {
   const got = useStore((s) => s.animals);
+  const noted = useZooNotes((s) => s.done);
   const setPanel = useStore((s) => s.setPanel);
   const n = ANIMALS.filter((a) => got.includes(a.id)).length;
   return (
@@ -77,6 +75,9 @@ export function ZooBookPanel() {
           </span>
         </div>
         <ProgressBar value={n / ANIMALS.length} color="bg-emerald-500" />
+        <p className="mt-2 text-sm font-semibold text-slate-600">
+          🔍 관찰 카드 {noted.length} / {ANIMALS.length}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {ANIMALS.map((a) => {
@@ -90,6 +91,7 @@ export function ZooBookPanel() {
               <div className={`text-4xl ${has ? "" : "opacity-25 grayscale"}`}>{a.emoji}</div>
               <div className="mt-1 font-bold text-slate-800">{has ? a.name : "???"}</div>
               <div className="text-sm text-emerald-700">{has ? `🔊 ${a.en}` : "찾으러 가기"}</div>
+              {noted.includes(a.id) && <div className="text-xs font-semibold text-slate-600">🔍 관찰 완성</div>}
             </button>
           );
         })}

@@ -1,0 +1,193 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
+import { BUILDINGS, CAMPFIRE_POS } from "@/components/scene/layout";
+import { boardBoat, goAshore } from "@/components/scene/Boat";
+import { teleportRequest } from "@/components/scene/Player";
+import { ANIMALS } from "@/lib/animals";
+import { heldInstrument, useBand } from "@/lib/band";
+import { bandStatus } from "@/lib/bandNotes";
+import { BOOK_STATUS } from "@/lib/books";
+import { FISHING_STATUS } from "@/lib/fishing";
+import { hallCourseIds, type Hall } from "@/lib/halls";
+import { LAB_STATUS } from "@/lib/lab";
+import { LANDMARKS } from "@/lib/landmarks";
+import { GOLF_STATUS } from "@/lib/leisure";
+import { PIZZA_STATUS } from "@/lib/pizza";
+import { RETRO_STATUS } from "@/lib/retro";
+import { SURF_STATUS } from "@/lib/seaPlay";
+import { useStore } from "@/lib/store";
+import { villagerOf, type VillagerId } from "@/lib/storyChapters";
+import { useStudy } from "@/lib/study";
+import { zoneOf } from "@/lib/world/map";
+import { useZone } from "@/lib/zone";
+import { AccountPanel } from "./AccountPanel";
+import { DailyPanel } from "./DailyPanel";
+import { PlazaPanel } from "./PlazaPanel";
+import { RankingPanel } from "./RankingPanel";
+
+// Panels load when first opened, so entering a hall downloads less.
+const CoursePanel = dynamic(() => import("./CoursePanel").then((m) => m.CoursePanel), { ssr: false });
+const GamesPanel = dynamic(() => import("./GamesPanel").then((m) => m.GamesPanel), { ssr: false });
+const ShopPanel = dynamic(() => import("./ShopPanel").then((m) => m.ShopPanel), { ssr: false });
+const PortalPanel = dynamic(() => import("./PortalPanel").then((m) => m.PortalPanel), { ssr: false });
+const LandmarkPanel = dynamic(() => import("./TravelPanels").then((m) => m.LandmarkPanel), { ssr: false });
+const TravelPanel = dynamic(() => import("./TravelPanels").then((m) => m.TravelPanel), { ssr: false });
+const AnimalPanel = dynamic(() => import("./ZooPanels").then((m) => m.AnimalPanel), { ssr: false });
+const ZooBookPanel = dynamic(() => import("./ZooPanels").then((m) => m.ZooBookPanel), { ssr: false });
+const BreathPanel = dynamic(() => import("./MeditationPanels").then((m) => m.BreathPanel), { ssr: false });
+const JournalPanel = dynamic(() => import("./MeditationPanels").then((m) => m.JournalPanel), { ssr: false });
+const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
+const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
+const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
+const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
+const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
+const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.MonsterPanel), { ssr: false });
+const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
+const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
+const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
+const BandPanel = dynamic(() => import("./BandPanel").then((m) => m.BandPanel), { ssr: false });
+const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
+const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
+const BooksPanel = dynamic(() => import("./BooksPanel").then((m) => m.BooksPanel), { ssr: false });
+const VillagerPanel = dynamic(() => import("./StoryPanel").then((m) => m.VillagerPanel), { ssr: false });
+const StoryBookPanel = dynamic(() => import("./StoryPanel").then((m) => m.StoryBookPanel), { ssr: false });
+const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.PassportPanel), { ssr: false });
+const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
+const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
+const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
+const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
+
+type PanelEntry = {
+  /** The window. `id` is what follows the colon ("eiffel" in "landmark:eiffel"), or "" without one. */
+  open?: (panel: string, hall: Hall, id: string) => ReactNode;
+  /** Does something at once instead of opening a window. */
+  act?: () => void;
+  /** Words on the enter button when you stand there. Buildings bring their own label from lib/halls.ts. */
+  label?: string | ((id: string) => string | undefined);
+  /** The verb after the label; "들어가기" when left out. */
+  action?: string;
+  /** What friends see over your head while it is open. */
+  status?: string | (() => string);
+};
+
+const emojiName = (x?: { emoji: string; name: string }) => x && `${x.emoji} ${x.name}`;
+
+/**
+ * Every window and every place you can step into, by panel name. To add one, add a row here:
+ * the HUD opens it, words its enter button and tells friends what you are doing from this table.
+ * A name that ends in ":" covers a whole family, such as "landmark:eiffel".
+ */
+const PANELS: Record<string, PanelEntry> = {
+  // buildings
+  course: { open: (_, hall) => hall.courseId && <CoursePanel courseIds={hallCourseIds(hall)} /> },
+  games: { open: () => <GamesPanel /> },
+  hall: { open: () => <HallPanel /> },
+  shop: { open: () => <ShopPanel /> },
+  portal: { open: () => <PortalPanel />, action: "이동하기" },
+  zoobook: { open: () => <ZooBookPanel /> },
+  breath: { open: () => <BreathPanel /> },
+  sound: { open: () => <SoundPanel /> },
+  journal: { open: () => <JournalPanel /> },
+  "feed:": {
+    open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
+  },
+
+  // around the plaza
+  plaza: { open: () => <PlazaPanel />, label: "📋 안내판", action: "읽기" },
+  guestbook: { open: () => <GuestbookPanel />, label: "✍️ 방명록 칠판", action: "열기" },
+  study: { open: () => <StudyPanel />, label: "📖 3D 독서실", action: "앉아 공부하기" },
+  campfire: {
+    // sits the avatar right next to the logs and starts 불멍
+    act: () => {
+      teleportRequest.current = [CAMPFIRE_POS[0] - 2.35, CAMPFIRE_POS[1]];
+      useStudy.getState().startCampfire();
+    },
+    label: "🔥 모닥불 불멍",
+    action: "앉아 불멍하기",
+  },
+  monster: { open: () => <MonsterPanel />, label: "👾 복습 몬스터와", action: "대결하기" },
+  band: {
+    open: () => <BandPanel />,
+    label: "🎵 합주 무대에서",
+    action: "연주하기",
+    status: () => bandStatus(heldInstrument(useBand.getState(), useStore.getState().owned)),
+  },
+
+  // in the village
+  fishing: { open: () => <FishingPanel />, label: "🎣 낚시터", action: "낚시하기", status: FISHING_STATUS },
+  retro: { open: () => <RetroPanel />, label: "🪀 추억의 놀이마당", action: "놀기", status: RETRO_STATUS },
+  books: { open: () => <BooksPanel />, label: "📖 그림책 나무", action: "책 읽기", status: BOOK_STATUS },
+  pizza: { open: () => <PizzaPanel />, label: "🍕 피자 가게", status: PIZZA_STATUS },
+  lab: { open: () => <LabPanel />, label: "🧪 과학 실험실", status: LAB_STATUS },
+  "lab:": { open: () => <LabPanel />, status: LAB_STATUS },
+  myroom: { open: () => <MyRoomPanel />, label: "🏠 내 방" },
+  "villager:": {
+    open: (panel, _, id) => <VillagerPanel key={panel} id={id as VillagerId} />,
+    label: (id) => emojiName(villagerOf(id as VillagerId)),
+    action: "만나기",
+  },
+  "animal:": { open: (_p, _h, id) => <AnimalPanel id={id} />, label: (id) => emojiName(ANIMALS.find((a) => a.id === id)), action: "구경하기" },
+
+  // sea and play island
+  boat: { act: boardBoat, label: "⛵ 배", action: "타기" },
+  ashore: { act: goAshore, label: () => `🏝️ ${zoneOf(useZone.getState().here).name}에`, action: "내리기" },
+  surf: { open: () => <SurfPanel />, label: "🏄 서핑", action: "하기", status: SURF_STATUS },
+  golf: { open: () => <GolfPanel />, label: "⛳ 파크 골프", action: "치기", status: GOLF_STATUS },
+  "golf:": { open: () => <GolfPanel />, label: (hole) => `⛳ ${hole}번 홀에서`, action: "치기", status: GOLF_STATUS },
+
+  // travel
+  travel: { open: () => <TravelPanel key="travel" via="travel" /> },
+  station: { open: () => <TravelPanel key="station" via="station" />, label: "🚆 기차역에서", action: "떠나기" },
+  airport: { open: () => <TravelPanel key="airport" via="airport" />, label: "✈️ 공항에서", action: "떠나기" },
+  "landmark:": { open: (_p, _h, id) => <LandmarkPanel id={id} />, label: (id) => emojiName(LANDMARKS.find((l) => l.id === id)), action: "구경하기" },
+
+  // opened from buttons
+  daily: { open: () => <DailyPanel /> },
+  account: { open: () => <AccountPanel /> },
+  ranking: { open: () => <RankingPanel /> },
+  roadmap: { open: () => <RoadmapPanel /> },
+  passport: { open: () => <PassportPanel tab="passport" /> },
+  album: { open: () => <PassportPanel tab="album" /> },
+  postcard: { open: () => <PostcardPanel /> },
+  story: { open: () => <StoryBookPanel /> },
+  fishbook: { open: () => <FishBookPanel /> },
+};
+
+/** "landmark:eiffel" → ["landmark:", "eiffel"], "shop" → ["shop", ""] */
+function split(panel: string): [string, string] {
+  const at = panel.indexOf(":") + 1;
+  return at ? [panel.slice(0, at), panel.slice(at)] : [panel, ""];
+}
+
+export function panelOf(panel: string | null): PanelEntry | undefined {
+  return panel ? PANELS[split(panel)[0]] : undefined;
+}
+
+export function renderPanel(panel: string, hall: Hall): ReactNode {
+  return panelOf(panel)?.open?.(panel, hall, split(panel)[1]);
+}
+
+/** What the enter button says at the spot you stand on. */
+export function promptFor(nearby: string): string {
+  const { label, action = "들어가기" } = panelOf(nearby) ?? {};
+  const building = BUILDINGS.find((b) => b.id === nearby);
+  const place = (typeof label === "function" ? label(split(nearby)[1]) : label) ?? (building ? `${building.emoji} ${building.label}` : "");
+  return `${place} ${action}`;
+}
+
+export function panelStatus(panel: string | null): string | null {
+  const status = panelOf(panel)?.status;
+  return (typeof status === "function" ? status() : status) ?? null;
+}
+
+/** The windows people open first. */
+export function preloadPanels() {
+  void import("./TravelPanels");
+  void import("./CoursePanel");
+  void import("./GamesPanel");
+  void import("./HallPanel");
+  void import("./StudyPanel");
+}

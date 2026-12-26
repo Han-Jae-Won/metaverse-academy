@@ -16,9 +16,14 @@ import { useLeisure } from "../leisure";
 import { useSea } from "../seaPlay";
 import { useBand } from "../band";
 import { useStory } from "../story";
+import { useLifeQuiz } from "../lifeQuiz";
+import { useMindWalk } from "../mindWalk";
+import { useTrainNotes } from "../trainNotes";
+import { useZooNotes } from "../zooNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
+import { saveUsage, type Section } from "./sections";
 
 /**
  * Keeps this device and the account in step.
@@ -52,9 +57,27 @@ export const useAccount = create<AccountState>()(
 
 /* ---------------- reading and writing the game's stores ---------------- */
 
-/** To save another store with the account, add it here and to SECTIONS in server.ts. */
-const STORES = { main: useStore, adventure: useAdventure, retention: useRetention, invite: useShare, review: useReview, fishing: useFishing, leisure: useLeisure, retro: useRetro, books: useBooks, pizza: usePizza, lab: useLab, sea: useSea, band: useBand, story: useStory };
-type Section = keyof typeof STORES;
+/** One store for each section in sections.ts. */
+const STORES = {
+  main: useStore,
+  adventure: useAdventure,
+  retention: useRetention,
+  invite: useShare,
+  review: useReview,
+  fishing: useFishing,
+  leisure: useLeisure,
+  retro: useRetro,
+  books: useBooks,
+  pizza: usePizza,
+  lab: useLab,
+  sea: useSea,
+  band: useBand,
+  story: useStory,
+  life: useLifeQuiz,
+  zoo: useZooNotes,
+  mind: useMindWalk,
+  train: useTrainNotes,
+} satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;
   getInitialState: () => object;
@@ -83,6 +106,9 @@ function readLocal(): SaveDoc {
   }
   return doc;
 }
+
+/** How much of the save's size limit this device's progress takes. */
+export const localUsage = () => saveUsage(readLocal());
 
 function writeLocal(doc: SaveDoc) {
   restoring(() => {

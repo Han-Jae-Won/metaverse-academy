@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import postgres from "postgres";
 import { CODE_ALPHABET, CODE_LENGTH, isCode, normalizeCode } from "./code";
 import type { SaveDoc } from "./merge";
+import { MAX_SAVE_BYTES, SECTION_IDS, jsonBytes } from "./sections";
 import { addDailyXp, earnedXp, recordProgress } from "./progress-server";
 
 /**
@@ -13,10 +14,6 @@ import { addDailyXp, earnedXp, recordProgress } from "./progress-server";
  */
 const COOKIE = "academy_session";
 const SESSION_DAYS = 180;
-/** Browsers refuse background (keepalive) requests over 64 KB, so saves must stay below that. */
-export const MAX_SAVE_BYTES = 60_000;
-/** Sections a save may contain. The gratitude journal is private and never leaves the device. */
-const SECTIONS = ["main", "adventure", "retention", "invite", "review", "fishing", "leisure", "retro", "books", "pizza", "lab", "sea", "band", "story"];
 
 export type Sql = ReturnType<typeof postgres>;
 let client: Sql | null = null;
@@ -166,9 +163,10 @@ export async function writeSave(accountId: string, body: unknown) {
     throw new AccountError(400, "저장할 기록의 형식이 맞지 않아요.");
   }
   const clean: Record<string, unknown> = {};
-  for (const s of SECTIONS) if (isObj(save[s])) clean[s] = save[s];
+  for (const s of SECTION_IDS) if (isObj(save[s])) clean[s] = save[s];
+  // The gratitude journal is private and never leaves the device.
   clean.main = Object.fromEntries(Object.entries(save.main).filter(([k]) => k !== "journal"));
-  if (Buffer.byteLength(JSON.stringify(clean)) > MAX_SAVE_BYTES) throw new AccountError(413, "기록이 너무 커서 저장하지 못했어요.");
+  if (jsonBytes(clean) > MAX_SAVE_BYTES) throw new AccountError(413, "기록이 너무 커서 저장하지 못했어요.");
 
   const row = await db().begin(async (sql) => {
     const [before] = await sql<{ save: SaveDoc }[]>`

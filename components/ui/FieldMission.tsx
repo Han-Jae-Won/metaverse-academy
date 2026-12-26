@@ -9,7 +9,9 @@ import { shuffle } from "@/lib/games";
 import { warmupPyodide } from "@/lib/pyodide";
 import { speakEn } from "@/lib/speech";
 import { CodeKeys } from "./CodeKeys";
+import { English, ListenBar } from "./Listen";
 import { Button, ProgressBar } from "./Modal";
+import { PyHint } from "./PyHint";
 
 /** The card inside a landmark window that starts its field mission. */
 export function FieldMissionCard({ landmarkId, onStart }: { landmarkId: string; onStart: () => void }) {
@@ -118,7 +120,9 @@ function Says({ s, host }: { s: ChooseStep | BuildStep; host: Mission["host"] })
         <div className="text-xs font-semibold text-slate-500">{host?.name}</div>
       </div>
       <div className="min-w-0 flex-1 rounded-2xl rounded-tl-none bg-slate-100 p-3">
-        <div className="font-semibold text-slate-800">{s.says.en}</div>
+        <div className="font-semibold text-slate-800">
+          <English>{s.says.en}</English>
+        </div>
         {ko && <div className="mt-1 text-sm text-slate-500">{s.says.ko}</div>}
         <div className="mt-2 flex gap-2 text-sm">
           <button onClick={() => speakEn(s.says.en)} className="rounded-full bg-white px-3 py-1 font-semibold text-accent shadow-sm hover:bg-slate-50">
@@ -130,6 +134,7 @@ function Says({ s, host }: { s: ChooseStep | BuildStep; host: Mission["host"] })
             </button>
           )}
         </div>
+        <ListenBar text={s.says.en} className="mt-2" />
       </div>
     </div>
   );
@@ -271,6 +276,7 @@ function Code({ s, onNext, label }: StepProps<CodeStep>) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const [results, setResults] = useState<CaseResult[]>([]);
+  const [ran, setRan] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [solved, setSolved] = useState(false);
 
@@ -284,12 +290,16 @@ function Code({ s, onNext, label }: StepProps<CodeStep>) {
     setResults([]);
     if (code.includes("___")) return setError("빈칸 ___ 을 지우고 알맞은 코드를 채워 주세요.");
     setBusy(true);
+    setRan(code);
     const r = await runCases(code, s.cases);
     setBusy(false);
     setError(r.error);
     setResults(r.results);
     if (!r.error && r.results.every((x) => x.ok)) setSolved(true);
   };
+
+  // the same mistake usually stops every case, so it is explained once
+  const failed = results.find((r) => r.error)?.error;
 
   return (
     <div className="space-y-3">
@@ -340,6 +350,11 @@ function Code({ s, onNext, label }: StepProps<CodeStep>) {
         <Feedback ok={false}>
           <span className="whitespace-pre-wrap">{error}</span>
         </Feedback>
+      )}
+      {failed && (
+        <div className="overflow-hidden rounded-xl">
+          <PyHint error={failed} code={ran} />
+        </div>
       )}
       {results.length > 0 && (
         <ul className="space-y-2">

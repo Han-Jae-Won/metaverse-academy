@@ -1,13 +1,16 @@
 "use client";
 
-import { speakEn } from "@/lib/speech";
 import { useEffect, useState } from "react";
 import { useArrival } from "@/lib/arrival";
+import { firstLessonStep } from "@/lib/first-visit";
+import { useRetention } from "@/lib/retention";
 import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
+import { PhraseList } from "./Listen";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
+import { TrainPlay, TrainPlayCard } from "./TrainPlayCard";
 import { PythonRunner } from "./PythonRunner";
 
 /** The course building: pick one of the hall's courses (if it has several), then its lessons. */
@@ -63,6 +66,9 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
   const setPanel = useStore((s) => s.setPanel);
   const [lesson, setLesson] = useState<Lesson | null>(first ?? null);
   const progress = progressOf(courseId, completed);
+  const [driving, setDriving] = useState(false);
+
+  if (driving) return <TrainPlay onBack={() => setDriving(false)} />;
 
   if (lesson) {
     return (
@@ -115,6 +121,11 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
           <>모든 강의를 완료하고 수료증 홀에서 기말 시험({passPct}점 이상)을 통과하면 수료증을 받아요.</>
         )}
       </div>
+      {courseId === "python" && (
+        <div className="mt-4">
+          <TrainPlayCard onStart={() => setDriving(true)} />
+        </div>
+      )}
       {onBack && (
         <div className="mt-4">
           <Button variant="ghost" onClick={onBack}>
@@ -146,6 +157,10 @@ function LessonView({
   const PASS_LESSON_QUIZ = Math.min(content.settings.lessonPassCount, lesson.quiz.length);
   const isLast = content.courses[courseId].lessons.at(-1)?.id === lesson.id;
 
+  useEffect(() => {
+    if (mode !== "result") firstLessonStep(mode === "quiz" ? "quiz" : "lesson");
+  }, [mode]);
+
   if (mode === "quiz") {
     return (
       <Quiz
@@ -154,7 +169,11 @@ function LessonView({
         questions={lesson.quiz}
         onFinish={(c) => {
           setScore(c);
-          if (c >= PASS_LESSON_QUIZ) completeLesson(lesson.id);
+          if (c >= PASS_LESSON_QUIZ) {
+            completeLesson(lesson.id);
+            firstLessonStep("done");
+            useRetention.getState().learn();
+          }
           setMode("result");
         }}
       />
@@ -215,23 +234,7 @@ function LessonView({
       {lesson.examples && (
         <div className="rounded-2xl bg-sky-50 p-4">
           <h3 className="mb-2 font-bold text-sky-900">예문 (🔊 눌러서 듣기)</h3>
-          <ul className="space-y-2">
-            {lesson.examples.map((ex) => (
-              <li key={ex.en} className="flex items-start gap-3">
-                <button
-                  onClick={() => speakEn(ex.en)}
-                  className="mt-0.5 rounded-full bg-white px-2 py-1 text-sm shadow hover:bg-sky-100"
-                  aria-label="발음 듣기"
-                >
-                  🔊
-                </button>
-                <div>
-                  <div className="font-semibold text-slate-800">{ex.en}</div>
-                  <div className="text-sm text-slate-500">{ex.ko}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PhraseList items={lesson.examples} />
         </div>
       )}
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bell, playAmbient, stopAmbient, type SoundId } from "@/lib/ambient";
 import { streak, today, useStore } from "@/lib/store";
+import { MindWalk } from "./MindWalk";
 import { Button, Modal } from "./Modal";
 
 const PATTERNS = [
@@ -222,53 +223,78 @@ export function SoundPanel() {
 const PROMPTS = ["오늘 고마웠던 사람", "오늘 즐거웠던 순간", "나 자신에게 고마운 점"];
 
 export function JournalPanel() {
+  const [tab, setTab] = useState<"walk" | "journal">("walk");
+  return (
+    <Modal title="📝 감사 일기 정자">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+        {(
+          [
+            ["walk", "7일 마음 산책"],
+            ["journal", "감사 일기"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`min-h-11 rounded-lg font-semibold transition ${tab === id ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "walk" ? <MindWalk /> : <Journal />}
+    </Modal>
+  );
+}
+
+function Journal() {
   const journal = useStore((s) => s.journal);
   const add = useStore((s) => s.addJournal);
   const [items, setItems] = useState(["", "", ""]);
   const filled = items.map((x) => x.trim()).filter(Boolean);
   return (
-    <Modal title="📝 감사 일기">
-      <div className="space-y-4">
-        <p className="text-slate-600">오늘 고마운 일을 세 가지까지 적어 보세요. 이 기기에만 저장되고 다른 사람은 볼 수 없어요.</p>
-        <div className="space-y-2">
-          {items.map((v, i) => (
-            <input
-              key={i}
-              value={v}
-              maxLength={80}
-              onChange={(e) => setItems(items.map((x, j) => (j === i ? e.target.value : x)))}
-              placeholder={`${i + 1}. ${PROMPTS[i]}`}
-              className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-amber-400"
-            />
+    <div className="space-y-4">
+      <p className="text-slate-600">오늘 고마운 일을 세 가지까지 적어 보세요. 이 기기에만 저장되고 다른 사람은 볼 수 없어요.</p>
+      <div className="space-y-2">
+        {items.map((v, i) => (
+          <input
+            key={i}
+            value={v}
+            maxLength={80}
+            onChange={(e) => setItems(items.map((x, j) => (j === i ? e.target.value : x)))}
+            placeholder={`${i + 1}. ${PROMPTS[i]}`}
+            className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-amber-400"
+          />
+        ))}
+      </div>
+      <div className="text-center">
+        <Button
+          disabled={!filled.length}
+          onClick={() => {
+            add(filled);
+            setItems(["", "", ""]);
+          }}
+        >
+          💾 저장하기
+        </Button>
+        <p className="mt-1 text-xs text-slate-500">하루 첫 일기에 코인 5개</p>
+      </div>
+      {journal.length > 0 && (
+        <div className="max-h-56 space-y-2 overflow-y-auto rounded-2xl bg-amber-50 p-3">
+          {journal.slice(0, 14).map((j, k) => (
+            <div key={k}>
+              <div className="text-xs font-bold text-amber-800">{j.date}</div>
+              <ul className="list-inside list-disc text-sm text-slate-700">
+                {j.items.map((it, n) => (
+                  <li key={n}>{it}</li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
-        <div className="text-center">
-          <Button
-            disabled={!filled.length}
-            onClick={() => {
-              add(filled);
-              setItems(["", "", ""]);
-            }}
-          >
-            💾 저장하기
-          </Button>
-          <p className="mt-1 text-xs text-slate-500">하루 첫 일기에 코인 5개</p>
-        </div>
-        {journal.length > 0 && (
-          <div className="max-h-56 space-y-2 overflow-y-auto rounded-2xl bg-amber-50 p-3">
-            {journal.slice(0, 14).map((j, k) => (
-              <div key={k}>
-                <div className="text-xs font-bold text-amber-800">{j.date}</div>
-                <ul className="list-inside list-disc text-sm text-slate-700">
-                  {j.items.map((it, n) => (
-                    <li key={n}>{it}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </Modal>
+      )}
+    </div>
   );
 }

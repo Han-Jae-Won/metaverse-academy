@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { COURSE_IDS, DEFAULT_CONTENT, normalizeContent, validateContent, type Content } from "@/lib/content";
+import { ReportsTab } from "@/components/ui/ReportsTab";
 import { courseKind, type Course, type CourseId, type Lesson, type QuizQuestion } from "@/lib/courses";
 
 type Mutator = (fn: (draft: Content) => void) => void;
-type Tab = "settings" | CourseId;
+type Tab = "settings" | "reports" | CourseId;
 
 const PW_KEY = "ma-admin-pw";
 
@@ -132,13 +133,13 @@ export default function AdminPage() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="text-lg font-extrabold text-slate-800">🏫 학원 관리자</h1>
           <nav className="flex flex-wrap gap-1">
-            {(["settings", ...COURSE_IDS] as Tab[]).map((t) => (
+            {(["settings", "reports", ...COURSE_IDS] as Tab[]).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === t ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}
               >
-                {t === "settings" ? "⚙️ 운영 설정" : `${draft.courses[t].emoji} ${draft.courses[t].title}`}
+                {t === "settings" ? "⚙️ 운영 설정" : t === "reports" ? "🚨 채팅 신고" : `${draft.courses[t].emoji} ${draft.courses[t].title}`}
               </button>
             ))}
           </nav>
@@ -179,6 +180,8 @@ export default function AdminPage() {
 
         {tab === "settings" ? (
           <SettingsEditor draft={draft} mutate={mutate} onReset={resetToDefault} />
+        ) : tab === "reports" ? (
+          <ReportsTab password={pw} />
         ) : (
           <CourseEditor key={tab} id={tab} course={draft.courses[tab]} mutate={mutate} />
         )}

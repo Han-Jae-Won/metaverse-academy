@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
+import { clean } from "./clean";
 import type { HatId, Look } from "./shop";
 import type { Emote } from "./store";
 import { friendFireworks } from "./fireworks";
@@ -44,6 +45,8 @@ type PeersState = {
   connected: boolean;
   peers: Record<string, PeerProfile & { emote: Emote; emoteAt: number; bubble: string | null; bubbleAt: number }>;
   chat: ChatLine[];
+  /** People I hid, by id. Kept until this tab closes, which is also how long their id lasts. */
+  hidden: Record<string, true>;
 };
 
 export const usePeers = create<PeersState>(() => ({
@@ -52,6 +55,7 @@ export const usePeers = create<PeersState>(() => ({
   connected: false,
   peers: {},
   chat: [],
+  hidden: {},
 }));
 
 const MAX_CHAT = 50;
@@ -69,12 +73,39 @@ function clientId() {
   return id;
 }
 
-const BAD_WORDS = ["시발", "씨발", "병신", "fuck", "shit", "개새", "좆"];
-export function cleanText(s: string) {
-  let out = s.slice(0, MAX_CHAT_LEN);
-  for (const w of BAD_WORDS) out = out.replace(new RegExp(w, "gi"), "♡".repeat(w.length));
-  return out;
+const HIDDEN_KEY = "ma-hidden-peers";
+
+function readHidden(): Record<string, true> {
+  try {
+    return JSON.parse(sessionStorage.getItem(HIDDEN_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
 }
+
+function setHidden(hidden: Record<string, true>) {
+  sessionStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden));
+  usePeers.setState({ hidden });
+}
+
+/** Stop seeing what this person says, plays or is called. Only on this screen; they are not told. */
+export function hidePeer(id: string) {
+  const { chat, peers, hidden } = usePeers.getState();
+  setHidden({ ...hidden, [id]: true });
+  usePeers.setState({
+    chat: chat.filter((c) => c.from !== id),
+    peers: peers[id] ? { ...peers, [id]: { ...peers[id], bubble: null, emote: null } } : peers,
+  });
+}
+
+export const showAllPeers = () => setHidden({});
+
+/** Names and badges come straight from other browsers, so they are checked like chat. */
+const safeProfile = (p: PeerProfile): PeerProfile => ({
+  ...p,
+  name: clean(String(p.name ?? ""), 12),
+  status: p.status ? clean(String(p.status), 40) : undefined,
+});
 
 type Transport = { send: (m: Msg) => void; close: () => void };
 
@@ -120,7 +151,7 @@ export function connect(profile: PeerProfile, room: string) {
   myProfile = profile;
   const id = clientId();
   const mode = isSupabaseConfigured() ? "supabase" : "local";
-  usePeers.setState({ myId: id, mode, peers: {}, chat: [] });
+  usePeers.setState({ myId: id, mode, peers: {}, chat: [], hidden: readHidden() });
 
   const hello = () => transport?.send({ t: "hello", id, profile: myProfile, pos: { ...myPos } });
 
@@ -128,6 +159,7 @@ export function connect(profile: PeerProfile, room: string) {
     if (m.id === id) return;
     const st = usePeers.getState();
     const now = Date.now();
+    if (st.hidden[m.id] && (m.t === "chat" || m.t === "emote" || m.t === "fireworks" || m.t === "notes")) return;
     switch (m.t) {
       case "hello":
       case "profile": {
@@ -135,7 +167,7 @@ export function connect(profile: PeerProfile, room: string) {
         usePeers.setState({
           peers: {
             ...st.peers,
-            [m.id]: { ...(st.peers[m.id] ?? { emote: null, emoteAt: 0, bubble: null, bubbleAt: 0 }), ...m.profile },
+            [m.id]: { ...(st.peers[m.id] ?? { emote: null, emoteAt: 0, bubble: null, bubbleAt: 0 }), ...safeProfile(m.profile) },
           },
         });
         if (m.t === "hello") {
@@ -149,8 +181,15 @@ export function connect(profile: PeerProfile, room: string) {
         if (!st.peers[m.id]) hello(); // we missed their hello; ask again
         break;
       case "chat": {
-        const line = { ...m.line, text: cleanText(m.line.text) };
         const p = st.peers[m.id];
+        // The sender's own id and known name, so a message can't be signed with someone else's.
+        const line: ChatLine = {
+          id: `${m.id}-${m.line.id}`,
+          from: m.id,
+          name: p?.name || clean(String(m.line.name ?? ""), 12) || "학생",
+          text: clean(String(m.line.text ?? ""), MAX_CHAT_LEN),
+          at: now,
+        };
         usePeers.setState({
           chat: [...st.chat, line].slice(-MAX_CHAT),
           peers: p ? { ...st.peers, [m.id]: { ...p, bubble: line.text, bubbleAt: now } } : st.peers,
@@ -242,10 +281,10 @@ export function updateProfile(profile: PeerProfile) {
 }
 
 export function sendChat(text: string) {
-  const clean = cleanText(text.trim());
-  if (!clean) return;
+  const safe = clean(text, MAX_CHAT_LEN);
+  if (!safe) return;
   const { myId, chat } = usePeers.getState();
-  const line: ChatLine = { id: Math.random().toString(36).slice(2), from: myId, name: myProfile.name, text: clean, at: Date.now() };
+  const line: ChatLine = { id: Math.random().toString(36).slice(2), from: myId, name: myProfile.name, text: safe, at: Date.now() };
   usePeers.setState({ chat: [...chat, line].slice(-MAX_CHAT) });
   transport?.send({ t: "chat", id: myId, line });
   return line;

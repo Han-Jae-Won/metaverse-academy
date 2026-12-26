@@ -21,6 +21,7 @@ import {
 import { useArrival } from "@/lib/arrival";
 import { CalendarCheck } from "lucide-react";
 import { Button, Modal, ProgressBar } from "./Modal";
+import { LearnStreak, StreakBanner, useLearnStreak } from "./LearnStreak";
 
 type Tab = "attend" | "missions" | "badges";
 
@@ -55,6 +56,7 @@ export function DailyPanel() {
 
   return (
     <Modal title="🎯 오늘의 할 일" wide>
+      <LearnStreak className="mb-4 rounded-2xl bg-orange-50 px-3 py-3 sm:px-4 text-ink" />
       <div className="mb-4 flex gap-2">
         {tabs.map((t) => (
           <button
@@ -74,7 +76,7 @@ export function DailyPanel() {
         <div className="space-y-4">
           <div className="rounded-2xl bg-ink p-5 text-white">
             <div className="text-sm font-semibold opacity-90">연속 출석</div>
-            <div className="text-3xl font-extrabold">🔥 {checkedToday ? r.streak : continuing ? r.streak : 0}일째</div>
+            <div className="text-3xl font-extrabold">📅 {checkedToday ? r.streak : continuing ? r.streak : 0}일째</div>
             <div className="mt-1 text-sm opacity-90">
               최고 기록 {r.bestStreak}일 · 총 {r.totalDays}일 출석 · 하루라도 빠지면 1일째부터 다시 시작해요
             </div>
@@ -209,7 +211,7 @@ function isYesterday(day: string) {
 /** Level card shown in the HUD's top-left box. */
 export function LevelBadge() {
   const xp = useRetention((r) => r.xp);
-  const streak = useRetention((r) => (r.lastCheckIn === today() || isYesterday(r.lastCheckIn ?? "") ? r.streak : 0));
+  const { streak } = useLearnStreak();
   const lv = levelOf(xp);
   const t = titleOf(lv);
   const lo = xpForLevel(lv);
@@ -220,7 +222,7 @@ export function LevelBadge() {
         <span className="text-slate-700">
           Lv.{lv} {t.emoji} {t.title}
         </span>
-        {streak > 0 && <span className="text-orange-700">🔥 {streak}일</span>}
+        {streak > 0 && <span className="text-orange-700">🔥 {streak}일 학습</span>}
       </div>
       <div className="mt-1 flex items-center gap-1.5">
         <ProgressBar value={(xp - lo) / (hi - lo)} color="bg-ink" />
@@ -285,7 +287,7 @@ export function RetentionLayer() {
     return () => clearTimeout(t);
   }, [levelUp]);
 
-  if (!levelUp) return null;
+  if (!levelUp) return <StreakBanner />;
   const t = titleOf(levelUp);
   const newTitle = t.from === levelUp;
   return (

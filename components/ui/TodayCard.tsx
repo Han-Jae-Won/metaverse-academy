@@ -7,24 +7,30 @@ import { WATER_REWARD, plantWaits, useLab } from "@/lib/lab";
 import { useRetention, today } from "@/lib/retention";
 import { MONSTER_REWARD, useMonsters } from "@/lib/review";
 import { useStore } from "@/lib/store";
-import { pickToday, type NextLesson } from "@/lib/today";
+import { useContent } from "@/lib/content-client";
+import { pickToday } from "@/lib/today";
+import { useRoadmap } from "./useRoadmap";
 
 /** Entrance page, for someone who has been here before: the one thing to do today. */
-export function TodayCard({ lesson, onGo }: { lesson: NextLesson | null; onGo: (a: Arrival) => void }) {
+export function TodayCard({ onGo }: { onGo: (a: Arrival) => void }) {
+  const { next } = useRoadmap();
+  const courses = useContent((s) => s.content.courses);
   const monsters = useMonsters().waiting.length;
   const heardToday = useRetention((r) => r.missionDay === today() && (r.progress.lesson ?? 0) > 0);
   // only the half hidden in the village: the rest is a train or plane ride away
   const treasuresLeft = useAdventure((s) => TREASURE_COUNT / 2 - treasureGotToday(s).filter((i) => i < TREASURE_COUNT / 2).length);
   const begun = useStore((s) => Object.keys(s.completedLessons).length > 0);
   const plant = useLab(plantWaits);
-  const pick = pickToday({ monsters, lesson, heardToday, plantWaits: plant, treasuresLeft });
+  const pick = pickToday({ monsters, stop: next, heardToday, plantWaits: plant, treasuresLeft });
   if (!pick) return null;
 
   const [title, detail, arrival]: [string, string, Arrival] =
     pick.kind === "monster"
       ? [`복습 몬스터 ${pick.count}마리 물리치기`, `전에 틀린 문제를 다시 풀어요. 맞히면 코인 ${MONSTER_REWARD}개`, { kind: "monster" }]
-      : pick.kind === "lesson"
-        ? [`${begun ? "이어서 듣기" : "첫 강의 듣기"}: ${pick.lesson.title}`, "강의 하나 듣고 퀴즈까지 풀어요", { kind: "course", start: pick }]
+      : pick.kind === "study"
+        ? pick.stop.kind === "exam"
+          ? [`${courses[pick.stop.courseId].title} 기말 시험 보기`, "강의를 모두 마쳤어요. 합격하면 수료증을 받아요", { kind: "exam", courseId: pick.stop.courseId }]
+          : [`${begun ? "이어서 듣기" : "첫 강의 듣기"}: ${pick.stop.lesson.title}`, "강의 하나 듣고 퀴즈까지 풀어요", { kind: "course", start: pick.stop }]
         : pick.kind === "plant"
           ? ["화분에 물 주기", `과학 실험실의 내 식물이 기다려요. 물을 주면 코인 ${WATER_REWARD}개`, { kind: "plant" }]
           : ["마을에서 보물찾기", `오늘의 금화가 마을에 ${pick.left}개 남았어요. 하나에 코인 ${TREASURE_REWARD}개`, { kind: "treasure" }];

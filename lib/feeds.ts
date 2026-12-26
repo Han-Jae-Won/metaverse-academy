@@ -1,4 +1,5 @@
 import "server-only";
+import type { CityWeather, Rate, Sky } from "./lifeQuestions";
 
 export type FeedItem = {
   title: string;
@@ -11,6 +12,9 @@ export type FeedItem = {
   badge?: string;
   /** English text the reader can listen to. */
   speak?: string;
+  /** The numbers behind the text, for the daily questions (lib/lifeQuestions.ts). */
+  weather?: CityWeather;
+  rate?: Rate;
 };
 
 export type Feed = { title: string; source: string; sourceUrl: string; updatedAt: string; items: FeedItem[]; note?: string };
@@ -122,6 +126,15 @@ function wmo(code: number): [string, string] {
   if (code <= 86) return ["🌨️", "눈보라"];
   return ["⛈️", "뇌우"];
 }
+function skyOf(code: number): Sky {
+  if (code <= 2) return "clear";
+  if (code === 3) return "cloud";
+  if (code <= 48) return "fog";
+  if (code <= 67) return "rain";
+  if (code <= 77) return "snow";
+  if (code <= 82) return "rain";
+  return code <= 86 ? "snow" : "storm";
+}
 async function weather(): Promise<FeedItem[]> {
   const lat = CITIES.map((c) => c[2]).join(",");
   const lon = CITIES.map((c) => c[3]).join(",");
@@ -135,9 +148,12 @@ async function weather(): Promise<FeedItem[]> {
   return data.map((d, i) => {
     const [icon, word] = wmo(d.current.weather_code);
     const [name, flag] = CITIES[i];
+    const temp = Math.round(d.current.temperature_2m);
+    const badge = `${icon} ${temp}°`;
     return {
       title: `${flag} ${name}`,
-      badge: `${icon} ${Math.round(d.current.temperature_2m)}°`,
+      badge,
+      weather: { city: name, flag, temp, sky: skyOf(d.current.weather_code), badge },
       sub: `${word} · 최고 ${Math.round(d.daily.temperature_2m_max[0])}° 최저 ${Math.round(d.daily.temperature_2m_min[0])}° · 습도 ${d.current.relative_humidity_2m}% · 바람 ${Math.round(d.current.wind_speed_10m)}km/h`,
       meta: `현지 ${d.current.time.slice(11, 16)}`,
     };
@@ -171,6 +187,7 @@ async function money(): Promise<{ items: FeedItem[]; date: string }> {
     return {
       title: `${flag} ${name}`,
       badge: `${unit === 1 ? "" : unit}${c}`,
+      rate: { code: c, flag, krw: krw / unit },
       sub: `${unit.toLocaleString()} ${c} = ${krw.toLocaleString("ko-KR", { maximumFractionDigits: krw < 100 ? 2 : 0 })}원`,
       meta: `1만원 = ${((10000 / krw) * unit).toLocaleString("ko-KR", { maximumFractionDigits: 2 })} ${c}`,
     };

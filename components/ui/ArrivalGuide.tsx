@@ -5,13 +5,16 @@ import { monsterSpots } from "@/components/scene/Monsters";
 import { teleportRequest } from "@/components/scene/Player";
 import { LAB_ENTRY } from "@/components/scene/villagePlan";
 import { TREASURE_COUNT, treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
-import { useArrival } from "@/lib/arrival";
+import { takeCarried, useArrival } from "@/lib/arrival";
+import { LANDMARKS, viewPoint } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { goToMonster } from "./MonsterStatus";
 
-/** Takes a visitor straight to what they picked on the entrance page. */
+/** Takes a visitor straight to what they picked on the entrance page, or on the progress map in another hall. */
 export function ArrivalGuide() {
   useEffect(() => {
+    const carried = takeCarried();
+    if (carried) useArrival.setState({ waiting: carried, guided: true });
     const { waiting } = useArrival.getState();
     if (!waiting) return;
     let tries = 0;
@@ -26,10 +29,24 @@ export function ArrivalGuide() {
         s.setPanel("course");
         return done();
       }
+      if (waiting.kind === "exam") {
+        s.setPanel("hall");
+        return done();
+      }
       if (waiting.kind === "plant") {
         teleportRequest.current = [...LAB_ENTRY];
         s.setPanel("lab:plant");
         return done();
+      }
+      if (waiting.kind === "landmark") {
+        const l = LANDMARKS.find((x) => x.id === waiting.id);
+        if (!l) return done();
+        if (tries++ === 0) teleportRequest.current = viewPoint(l);
+        else if (!teleportRequest.current) {
+          s.showToast(`${l.emoji} ${l.name}에 왔어요. ‘구경하기’를 눌러 보세요`);
+          done();
+        }
+        return;
       }
       if (waiting.kind === "treasure") {
         if (tries++ === 0) {

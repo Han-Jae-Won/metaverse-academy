@@ -18,6 +18,16 @@ export const REGIONS: { id: Region; name: string; emoji: string }[] = [
   { id: "oceania", name: "오세아니아", emoji: "🐨" },
 ];
 
+/** Ink colour of each continent's passport stamps. */
+export const REGION_INK: Record<Region, string> = {
+  asia: "#b3261e",
+  europe: "#1d4e9e",
+  africa: "#a04a08",
+  namerica: "#6b2fa8",
+  samerica: "#04704f",
+  oceania: "#0b6b85",
+};
+
 export type Landmark = {
   id: string;
   region: Region;

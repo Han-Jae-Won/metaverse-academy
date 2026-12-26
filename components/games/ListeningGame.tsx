@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SENTENCES, shuffle } from "@/lib/games";
 import { Button } from "@/components/ui/Modal";
+import { SLOW_RATE } from "../ui/Listen";
 import { GameOver, Ready, TopBar, finishGame, speakEn, type GameProps } from "./common";
 
 const ROUNDS = 8;
@@ -83,6 +84,15 @@ export default function ListeningGame({ onExit }: GameProps) {
         >
           🔊
         </button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            speakEn(cur.en, SLOW_RATE);
+            setReplays((r) => r + 1);
+          }}
+        >
+          천천히 다시
+        </Button>
         {showText ? (
           <div className="text-xl font-bold text-slate-800">{cur.en}</div>
         ) : (

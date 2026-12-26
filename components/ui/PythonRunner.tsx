@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { runPython, sameOutput, warmupPyodide } from "@/lib/pyodide";
 import { CodeKeys } from "./CodeKeys";
 import { Button } from "./Modal";
+import { PyHint } from "./PyHint";
 
 /** A small code editor + console. With `expected`, the run is graded against the expected output. */
 export function PythonRunner({
@@ -18,6 +19,7 @@ export function PythonRunner({
   const [code, setCode] = useState(initial);
   const [out, setOut] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [ran, setRan] = useState("");
   const [busy, setBusy] = useState(false);
   const [verdict, setVerdict] = useState<"pass" | "fail" | null>(null);
 
@@ -30,6 +32,7 @@ export function PythonRunner({
     setVerdict(null);
     setOut(null);
     setErr(null);
+    setRan(code);
     try {
       const r = await runPython(code);
       setOut(r.output);
@@ -86,6 +89,7 @@ export function PythonRunner({
           </Button>
         </div>
       </div>
+      {err && <PyHint error={err} code={ran} />}
       {(out !== null || err) && (
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap border-t border-slate-700 bg-black p-4 font-mono text-sm text-slate-100">
           {out}

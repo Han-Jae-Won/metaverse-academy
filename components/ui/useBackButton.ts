@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useStore } from "@/lib/store";
+import { windowLock } from "@/lib/windowLock";
 
 const guarded = () => !!window.history.state?.academyWindow;
 
@@ -22,7 +23,10 @@ export function useBackButton() {
     const onPop = () => {
       if (guarded()) return; // came forward again
       const s = useStore.getState();
-      if (s.panel) s.setPanel(null);
+      if (s.panel && windowLock.current) {
+        guard();
+        s.showToast(windowLock.current);
+      } else if (s.panel) s.setPanel(null);
       else s.showToast("한 번 더 뒤로 가면 캠퍼스에서 나가요");
     };
     window.addEventListener("popstate", onPop);
