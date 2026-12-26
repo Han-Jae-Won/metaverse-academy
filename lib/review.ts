@@ -7,6 +7,7 @@ import { BOOKS, asQuiz } from "./bookStories";
 import type { Content } from "./content";
 import { courseList, useContent } from "./content-client";
 import { courseKind, type CourseKind, type QuizQuestion } from "./courses";
+import { useRetention } from "./retention";
 import { today, useStore } from "./store";
 
 /**
@@ -55,6 +56,7 @@ export const useReview = create<State>()(
         const key = questionKey(q);
         const { [key]: card, ...rest } = get().cards;
         if (!card || card.date > today()) return;
+        useRetention.getState().learn();
         if (isLastStep(card.step)) {
           set({ cards: rest, mastered: get().mastered + 1 });
           useStore.getState().addCoins(MONSTER_REWARD + MASTER_BONUS, "복습 완전 정복! 🏆");

@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { FREE_COLORS } from "@/lib/shop";
-import { HALL_LIST, HALLS, hallCourseIds, type HallId } from "@/lib/halls";
+import { HALL_LIST, HALLS, hallCourseIds, hallOfCourse, type HallId } from "@/lib/halls";
 import { WELCOME_GIFT, claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { EntranceSearch } from "@/components/ui/EntranceSearch";
 import { HallCard } from "@/components/ui/HallCard";
@@ -23,6 +23,12 @@ const TodayCard = dynamic(() => import("@/components/ui/TodayCard").then((m) => 
   ssr: false,
   loading: () => <div className="min-h-20 rounded-2xl bg-white/20" />,
 });
+
+const ProgressStrip = dynamic(() => import("@/components/ui/ProgressStrip").then((m) => m.ProgressStrip), {
+  ssr: false,
+  loading: () => <div className="mt-3 min-h-[5.5rem] rounded-2xl bg-white/15" />,
+});
+const RoadmapPanel = dynamic(() => import("@/components/ui/RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 
 const SUBJECTS = [
   { hall: "conversation", label: "영어 배우기" },
@@ -42,6 +48,7 @@ export default function Home() {
   const invitedBy = useShare((s) => (s.welcomed ? null : s.invitedBy));
   const { counts, total, busiest } = useLobbyCounts();
   const accountOpen = useStore((s) => s.panel === "account");
+  const roadmapOpen = useStore((s) => s.panel === "roadmap");
   const loggedIn = useAccount((s) => !!s.accountId);
   const storedName = useStore((s) => s.name);
 
@@ -88,15 +95,11 @@ export default function Home() {
   const completed = useStore((s) => s.completedLessons);
   // before the save has loaded, show what the server drew: lesson one
   const next = (hall: HallId) => nextLesson(courses, hallCourseIds(HALLS[hall]), returning ? completed : {});
-  const lastSubject =
-    SUBJECTS.find((s) => s.hall === lastHall)?.hall ??
-    SUBJECTS.find((s) => hallCourseIds(HALLS[s.hall]).some((id) => courses[id].lessons.some((l) => completed[l.id])))?.hall ??
-    "conversation";
   const learn = (hall: HallId) => enter(hall, { kind: "course", start: next(hall) });
-  // a lesson opens in its own hall, monsters, treasure and landmarks are in every hall
+  // a lesson or exam opens in its own hall; monsters, treasure and landmarks are in every hall
   const goToday = (a: Arrival) => {
-    const id = a.kind === "course" && a.start?.courseId;
-    enter((id && SUBJECTS.find((s) => hallCourseIds(HALLS[s.hall]).includes(id))?.hall) || lastHall || "conversation", a);
+    const id = a.kind === "exam" ? a.courseId : a.kind === "course" ? a.start?.courseId : undefined;
+    enter(id ? hallOfCourse(id).id : (lastHall ?? "conversation"), a);
   };
 
   const quickHall = invitedHall ?? busiest ?? lastHall ?? "conversation";
@@ -143,7 +146,10 @@ export default function Home() {
 
             <div className="mt-6 short:mt-3">
               {returning ? (
-                <TodayCard lesson={next(lastSubject) ?? next(lastSubject === "coding" ? "conversation" : "coding")} onGo={goToday} />
+                <>
+                  <TodayCard onGo={goToday} />
+                  <ProgressStrip />
+                </>
               ) : (
                 <h2 className="font-semibold">오늘은 이것 하나! 첫 강의를 골라 보세요</h2>
               )}
@@ -227,6 +233,7 @@ export default function Home() {
       </section>
       <AccountSync />
       {accountOpen && <AccountPanel />}
+      {roadmapOpen && <RoadmapPanel onEnter={enter} />}
     </main>
   );
 }

@@ -214,6 +214,9 @@ export function hallCourseIds(hall: Hall): CourseId[] {
 
 export const HALL_LIST: Hall[] = HALL_IDS.map((id) => HALLS[id]);
 
+/** The hall where a course is taught. */
+export const hallOfCourse = (id: CourseId): Hall => HALL_LIST.find((h) => hallCourseIds(h).includes(id))!;
+
 export function isHallId(x: unknown): x is HallId {
   return typeof x === "string" && (HALL_IDS as string[]).includes(x);
 }

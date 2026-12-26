@@ -57,6 +57,7 @@ const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.Pass
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 type PanelEntry = {
@@ -147,6 +148,7 @@ const PANELS: Record<string, PanelEntry> = {
   daily: { open: () => <DailyPanel /> },
   account: { open: () => <AccountPanel /> },
   ranking: { open: () => <RankingPanel /> },
+  roadmap: { open: () => <RoadmapPanel /> },
   passport: { open: () => <PassportPanel tab="passport" /> },
   album: { open: () => <PassportPanel tab="album" /> },
   postcard: { open: () => <PostcardPanel /> },

@@ -5,14 +5,16 @@ import { monsterSpots } from "@/components/scene/Monsters";
 import { teleportRequest } from "@/components/scene/Player";
 import { LAB_ENTRY } from "@/components/scene/villagePlan";
 import { TREASURE_COUNT, treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
-import { useArrival } from "@/lib/arrival";
+import { takeCarried, useArrival } from "@/lib/arrival";
 import { LANDMARKS, viewPoint } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
 import { goToMonster } from "./MonsterStatus";
 
-/** Takes a visitor straight to what they picked on the entrance page. */
+/** Takes a visitor straight to what they picked on the entrance page, or on the progress map in another hall. */
 export function ArrivalGuide() {
   useEffect(() => {
+    const carried = takeCarried();
+    if (carried) useArrival.setState({ waiting: carried, guided: true });
     const { waiting } = useArrival.getState();
     if (!waiting) return;
     let tries = 0;
@@ -25,6 +27,10 @@ export function ArrivalGuide() {
       if (waiting.kind === "course") {
         useArrival.setState({ start: waiting.start });
         s.setPanel("course");
+        return done();
+      }
+      if (waiting.kind === "exam") {
+        s.setPanel("hall");
         return done();
       }
       if (waiting.kind === "plant") {

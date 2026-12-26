@@ -5,6 +5,7 @@
  *   /exit/zoo/games     left the site; the game zone was the last thing opened
  *   /exit/zoo/start     left the zoo without opening anything
  *   /exit/home          left from the entrance page
+ *   /first/...          how far first-time visitors get, see lib/first-visit.ts
  */
 
 /** "landmark:eiffel" → "landmark/eiffel" */

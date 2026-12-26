@@ -10,6 +10,7 @@ import { useContent } from "./content-client";
 import { COURSE_IDS } from "./content";
 import { roomCollection } from "./room";
 import { isRestoring } from "./account/restoring";
+import { addLearnDay, learnReward, learnStreak } from "./streak";
 
 /* ------------------------------------------------------------------ */
 /* Dates                                                               */
@@ -206,7 +207,9 @@ type RetentionState = {
   missionsDone: number;
   counters: Partial<Record<Counter, number>>; // lifetime counters
   achClaimed: string[];
+  learnDays: string[]; // days something was learned, see lib/streak.ts
   levelUp: number | null; // level just reached (UI banner)
+  learned: { streak: number; coins: number } | null; // first thing learned today (UI banner)
 };
 
 type Actions = {
@@ -218,7 +221,12 @@ type Actions = {
   claimAchievement: (id: string) => void;
   addXp: (n: number) => void;
   clearLevelUp: () => void;
+  learn: () => void; // something was learned: only the first time each day counts
+  clearLearned: () => void;
 };
+
+/** Counters that are learning, not just play. Lessons, monsters, exams and field missions call `learn` themselves. */
+const LEARNING = new Set<Counter>(["book", "pizza", "lab", "story"]);
 
 const initial: RetentionState = {
   xp: 0,
@@ -235,7 +243,9 @@ const initial: RetentionState = {
   missionsDone: 0,
   counters: {},
   achClaimed: [],
+  learnDays: [],
   levelUp: null,
+  learned: null,
 };
 
 export const useRetention = create<RetentionState & Actions>()(
@@ -264,6 +274,7 @@ export const useRetention = create<RetentionState & Actions>()(
           progress: { ...s.progress, [c]: (s.progress[c] ?? 0) + n },
           counters: { ...s.counters, [c]: (s.counters[c] ?? 0) + n },
         });
+        if (LEARNING.has(c)) get().learn();
       },
       claimMission: (id) => {
         const s = get();
@@ -297,12 +308,23 @@ export const useRetention = create<RetentionState & Actions>()(
         }
       },
       clearLevelUp: () => set({ levelUp: null }),
+      learn: () => {
+        const day = today();
+        const before = get().learnDays;
+        if (before.includes(day)) return;
+        const learnDays = addLearnDay(before, day);
+        const streak = learnStreak(learnDays, day);
+        const coins = learnReward(streak);
+        set({ learnDays, learned: { streak, coins } });
+        useStore.getState().addCoins(coins); // the banner shows them
+      },
+      clearLearned: () => set({ learned: null }),
     }),
     {
       name: "metaverse-academy-retention-v1",
       partialize: (s) => {
-        const { levelUp: _ignored, ...rest } = s;
-        void _ignored;
+        const { levelUp: _banner, learned: _banner2, ...rest } = s;
+        void [_banner, _banner2];
         return Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== "function")) as Partial<RetentionState>;
       },
     },
@@ -362,6 +384,7 @@ export function installTracking() {
     }
     const lessons = Object.keys(st.completedLessons).length - Object.keys(prev.completedLessons).length;
     if (lessons > 0) r().track("lesson", lessons);
+    if (Object.keys(st.certificates).length > Object.keys(prev.certificates).length) r().learn();
     if (st.stamps.length > prev.stamps.length) r().track("stamp", st.stamps.length - prev.stamps.length);
     if (st.emote && st.emote !== prev.emote) r().track("emote");
     if (st.panel !== prev.panel) {
@@ -375,6 +398,10 @@ export function installTracking() {
         r().track("hall");
       }
     }
+  });
+
+  const unsubField = useAdventure.subscribe((a, prev) => {
+    if (!isRestoring() && a.fieldDone.length > prev.fieldDone.length) r().learn();
   });
 
   let seenChat = new Set(usePeers.getState().chat.map((c) => c.id));
@@ -392,6 +419,7 @@ export function installTracking() {
   return () => {
     installed = false;
     unsubMain();
+    unsubField();
     unsubChat();
     clearInterval(timer);
   };

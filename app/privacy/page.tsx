@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <ul className="list-inside list-disc">
             <li>별명과 캐릭터 꾸미기 (별명에는 진짜 이름을 쓰지 마세요)</li>
             <li>강의 진도, 시험 점수, 수료증, 게임 최고 점수</li>
-            <li>코인, 아이템, 여권 도장과 받은 날짜, 출석과 미션 기록, 명상과 집중 시간</li>
+            <li>코인, 아이템, 여권 도장과 받은 날짜, 출석과 미션 기록, 학습한 날짜, 명상과 집중 시간</li>
             <li>초대 링크로 왔다면 초대한 친구의 별명</li>
           </ul>
           <p className="mt-2">학습 코드는 원래 글자를 알아볼 수 없게 바꿔서 저장해요. 그래서 잃어버린 코드를 저희가 찾아 드릴 수는 없어요.</p>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 className="font-bold text-ink">방문 통계</h2>
-          <p>어떤 관이 인기 있는지 알아보려고 방문한 페이지, 연 건물, 나간 곳을 Vercel 방문 통계로 세요. 별명과 학습 기록은 통계로 보내지 않아요.</p>
+          <p>어떤 관이 인기 있는지 알아보려고 방문한 페이지, 연 건물, 나간 곳, 처음 온 사람이 첫 강의를 어느 단계까지 했는지를 Vercel 방문 통계로 세요. 별명과 학습 기록은 통계로 보내지 않아요.</p>
         </section>
         <section>
           <h2 className="font-bold text-ink">로그인을 지키기 위한 정보</h2>
