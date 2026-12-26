@@ -1,45 +1,39 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cachedFeed, fetchFeed } from "@/lib/feed-client";
+import type { Feed } from "@/lib/feeds";
 import { speakEn } from "@/lib/speech";
+import { LifeQuiz, LifeQuizCard } from "./LifeQuiz";
 import { Modal } from "./Modal";
 
-type FeedItem = { title: string; sub?: string; link?: string; image?: string; meta?: string; badge?: string; speak?: string };
-type Feed = { title: string; source: string; sourceUrl: string; updatedAt: string; items: FeedItem[]; note?: string };
+/** Windows that also lead to the daily questions. */
+const WITH_QUIZ = /^(weather|money|onthisday|news-.*)$/;
 
-const cache = new Map<string, { at: number; feed: Feed }>();
-
-/** Live information pulled from the web through /api/feed/<id>. */
 export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: string }) {
-  const hit = cache.get(id);
-  const [feed, setFeed] = useState<Feed | null>(hit && Date.now() - hit.at < 300_000 ? hit.feed : null);
+  const [feed, setFeed] = useState<Feed | null>(() => cachedFeed(id));
   const [error, setError] = useState<string | null>(null);
+  const [quiz, setQuiz] = useState(false);
 
   useEffect(() => {
     if (feed) return;
     let alive = true;
-    fetch(`/api/feed/${id}`)
-      .then(async (r) => {
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error ?? "불러오지 못했어요");
-        return j as Feed;
-      })
-      .then((f) => {
-        cache.set(id, { at: Date.now(), feed: f });
-        if (alive) setFeed(f);
-      })
+    fetchFeed(id)
+      .then((f) => alive && setFeed(f))
       .catch((e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
   }, [id, feed]);
 
+  if (quiz) return <LifeQuiz onBack={() => setQuiz(false)} />;
   return (
     <Modal title={feed?.title ?? fallbackTitle} wide>
       {!feed && !error && <div className="py-16 text-center text-lg font-semibold text-slate-500">최신 정보를 가져오는 중... ⏳</div>}
       {error && <div className="py-16 text-center text-lg font-semibold text-rose-500">😢 {error}</div>}
       {feed && (
         <div className="space-y-3">
+          {WITH_QUIZ.test(id) && <LifeQuizCard onStart={() => setQuiz(true)} />}
           {feed.note && <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">{feed.note}</p>}
           <ul className="divide-y divide-slate-100">
             {feed.items.map((it, i) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { speakEn } from "@/lib/speech";
 import {
   LANDMARKS,
@@ -17,6 +18,8 @@ import { FieldMission, FieldMissionCard } from "./FieldMission";
 import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
+import { WalkList, WalkStrip } from "./Walks";
+import { TrainPlayCard, TrainPlay } from "./TrainPlayCard";
 import { Button, Modal } from "./Modal";
 import { RidePicker } from "./RidePicker";
 
@@ -50,6 +53,8 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
     ride();
   };
   const go = (l: (typeof LANDMARKS)[number]) => leave(() => rideToLandmark(l));
+  const [driving, setDriving] = useState(false);
+  if (driving) return <TrainPlay onBack={() => setDriving(false)} />;
   return (
     <Modal title={TITLE[via]}>
       <p className="mb-4 text-slate-600">
@@ -93,6 +98,22 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           <span>⛳ 놀이섬 가기</span>
           <span className="text-sm font-medium text-slate-600">파크 골프, 축구, 트램펄린, 미로</span>
         </button>
+      )}
+      {!query && via === "station" && (
+        <div className="mb-4">
+          <TrainPlayCard onStart={() => setDriving(true)} />
+        </div>
+      )}
+      {!query && (
+        <details className="group mb-4 rounded-2xl border border-slate-200 p-4">
+          <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-2 font-bold text-ink">
+            <span>🥾 주제별 산책 코스 6개</span>
+            <ChevronDown size={18} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-3">
+            <WalkList onGo={go} />
+          </div>
+        </details>
       )}
       {!query && <FieldMissionList onGo={go} />}
       <input
@@ -269,6 +290,14 @@ export function LandmarkPanel({ id }: { id: string }) {
         <div ref={quiz}>
           <LandmarkQuiz l={l} open={quizOpen} onOpen={() => setQuizOpen(true)} stamp={stamped ? passport : stampButton} />
         </div>
+        <WalkStrip
+          l={l}
+          onPhoto={() => takePhoto(l.id)}
+          onGo={(next) => {
+            setPanel(null);
+            rideToLandmark(next);
+          }}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setPanel("travel")}>
             ✈️ 다른 명소

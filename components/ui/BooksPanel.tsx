@@ -66,7 +66,7 @@ const good = () => [523, 659, 784].forEach((f, i) => blip(f, 0.12, { when: i * 0
 const bad = () => blip(240, 0.22, { to: 170, type: "triangle", gain: 0.1 });
 
 /** Reads English aloud and tells which word is being said, on devices that report it. */
-function useReader(rate: number) {
+export function useReader(rate: number) {
   const [at, setAt] = useState<number | null>(null);
   const read = useCallback(
     (text: string, slow = false) => {
@@ -173,7 +173,7 @@ function Words({ text, at, onWord }: { text: string; at: number | null; onWord: 
   );
 }
 
-function ListenButtons({ text, reader }: { text: string; reader: Reader }) {
+export function ListenButtons({ text, reader }: { text: string; reader: Reader }) {
   const cls = "flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 font-semibold text-ink transition hover:bg-slate-200";
   return (
     <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ function SayStage({ book, reader, onDone }: { book: Book; reader: Reader; onDone
 }
 
 /** Hear the line, say it, and compare your own voice with it. Nobody marks it. */
-function SayLine({ line, n, of, reader, onNext }: { line: Book["say"][number]; n: number; of: number; reader: Reader; onNext: () => void }) {
+export function SayLine({ line, n, of, reader, onNext, endLabel = "책 덮기" }: { line: Book["say"][number]; n: number; of: number; reader: Reader; onNext: () => void; endLabel?: string }) {
   const memo = useVoiceMemo();
   const { read, at } = reader;
   const [mic] = useState(canRecord);
@@ -336,7 +336,7 @@ function SayLine({ line, n, of, reader, onNext }: { line: Book["say"][number]; n
         : recording
           ? "듣고 있어요. 다 말하면 다시 눌러요."
           : recorded
-            ? "내 소리와 책 소리를 번갈아 들어 봐요."
+            ? "내 소리와 들려준 소리를 번갈아 들어 봐요."
             : "마이크를 누르고 따라 말해요. 녹음은 저장하지 않고 이 창을 닫으면 사라져요.";
   return (
     <div className="text-center">
@@ -384,7 +384,7 @@ function SayLine({ line, n, of, reader, onNext }: { line: Book["say"][number]; n
         {hint}
       </p>
       <Button onClick={onNext} disabled={recording || memo.state === "asking"} className="mt-2 min-h-14 w-full text-lg short:min-h-12">
-        {n + 1 === of ? "책 덮기" : "다음 문장"}
+        {n + 1 === of ? endLabel : "다음 문장"}
       </Button>
     </div>
   );

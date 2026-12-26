@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { ANIMALS, type AnimalKind } from "./animals";
 import { BOOKS, asQuiz } from "./bookStories";
 import type { Content } from "./content";
 import { courseList, useContent } from "./content-client";
 import { courseKind, type CourseKind, type QuizQuestion } from "./courses";
 import { today, useStore } from "./store";
+import { zooQuiz } from "./zooCards";
 
 /**
  * Review monsters: a quiz question you got wrong comes back on campus a few days later.
@@ -76,6 +78,7 @@ export const useReview = create<State>()(
 type Source = { q: QuizQuestion; kind: CourseKind; from: string };
 export type Monster = Source & { key: string; step: number; last: boolean };
 
+const animalName = (id: AnimalKind) => ANIMALS.find((a) => a.id === id)!.name;
 const sources = new WeakMap<Content, Map<string, Source>>();
 function sourcesOf(content: Content) {
   let map = sources.get(content);
@@ -91,6 +94,10 @@ function sourcesOf(content: Content) {
         const q = asQuiz(p);
         map.set(questionKey(q), { q, kind: "english", from: `그림책 · ${b.ko}` });
       }
+    for (const a of ANIMALS) {
+      const q = zooQuiz(a.id, animalName);
+      map.set(questionKey(q), { q, kind: "english", from: `동물 관찰 카드 · ${a.name}` });
+    }
     sources.set(content, map);
   }
   return map;

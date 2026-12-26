@@ -8,6 +8,7 @@ import { ALBUM_MAX, POSTCARD_REWARD } from "@/lib/postcard";
 import { deleteCard, listCards, type SavedCard } from "@/lib/postcardAlbum";
 import { useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
+import { WalkList } from "./Walks";
 import { downloadImage, sharePostcard } from "./PostcardPanel";
 
 const INK: Record<Region, string> = {
@@ -38,30 +39,48 @@ export function InkStamp({ l, day, fresh }: { l: Landmark; day?: string; fresh?:
   );
 }
 
-/** The passport: stamps by continent, and the album of postcards. */
+/** The passport: stamps by continent, themed walks, and the album of postcards. */
 export function PassportPanel({ tab }: { tab: "passport" | "album" }) {
   const setPanel = useStore((s) => s.setPanel);
+  const [walks, setWalks] = useState(false);
+  const now = walks ? "walks" : tab;
   return (
     <Modal title="🛂 내 여권">
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
         {(
           [
             ["passport", "여권 도장"],
+            ["walks", "산책 코스"],
             ["album", "엽서첩"],
           ] as const
         ).map(([id, label]) => (
           <button
             key={id}
             role="tab"
-            aria-selected={tab === id}
-            onClick={() => setPanel(id)}
-            className={`min-h-11 rounded-lg font-semibold transition ${tab === id ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
+            aria-selected={now === id}
+            onClick={() => {
+              setWalks(id === "walks");
+              if (id !== "walks") setPanel(id);
+            }}
+            className={`min-h-11 rounded-lg font-semibold transition ${now === id ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {tab === "passport" ? <Stamps /> : <Album />}
+      {now === "walks" ? (
+        <WalkList
+          onGo={(l) => {
+            if (useStore.getState().nearby === `landmark:${l.id}`) return setPanel(`landmark:${l.id}`);
+            setPanel(null);
+            rideToLandmark(l);
+          }}
+        />
+      ) : now === "passport" ? (
+        <Stamps />
+      ) : (
+        <Album />
+      )}
     </Modal>
   );
 }
