@@ -20,6 +20,10 @@ export const SECTIONS = {
   sea: { key: "metaverse-academy-sea-v1", label: "배·서핑" },
   band: { key: "metaverse-academy-band-v1", label: "합주" },
   story: { key: "metaverse-academy-story-v1", label: "마을 이야기" },
+  life: { key: "metaverse-academy-life-v1", label: "생활 퀴즈" },
+  zoo: { key: "metaverse-academy-zoo-notes-v1", label: "동물 관찰 카드" },
+  mind: { key: "metaverse-academy-mind-v1", label: "마음 산책" },
+  train: { key: "metaverse-academy-train-v1", label: "기차 명령" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

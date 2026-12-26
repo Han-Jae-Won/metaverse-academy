@@ -10,6 +10,7 @@ import { PhraseList } from "./Listen";
 import { progressOf, useStore } from "@/lib/store";
 import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
+import { TrainPlay, TrainPlayCard } from "./TrainPlayCard";
 import { PythonRunner } from "./PythonRunner";
 
 /** The course building: pick one of the hall's courses (if it has several), then its lessons. */
@@ -65,6 +66,9 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
   const setPanel = useStore((s) => s.setPanel);
   const [lesson, setLesson] = useState<Lesson | null>(first ?? null);
   const progress = progressOf(courseId, completed);
+  const [driving, setDriving] = useState(false);
+
+  if (driving) return <TrainPlay onBack={() => setDriving(false)} />;
 
   if (lesson) {
     return (
@@ -117,6 +121,11 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
           <>모든 강의를 완료하고 수료증 홀에서 기말 시험({passPct}점 이상)을 통과하면 수료증을 받아요.</>
         )}
       </div>
+      {courseId === "python" && (
+        <div className="mt-4">
+          <TrainPlayCard onStart={() => setDriving(true)} />
+        </div>
+      )}
       {onBack && (
         <div className="mt-4">
           <Button variant="ghost" onClick={onBack}>

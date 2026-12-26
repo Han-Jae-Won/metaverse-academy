@@ -3,14 +3,14 @@
 import { fitText, font, loadFont } from "./cardArt";
 import type { CardStyle } from "./postcard";
 
-export type CardText = { place: string; city: string; flag: string; emoji: string; name: string; date: string; message: string; stamped: boolean };
+export type CardText = { place: string; city: string; flag: string; emoji: string; name: string; date: string; message: string; stamped: boolean; /** A finished themed walk this place belongs to. */ walk?: string };
 
 const PAD = 44;
 const FOOT = 236;
 
 /** Draws a finished postcard: photo on top, writing on the left, stamp and postmark on the right. */
 export async function drawPostcard(cv: HTMLCanvasElement, photo: HTMLImageElement, style: CardStyle, t: CardText) {
-  await loadFont(`${t.place}${t.name}${t.message}${t.city}메타버스 학원 여권 도장`);
+  await loadFont(`${t.place}${t.name}${t.message}${t.city}메타버스 학원 여권 도장 산책 완주 ${t.walk ?? ""}`);
   const W = photo.naturalWidth + PAD * 2;
   const H = photo.naturalHeight + PAD + FOOT;
   cv.width = W;
@@ -20,6 +20,7 @@ export async function drawPostcard(cv: HTMLCanvasElement, photo: HTMLImageElemen
   g.fillRect(0, 0, W, H);
   edge(g, style, W, H);
   g.drawImage(photo, PAD, PAD, photo.naturalWidth, photo.naturalHeight);
+  if (t.walk) ribbon(g, t.walk, PAD, PAD + 28);
 
   const top = H - FOOT;
   const right = W - PAD;
@@ -35,6 +36,27 @@ export async function drawPostcard(cv: HTMLCanvasElement, photo: HTMLImageElemen
 
   postage(g, right - stampW, top + 32, stampW, 156, t);
   if (t.stamped) postmark(g, right - stampW - 26, top + 122, 62, t, style);
+}
+
+/** A flag over the corner of the photo that names the finished walk. */
+function ribbon(g: CanvasRenderingContext2D, walk: string, x: number, y: number) {
+  const text = `${walk} 완주`;
+  const h = 64;
+  g.font = font(800, 32);
+  const w = g.measureText(text).width + 74;
+  g.fillStyle = "#1f6f5c";
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + w, y);
+  g.lineTo(x + w - 22, y + h / 2);
+  g.lineTo(x + w, y + h);
+  g.lineTo(x, y + h);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "#ffffff";
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  g.fillText(text, x + 24, y + h / 2 + 1);
 }
 
 function edge(g: CanvasRenderingContext2D, style: CardStyle, W: number, H: number) {

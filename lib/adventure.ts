@@ -6,6 +6,7 @@ import { LANDMARKS, LANDMARK_REWARD, REGIONS, viewDir, viewPoint, type Landmark,
 import { PROMENADE_GAP, PROMENADE_R, clearOfTransit } from "./world/map";
 import { useStore, today } from "./store";
 import { FIELD_REWARD } from "./fieldMissions";
+import { WALK_REWARD, walkComplete, type Walk } from "./walks";
 
 /**
  * Exploration extras kept apart from the main store:
@@ -26,12 +27,16 @@ type State = {
   stampDays: Record<string, string>;
   /** Landmarks with a postcard in the album at least once. */
   postcards: string[];
+  /** Day each themed walk got its stamp, by walk id. */
+  walkDays: Record<string, string>;
   treasure: { date: string; got: number[] };
   passQuiz: (landmarkId: string) => void;
   passField: (landmarkId: string) => void;
   /** Stamps the passport. Earned by passing the quiz of the place. */
   stampPassport: (l: Landmark) => void;
   checkRegion: (region: Region) => void;
+  /** Stamps a walk whose three places all have a passport stamp. */
+  stampWalk: (w: Walk) => void;
   collectTreasure: (i: number) => void;
 };
 
@@ -43,6 +48,7 @@ export const useAdventure = create<State>()(
       badges: [],
       stampDays: {},
       postcards: [],
+      walkDays: {},
       treasure: { date: "", got: [] },
       passQuiz: (id) => {
         if (get().quizDone.includes(id)) return;
@@ -69,6 +75,11 @@ export const useAdventure = create<State>()(
         const r = REGIONS.find((x) => x.id === region)!;
         setTimeout(() => useStore.getState().addCoins(REGION_BONUS, `${r.emoji} ${r.name} 일주 완성! 🏅`), 1300);
       },
+      stampWalk: (w) => {
+        if (get().walkDays[w.id] || !walkComplete(w, useStore.getState().stamps)) return;
+        set({ walkDays: { ...get().walkDays, [w.id]: today() } });
+        useStore.getState().addCoins(WALK_REWARD, `${w.name} 완주! ${w.emoji}`);
+      },
       collectTreasure: (i) => {
         const d = today();
         const cur = get().treasure.date === d ? get().treasure.got : [];
@@ -79,7 +90,7 @@ export const useAdventure = create<State>()(
         if (got.length === TREASURE_COUNT) setTimeout(() => useStore.getState().addCoins(TREASURE_ALL_BONUS, "오늘의 보물 전부 찾았어요! 🏆"), 1300);
       },
     }),
-    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, fieldDone: s.fieldDone, badges: s.badges, stampDays: s.stampDays, postcards: s.postcards, treasure: s.treasure }) },
+    { name: "metaverse-academy-adventure-v1", partialize: (s) => ({ quizDone: s.quizDone, fieldDone: s.fieldDone, badges: s.badges, stampDays: s.stampDays, postcards: s.postcards, walkDays: s.walkDays, treasure: s.treasure }) },
   ),
 );
 

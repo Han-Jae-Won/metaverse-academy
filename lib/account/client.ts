@@ -16,6 +16,10 @@ import { useLeisure } from "../leisure";
 import { useSea } from "../seaPlay";
 import { useBand } from "../band";
 import { useStory } from "../story";
+import { useLifeQuiz } from "../lifeQuiz";
+import { useMindWalk } from "../mindWalk";
+import { useTrainNotes } from "../trainNotes";
+import { useZooNotes } from "../zooNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -69,6 +73,10 @@ const STORES = {
   sea: useSea,
   band: useBand,
   story: useStory,
+  life: useLifeQuiz,
+  zoo: useZooNotes,
+  mind: useMindWalk,
+  train: useTrainNotes,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;
