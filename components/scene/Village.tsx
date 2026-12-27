@@ -8,7 +8,7 @@ import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
-import { seeded } from "./layout";
+import { hasYard, seeded } from "./layout";
 import { ROAD_WIDTH } from "@/lib/traffic";
 import { Lanes, NearLabel, RingRoad } from "./Islands";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
@@ -23,7 +23,7 @@ const STONE = "#b9b3a8";
 
 /** Everything around the campus: cottages, market, fair, flower field and beach. */
 export function Village({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
-  const lanes = useMemo(() => villageLanes(hall.kind === "meditation"), [hall]);
+  const lanes = useMemo(() => villageLanes(hasYard(hall)), [hall]);
   return (
     <>
       <Lanes lines={lanes} />

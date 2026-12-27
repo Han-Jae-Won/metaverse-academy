@@ -4,6 +4,7 @@ export const FEED_IDS = [
   "trend-kr", "trend-us", "trend-gb", "trend-jp", "trend-fr", "trend-br", "trend-tech", "trend-hn",
   "news-top", "news-science", "news-tech", "news-health", "news-sports", "news-culture", "news-money", "news-world",
   "news-en", "news-en-kids", "news-en-science", "news-en-tech", "news-en-culture",
+  "news-ai", "news-ai-life", "news-ai-words",
 ] as const;
 export type FeedId = (typeof FEED_IDS)[number];
 export const isFeedId = (id: string): id is FeedId => (FEED_IDS as readonly string[]).includes(id);
@@ -32,6 +33,12 @@ export const FEED_TABS: Partial<Record<FeedId, FeedTab[]>> = {
     { id: "news-sports", label: "스포츠" },
     { id: "news-culture", label: "문화" },
     { id: "news-money", label: "경제" },
+  ],
+  "news-ai-life": [
+    { id: "news-ai-life", label: "생활·과학" },
+    { id: "news-ai", label: "전체" },
+    { id: "news-ai-words", label: "요즘 AI 낱말" },
+    { id: "news-en-tech", label: "영어 기술 뉴스" },
   ],
   "news-en": [
     { id: "news-en", label: "세계" },

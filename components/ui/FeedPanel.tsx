@@ -59,7 +59,7 @@ export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: st
   );
 }
 
-function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
+export function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
   const [feed, setFeed] = useState<Feed | null>(() => cachedFeed(id));
   const [error, setError] = useState(false);
 

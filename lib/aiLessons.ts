@@ -1,9 +1,9 @@
 /**
- * What the AI hall teaches. No AI service is called: the fruit and sentence machines below really learn, in the browser,
+ * What the AI hall teaches. No AI service is called: the machines below, in aiDraw.ts, robotDog.ts and aiGames.ts really learn, in the browser,
  * and the answers in "부탁 잘하기" and "답 확인하기" were written by hand (the windows say so).
  */
-export type AiRoom = "teach" | "words" | "use";
-export type AiMissionId = "draw" | "fruit" | "next" | "mix" | "ask" | "check" | "secret";
+export type AiRoom = "teach" | "words" | "use" | "play" | "now";
+export type AiMissionId = "draw" | "fruit" | "next" | "mix" | "ask" | "check" | "secret" | "dog" | "rps" | "twenty" | "news";
 export type AiMission = {
   id: AiMissionId;
   room: AiRoom;
@@ -20,6 +20,8 @@ export const AI_ROOMS: Record<AiRoom, { name: string; line: string }> = {
   teach: { name: "AI 가르치기 교실", line: "AI에게 보기를 보여 주고, 무엇을 배웠는지 시험해 봐요." },
   words: { name: "말 잇기 AI 연구실", line: "글을 쓰는 AI가 다음 말을 어떻게 고르는지 알아봐요." },
   use: { name: "AI 사용 연습실", line: "AI에게 잘 부탁하고, 답을 확인하고, 내 정보를 지켜요." },
+  play: { name: "로봇 놀이터", line: "로봇 강아지를 훈련시키고, AI와 놀이로 겨뤄요." },
+  now: { name: "AI 소식실", line: "오늘 올라온 진짜 AI 소식을 읽고, 소식에 나오는 낱말을 익혀요." },
 };
 
 export const AI_MISSIONS: AiMission[] = [
@@ -85,6 +87,42 @@ export const AI_MISSIONS: AiMission[] = [
     learned: "이름, 주소, 전화번호, 비밀번호와 다른 사람의 사진은 AI에게 주지 않아요. 헷갈리면 믿을 수 있는 어른에게 먼저 물어봐요.",
     word: { en: "privacy", ko: "사생활, 개인정보 보호" },
     say: { en: "Keep your privacy safe.", ko: "내 개인정보를 안전하게 지켜요." },
+  },
+  {
+    id: "dog",
+    room: "play",
+    name: "로봇 강아지 훈련",
+    line: "상과 벌로 길을 스스로 찾게 가르쳐요.",
+    learned: "상을 많이 받는 쪽으로 스스로 배우는 것을 '강화 학습'이라고 해요. 상을 잘못 정하면 엉뚱한 것을 배우기 때문에, 무엇에 상을 줄지 잘 정해야 해요.",
+    word: { en: "reward", ko: "상, 보상" },
+    say: { en: "The robot dog gets a reward.", ko: "로봇 강아지가 상을 받아요." },
+  },
+  {
+    id: "rps",
+    room: "play",
+    name: "AI와 가위바위보",
+    line: "AI가 내 버릇을 찾아 다음 손을 맞혀요.",
+    learned: "AI는 지나간 기록에서 되풀이되는 버릇을 찾아 앞일을 짐작해요. 버릇이 없으면 잘 맞히지 못해요.",
+    word: { en: "pattern", ko: "규칙, 되풀이되는 모양" },
+    say: { en: "The AI looks for a pattern.", ko: "AI는 되풀이되는 모양을 찾아요." },
+  },
+  {
+    id: "twenty",
+    room: "play",
+    name: "AI 스무고개",
+    line: "좋은 질문 몇 개로 동물을 알아맞혀요.",
+    learned: "남은 것을 반으로 나누는 질문을 하면 몇 번 만에 답을 찾을 수 있어요. 이렇게 물어보며 갈라 가는 방법을 '의사 결정 나무'라고 해요.",
+    word: { en: "question", ko: "질문" },
+    say: { en: "Ask a good question.", ko: "좋은 질문을 해 보세요." },
+  },
+  {
+    id: "news",
+    room: "now",
+    name: "오늘의 AI 낱말",
+    line: "오늘 올라온 소식 제목의 빈칸을 채워요.",
+    learned: "AI 소식은 날마다 바뀌지만 자주 나오는 낱말은 비슷해요. 제목만 보고 믿지 말고, 누가 언제 쓴 글인지 기사에서 확인해요.",
+    word: { en: "news", ko: "소식, 뉴스" },
+    say: { en: "I read the AI news today.", ko: "나는 오늘 AI 소식을 읽었어요." },
   },
 ];
 export const missionOf = (id: AiMissionId) => AI_MISSIONS.find((m) => m.id === id)!;
@@ -325,7 +363,7 @@ export const SECRET_CARDS: { text: string; ok: boolean; why: string }[] = [
 /* ---------------- last question of each machine ---------------- */
 
 export type LastQuestion = { ask: string; choices: string[]; answer: number; again: string };
-export const LAST: Record<"draw" | "fruit" | "next" | "mix", LastQuestion> = {
+export const LAST: Record<"draw" | "fruit" | "next" | "mix" | "dog" | "rps" | "twenty", LastQuestion> = {
   draw: {
     ask: "AI는 왜 네모를 보고도 네모라고 하지 않았을까요?",
     choices: ["네모를 싫어해서", "네모를 배운 적이 없어서", "그림이 작아서"],
@@ -349,5 +387,23 @@ export const LAST: Record<"draw" | "fruit" | "next" | "mix", LastQuestion> = {
     choices: ["거짓말로 속이고 싶어서", "말을 이을 때 사실인지는 확인하지 않아서", "글을 거꾸로 읽어서"],
     answer: 1,
     again: "두 문장이 어디에서 이어 붙었는지 떠올려 봐요.",
+  },
+  dog: {
+    ask: "강아지는 왜 뼈다귀를 두고 간식 그릇 옆만 맴돌았을까요?",
+    choices: ["길을 잊어버려서", "간식을 자꾸 먹는 쪽이 상을 더 많이 받아서", "뼈다귀가 싫어져서"],
+    answer: 1,
+    again: "간식 그릇을 놓은 뒤에 상이 어떻게 달라졌는지 떠올려 봐요.",
+  },
+  rps: {
+    ask: "AI가 내 손을 가장 잘 맞히는 때는 언제일까요?",
+    choices: ["손을 빨리 낼 때", "아무렇게나 섞어 낼 때", "같은 순서로 자꾸 낼 때"],
+    answer: 2,
+    again: "AI가 무엇을 보고 짐작했다고 말했는지 떠올려 봐요.",
+  },
+  twenty: {
+    ask: "열여섯 마리 가운데 하나를 찾을 때, 첫 질문으로 가장 좋은 것은?",
+    choices: ["동물을 반쯤 나누는 질문", "한 마리만 맞는 질문", "모두 '네'라고 답할 질문"],
+    answer: 0,
+    again: "질문 하나로 동물이 많이 지워진 때를 떠올려 봐요.",
   },
 };

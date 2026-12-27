@@ -84,6 +84,7 @@ const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.Countr
 const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
 const PackingPanel = dynamic(() => import("./PackingPanel").then((m) => m.PackingPanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
+const RobotPanel = dynamic(() => import("./RobotPanel").then((m) => m.RobotPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
 const MIND_STATUS = "🧘 명상 중";
@@ -126,6 +127,9 @@ const PANELS: Record<string, PanelEntry> = {
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },
+  "ai:play": { open: () => <AiPanel key="play" room="play" />, label: "🐕 로봇 놀이터", action: "놀기", status: AI_STATUS },
+  "ai:now": { open: () => <AiPanel key="now" room="now" />, label: "📡 AI 소식실", action: "소식 보기", status: AI_STATUS },
+  "ai:robot": { open: () => <RobotPanel />, label: "🤖 내 로봇", action: "꾸미기" },
   "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
 
   countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
@@ -212,7 +216,7 @@ function split(panel: string): [string, string] {
 }
 
 export function panelOf(panel: string | null): PanelEntry | undefined {
-  return panel ? PANELS[split(panel)[0]] : undefined;
+  return panel ? (PANELS[panel] ?? PANELS[split(panel)[0]]) : undefined;
 }
 
 export function renderPanel(panel: string, hall: Hall): ReactNode {

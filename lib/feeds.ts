@@ -369,6 +369,13 @@ const korean = (title: string, topic?: string): Source => ({
   sourceUrl: `https://news.google.com/?${GN}`,
   load: () => googleNews(`https://news.google.com/rss${topic ? `/headlines/section/topic/${topic}` : ""}?${GN}`),
 });
+/** Korean news of the last days with these words in it. */
+const search = (title: string, words: string): Source => ({
+  title,
+  source: "Google 뉴스",
+  sourceUrl: `https://news.google.com/search?q=${encodeURIComponent(words)}&${GN}`,
+  load: () => googleNews(`https://news.google.com/rss/search?q=${encodeURIComponent(words)}&${GN}`),
+});
 const english = (title: string, section: string, page: string): Source => ({
   title,
   source: "BBC",
@@ -416,6 +423,9 @@ const SOURCES: Record<FeedId, Source> = {
   "news-culture": korean("📰 문화 뉴스", "ENTERTAINMENT"),
   "news-money": korean("📰 경제 뉴스", "BUSINESS"),
   "news-world": korean("🌍 세계 뉴스", "WORLD"),
+  "news-ai": search("🤖 요즘 AI 소식", '"AI" when:1d'),
+  "news-ai-life": search("🤖 요즘 AI 소식", '"AI" (학교 OR 학생 OR 과학 OR 병원 OR 로봇 OR 환경) when:3d'),
+  "news-ai-words": search("🤖 요즘 AI 소식", '"AI 에이전트" OR "피지컬 AI" OR "생성형 AI" OR 챗봇 OR 딥페이크 OR 자율주행 OR 휴머노이드 OR "AI 반도체" when:3d'),
   "news-en": english("🇬🇧 영어 뉴스", "news/world", "news/world"),
   "news-en-kids": english("🇬🇧 어린이 영어 뉴스", "newsround", "newsround"),
   "news-en-science": english("🇬🇧 과학 영어 뉴스", "news/science_and_environment", "news/science_and_environment"),
