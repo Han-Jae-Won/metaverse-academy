@@ -16,7 +16,7 @@ import { LANDMARKS } from "@/lib/landmarks";
 import { GOLF_STATUS } from "@/lib/leisure";
 import { PIZZA_STATUS } from "@/lib/pizza";
 import { RETRO_STATUS } from "@/lib/retro";
-import { SURF_STATUS } from "@/lib/seaPlay";
+import { CLEANUP_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
 import { useStudy } from "@/lib/study";
@@ -47,6 +47,10 @@ const MonsterPanel = dynamic(() => import("./MonsterPanel").then((m) => m.Monste
 const FishingPanel = dynamic(() => import("./FishingPanel").then((m) => m.FishingPanel), { ssr: false });
 const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), { ssr: false });
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
+const SnorkelPanel = dynamic(() => import("./SnorkelPanel").then((m) => m.SnorkelPanel), { ssr: false });
+const ReefBookPanel = dynamic(() => import("./SnorkelPanel").then((m) => m.ReefBookPanel), { ssr: false });
+const SwimPanel = dynamic(() => import("./SwimPanel").then((m) => m.SwimPanel), { ssr: false });
+const SeaCleanPanel = dynamic(() => import("./SeaCleanPanel").then((m) => m.SeaCleanPanel), { ssr: false });
 const BandPanel = dynamic(() => import("./BandPanel").then((m) => m.BandPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
@@ -135,6 +139,9 @@ const PANELS: Record<string, PanelEntry> = {
   boat: { act: boardBoat, label: "⛵ 배", action: "타기" },
   ashore: { act: goAshore, label: () => `🏝️ ${zoneOf(useZone.getState().here).name}에`, action: "내리기" },
   surf: { open: () => <SurfPanel />, label: "🏄 서핑", action: "하기", status: SURF_STATUS },
+  snorkel: { open: () => <SnorkelPanel />, label: "🤿 산호초 스노클링", action: "하기", status: SNORKEL_STATUS },
+  swim: { open: () => <SwimPanel />, label: "🏊 바다 수영 레이스", action: "하기", status: SWIM_STATUS },
+  cleanup: { open: () => <SeaCleanPanel />, label: "🐚 바다 정화 · 조개 도감", action: "열기", status: CLEANUP_STATUS },
   golf: { open: () => <GolfPanel />, label: "⛳ 파크 골프", action: "치기", status: GOLF_STATUS },
   "golf:": { open: () => <GolfPanel />, label: (hole) => `⛳ ${hole}번 홀에서`, action: "치기", status: GOLF_STATUS },
 
@@ -154,6 +161,7 @@ const PANELS: Record<string, PanelEntry> = {
   postcard: { open: () => <PostcardPanel /> },
   story: { open: () => <StoryBookPanel /> },
   fishbook: { open: () => <FishBookPanel /> },
+  reefbook: { open: () => <ReefBookPanel /> },
 };
 
 /** "landmark:eiffel" → ["landmark:", "eiffel"], "shop" → ["shop", ""] */

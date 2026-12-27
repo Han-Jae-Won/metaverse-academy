@@ -16,8 +16,8 @@ import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/par
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { BAND_POS } from "@/lib/bandNotes";
 import { BOOK_POS, CAROUSEL, FERRIS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
-import { BERTH, SURF_ENTRY, bottlesOf } from "@/lib/sea";
-import { bottlesGotToday, useSea } from "@/lib/seaPlay";
+import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY, bottlesOf, debrisOf, shellsOf, whalesOf } from "@/lib/sea";
+import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 
@@ -136,19 +136,36 @@ export function Minimap({ children }: { children?: ReactNode }) {
       treasureSpots().forEach(([tx, tz], i) => {
         if (!got.includes(i)) dot(tx, tz, 3.5, "#facc15", "#92400e");
       });
-      // bottles at sea, your boat and the surf beach
+      // bottles, whale spots, ocean debris, beach shells, your boat and beach sports
       const sea = useSea.getState();
+      const d = today();
       const found = bottlesGotToday(sea);
+      const spottedWhales = whalesGotToday(sea);
+      const cleanedDebris = debrisGotToday(sea);
+      const pickedShells = shellsGotToday(sea);
       g.font = "12px sans-serif";
       g.fillStyle = "#0f172a";
-      bottlesOf(today()).forEach(({ at: [bx, bz] }, i) => {
+      bottlesOf(d).forEach(({ at: [bx, bz] }, i) => {
         if (!found.includes(i)) g.fillText("🍾", X(bx), Z(bz));
       });
+      whalesOf(d).forEach(({ at: [wx, wz], species }, i) => {
+        if (!spottedWhales.includes(i)) g.fillText(species.emoji, X(wx), Z(wz));
+      });
+      debrisOf(d).forEach(({ at: [dx, dz] }, i) => {
+        if (!cleanedDebris.includes(i)) g.fillText("♻️", X(dx), Z(dz));
+      });
+      g.font = "10px sans-serif";
+      shellsOf(d).forEach(({ at: [sx, sz] }, i) => {
+        if (!pickedShells.includes(i)) g.fillText("🐚", X(sx), Z(sz));
+      });
+      g.font = "12px sans-serif";
       if (!sea.sailing) {
         const b = sea.moored?.boat ?? BERTH;
         g.fillText("⛵", X(b.x), Z(b.z));
       }
       g.fillText("🏄", X(SURF_ENTRY[0]), Z(SURF_ENTRY[1]));
+      g.fillText("🤿", X(SNORKEL_ENTRY[0]), Z(SNORKEL_ENTRY[1]));
+      g.fillText("🏊", X(SWIM_ENTRY[0]), Z(SWIM_ENTRY[1]));
       // review monsters
       for (const [mx, mz] of monsterSpots.values()) dot(mx, mz, 4, "#a855f7", "#ffffff");
       // roaming animals

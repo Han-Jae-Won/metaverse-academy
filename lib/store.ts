@@ -18,8 +18,8 @@ export type { Certificate, JournalEntry } from "./store-parts/saved";
  * ("course", "games", "breath", "feed:news-top"), plus "plaza", "travel", "station", "airport", "landmark:<id>", "animal:<id>".
  */
 export type PanelId = string | null;
-/** "fish", "golf", "surf" and "band" are poses held while you play, never picked from the emote bar. */
-export type Emote = EmoteId | "fish" | "golf" | "surf" | "band" | null;
+/** "fish", "golf", "surf", "band" and "swim" are poses held while you play, never picked from the emote bar. */
+export type Emote = EmoteId | "fish" | "golf" | "surf" | "band" | "swim" | null;
 
 type Ui = {
   hallId: HallId;

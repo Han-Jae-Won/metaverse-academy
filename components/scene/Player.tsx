@@ -26,10 +26,12 @@ import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
 import { soundState, walk } from "@/lib/soundscape";
 import { pushOut } from "@/lib/traffic";
-import { BOARD, SURF_ENTRY, SURF_SPOT, landing, stepBoat } from "@/lib/sea";
+import { BOARD, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SURF_SPOT, SWIM_ENTRY, SWIM_SPOT, landing, stepBoat } from "@/lib/sea";
 import { boat, surf, useSea } from "@/lib/seaPlay";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { Board, surfer } from "./Surf";
+import { SnorkelGear, snorkelPose } from "./Snorkel";
+import { swimPose } from "./Swim";
 import { Held } from "./BandStage";
 import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
@@ -261,6 +263,44 @@ export function Player() {
       else camera.position.set(s.x - 6.6, 4.8, SURF_SPOT[1] + 11.5);
       surfLook.current += (low - surfLook.current) * Math.min(1, dt * 6);
       camera.lookAt(s.x + (tall ? 5.2 : 3.4), (tall ? -0.6 : 0.7) - surfLook.current, SURF_SPOT[1] + 1);
+      st.setNearby(null);
+      return;
+    }
+    // Coral reef snorkeling: swim freely over the reef while friends see you off the north-east beach.
+    if (st.panel === "snorkel") {
+      const p = snorkelPose();
+      surfing.current = true;
+      moveTarget.current = null;
+      speed.current = p.speed;
+      group.current?.position.set(p.x, p.y, p.z);
+      group.current?.rotation.set(0, p.yaw, 0);
+      const id = usePeers.getState().myId;
+      myPos.x = SNORKEL_ENTRY[0] + 4 + (id.charCodeAt(0) % 6) * 2.2;
+      myPos.z = SNORKEL_ENTRY[1] - 12 - (id.charCodeAt(1) % 4) * 1.6;
+      myPos.h = p.yaw;
+      myPos.m = p.speed;
+      camTarget.current.lerp(tmpV.set(p.x, 0, p.z), Math.min(1, dt * 7));
+      camera.position.set(camTarget.current.x, tall ? 13.5 : 11.5, camTarget.current.z + (tall ? 13.5 : 11.5));
+      camera.lookAt(camTarget.current.x, tall ? -2.4 : -1.2, camTarget.current.z - 1.2);
+      st.setNearby(null);
+      return;
+    }
+    // Open-water buoy swim race: chase view looking north along the buoy lane.
+    if (st.panel === "swim") {
+      const p = swimPose();
+      surfing.current = true;
+      moveTarget.current = null;
+      speed.current = p.speed;
+      group.current?.position.set(p.x, p.y, p.z);
+      group.current?.rotation.set(0, p.yaw, 0);
+      const id = usePeers.getState().myId;
+      myPos.x = SWIM_ENTRY[0] - 4 - (id.charCodeAt(0) % 6) * 2.2;
+      myPos.z = SWIM_ENTRY[1] - 12 - (id.charCodeAt(1) % 4) * 1.6;
+      myPos.h = Math.PI;
+      myPos.m = p.speed;
+      const cx = p.x * 0.72 + SWIM_SPOT[0] * 0.28;
+      camera.position.set(cx, tall ? 8.2 : 6.8, p.z + (tall ? 12.2 : 10.4));
+      camera.lookAt(p.x, tall ? -1.4 : -0.6, p.z - 8.5);
       st.setNearby(null);
       return;
     }
@@ -559,6 +599,9 @@ export function Player() {
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";
     if (!near && moored && Math.hypot(moored.spot[0] - pos.current[0], moored.spot[1] - pos.current[1]) < 2.6) near = "boat";
     if (!near && Math.hypot(SURF_ENTRY[0] - pos.current[0], SURF_ENTRY[1] - pos.current[1]) < 2.4) near = "surf";
+    if (!near && Math.hypot(SNORKEL_ENTRY[0] - pos.current[0], SNORKEL_ENTRY[1] - pos.current[1]) < 2.4) near = "snorkel";
+    if (!near && Math.hypot(SWIM_ENTRY[0] - pos.current[0], SWIM_ENTRY[1] - pos.current[1]) < 2.4) near = "swim";
+    if (!near && Math.hypot(CLEANUP_ENTRY[0] - pos.current[0], CLEANUP_ENTRY[1] - pos.current[1]) < 2.4) near = "cleanup";
     if (!near && Math.hypot(BAND_ENTRY[0] - pos.current[0], BAND_ENTRY[1] - pos.current[1]) < 2.4) near = "band";
 
     if (!near && inPark) {
@@ -586,21 +629,39 @@ export function Player() {
   const golfPose = useLeisure((s) => (s.phase === "aim" || s.phase === "charge" || s.phase === "roll" ? "golf" : s.phase === "done" && s.result?.holed ? "cheer" : null));
   const sailing = useSea((s) => s.sailing);
   const onBoard = useStore((s) => s.panel === "surf");
+  const onSnorkel = useStore((s) => s.panel === "snorkel");
+  const onSwim = useStore((s) => s.panel === "swim");
+  const inSea = sailing || onBoard || onSnorkel || onSwim;
   const onStage = useStore((s) => s.panel === "band");
   const owned = useStore((s) => s.owned);
   const held = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
   const standing = useSea((s) => s.phase === "ride");
-  const activeEmote = onBoard ? (standing ? "surf" : "sit") : sailing ? emote ?? "sit" : isFishing ? "fish" : onStage ? "band" : golfPanel ? golfPose : emote ?? (studyMode !== "idle" ? "sit" : null);
+  const activeEmote = onBoard
+    ? standing
+      ? "surf"
+      : "sit"
+    : onSnorkel || onSwim
+      ? "swim"
+      : sailing
+        ? emote ?? "sit"
+        : isFishing
+          ? "fish"
+          : onStage
+            ? "band"
+            : golfPanel
+              ? golfPose
+              : emote ?? (studyMode !== "idle" ? "sit" : null);
 
   return (
     <>
     <TripVehicle color={color} hat={hat} look={look} />
-    {look.pet && !sailing && !onBoard && <Pet kind={look.pet} follow={group} />}
+    {look.pet && !inSea && <Pet kind={look.pet} follow={group} />}
     <group ref={group} rotation-order="YXZ">
       {sailing && <SailBoat tone={color} />}
       {onBoard && <Board tone={color} />}
       <group position={[0, 0, sailing ? -1.05 : 0]}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
+      {onSnorkel && <SnorkelGear />}
       {onStage && <Held kind={held} />}
       </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>

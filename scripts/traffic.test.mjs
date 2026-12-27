@@ -14,7 +14,7 @@ registerHooks({
   },
 });
 const { LOOP, FIRST_STOP, ROAD_WIDTH, lastStop, movingSolids, pushOut, roadPoint, stepCars, stepShuttle } = await import("../lib/traffic.ts");
-const { CARS, TRAINS, another } = await import("../lib/rides.ts");
+const { CARS, SHIPS, TRAINS, another } = await import("../lib/rides.ts");
 const { PROMENADE_R, RAIL_LINES } = await import("../lib/world/map.ts");
 const { SOLIDS } = await import("../components/scene/villagePlan.ts");
 
@@ -88,7 +88,7 @@ test("walkers are pushed out of a vehicle", () => {
 });
 
 test("the surprise ride is never the same twice in a row", () => {
-  for (const list of [CARS, TRAINS]) {
+  for (const list of [CARS, TRAINS, SHIPS]) {
     let last = null;
     const seen = new Set();
     for (let i = 0; i < 300; i++) {

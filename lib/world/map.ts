@@ -146,14 +146,15 @@ export function offshore(x: number, z: number) {
 export const travelZone = (id: ZoneId): ZoneId => (id === "park" ? "village" : id);
 
 /** How you get from one island to another. */
-export type TripMode = "plane" | "heli" | "balloon" | "train" | "car";
-/** Aircraft a student can ask for. Without a choice, modeBetween decides. */
-export type Craft = "plane" | "heli" | "balloon";
+export type TripMode = "plane" | "heli" | "balloon" | "ship" | "train" | "car";
+/** Craft a student can ask for. Without a choice, modeBetween decides. */
+export type Craft = "plane" | "heli" | "balloon" | "ship";
 export const RIDES: Record<TripMode, { emoji: string; name: string }> = {
   train: { emoji: "🚆", name: "기차" },
   plane: { emoji: "✈️", name: "비행기" },
   heli: { emoji: "🚁", name: "헬리콥터" },
   balloon: { emoji: "🎈", name: "열기구" },
+  ship: { emoji: "🚢", name: "배" },
   car: { emoji: "🚗", name: "자동차" },
 };
 export function modeBetween(from: ZoneId, to: ZoneId): TripMode {
@@ -162,10 +163,141 @@ export function modeBetween(from: ZoneId, to: ZoneId): TripMode {
   if (a === b) return "car";
   return TRAIN_ZONES.includes(a) && TRAIN_ZONES.includes(b) ? "train" : "plane";
 }
-/** The same, with the aircraft the student picked. A plane needs two airports; the other two can go anywhere. */
+/** The same, with the craft the student picked. Planes and ships cross between islands; the other two can go anywhere. */
 export function modeWith(craft: Craft | null, from: ZoneId, to: ZoneId): TripMode {
-  if (!craft || (craft === "plane" && travelZone(from) === travelZone(to))) return modeBetween(from, to);
+  if (!craft || ((craft === "plane" || craft === "ship") && travelZone(from) === travelZone(to))) return modeBetween(from, to);
   return craft;
+}
+
+// ── sea routes for ships ─────────────────────────────────────────────────
+function portOf(id: ZoneId, otherId: ZoneId): { berth: Vec2; drop: Vec2 } {
+  const z = zoneOf(id);
+  const o = zoneOf(otherId);
+  if (id === "village") {
+    const side = o.pos[0] >= 0 ? 1 : -1;
+    return { berth: [side * 9, -92], drop: [0, -68.5] };
+  }
+  const base = Math.atan2(o.pos[1] - z.pos[1], o.pos[0] - z.pos[0]);
+  for (const delta of [0, 0.45, -0.45, 0.85, -0.85, 1.25, -1.25, 1.65, -1.65]) {
+    const a = base + delta;
+    const r = coastR(z, a);
+    const drop: Vec2 = [z.pos[0] + Math.cos(a) * (r - 6), z.pos[1] + Math.sin(a) * (r - 6)];
+    const berth: Vec2 = [z.pos[0] + Math.cos(a) * (r + 16), z.pos[1] + Math.sin(a) * (r + 16)];
+    if (clearOfTransit(drop[0], drop[1], 6) && clearOfTransit(berth[0], berth[1], 8) && offshore(berth[0], berth[1]) >= 12) {
+      return { berth, drop };
+    }
+  }
+  const r = coastR(z, base);
+  return {
+    berth: [z.pos[0] + Math.cos(base) * (r + 16), z.pos[1] + Math.sin(base) * (r + 16)],
+    drop: [z.pos[0] + Math.cos(base) * (r - 6), z.pos[1] + Math.sin(base) * (r - 6)],
+  };
+}
+
+function pushToOpenSea(x: number, z: number, sideHint: number): Vec2 {
+  // village + footbridge + play island form one connected barrier: round it cleanly
+  const blockers: { cx: number; cz: number; minR: (ang: number) => number }[] = [
+    ...ZONES.map((zone) => ({
+      cx: zone.pos[0],
+      cz: zone.pos[1],
+      minR: (ang: number) => coastR(zone, ang) + 22,
+    })),
+    { cx: 0, cz: 82, minR: () => 86 },
+    { cx: 0, cz: -78, minR: () => 15 },
+  ];
+  for (let pass = 0; pass < 4; pass++) {
+    for (const b of blockers) {
+      let dx = x - b.cx;
+      let dz = z - b.cz;
+      let d = Math.hypot(dx, dz);
+      if (d < 1e-3) {
+        dx = sideHint;
+        dz = 0;
+        d = 1;
+      }
+      const want = b.minR(Math.atan2(dz, dx));
+      if (d < want) {
+        x = b.cx + (dx / d) * want;
+        z = b.cz + (dz / d) * want;
+      }
+    }
+    // avoid low railway ramps near stations before the deck rises to 6m
+    for (const l of RAIL_LINES) {
+      const len = Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]);
+      const ux = (l.to[0] - l.from[0]) / len;
+      const uz = (l.to[1] - l.from[1]) / len;
+      const along = (x - l.from[0]) * ux + (z - l.from[1]) * uz;
+      if (along < -4 || along > len + 4 || trackY(Math.max(0, Math.min(len, along)), len) > 5.7) continue;
+      const side = -(x - l.from[0]) * uz + (z - l.from[1]) * ux;
+      if (Math.abs(side) < 7) {
+        const push = ((side === 0 ? sideHint : Math.sign(side)) * 7) - side;
+        x -= uz * push;
+        z += ux * push;
+      }
+    }
+  }
+  return [x, z];
+}
+
+/** Smooth open-sea polyline between two islands, plus a shore landing spot at the destination. */
+export function shipRoute(from: ZoneId, to: ZoneId): { path: Vec2[]; drop: Vec2; length: number } {
+  const a = travelZone(from);
+  const b = travelZone(to);
+  const start = portOf(a, b);
+  const end = portOf(b, a);
+  const sideHint = start.berth[0] + end.berth[0] >= 0 ? 1 : -1;
+  const N = 60;
+  const midCenter: Vec2 = [0, 72];
+  const needsDetour =
+    distToSegment(0, 0, start.berth, end.berth) < 105 ||
+    distToSegment(0, 160, start.berth, end.berth) < 100 ||
+    distToSegment(midCenter[0], midCenter[1], start.berth, end.berth) < 100;
+  const eastWest = Math.abs(end.berth[0] - start.berth[0]) > Math.abs(end.berth[1] - start.berth[1]);
+  const avgZ = (start.berth[1] + end.berth[1]) / 2;
+  const ctrl: Vec2 = !needsDetour
+    ? [(start.berth[0] + end.berth[0]) / 2, avgZ]
+    : eastWest
+      ? [0, avgZ < 72 ? -175 : 310]
+      : [sideHint * 155, 72];
+  const pts: Vec2[] = Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N;
+    const inv = 1 - t;
+    return [
+      inv * inv * start.berth[0] + 2 * inv * t * ctrl[0] + t * t * end.berth[0],
+      inv * inv * start.berth[1] + 2 * inv * t * ctrl[1] + t * t * end.berth[1],
+    ];
+  });
+  for (let iter = 0; iter < 18; iter++) {
+    for (let i = 1; i < N; i++) {
+      const mx = pts[i][0] * 0.4 + (pts[i - 1][0] + pts[i + 1][0]) * 0.3;
+      const mz = pts[i][1] * 0.4 + (pts[i - 1][1] + pts[i + 1][1]) * 0.3;
+      pts[i] = pushToOpenSea(mx, mz, sideHint);
+    }
+  }
+  // subdivide once more and push any chord midpoint that dips near a cape
+  const fine: Vec2[] = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const mid = pushToOpenSea((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, sideHint);
+    fine.push(mid, pts[i + 1]);
+  }
+  let length = 0;
+  for (let i = 1; i < fine.length; i++) length += Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]);
+  return { path: fine, drop: end.drop, length };
+}
+
+/** Position and heading at arc-length distance `s` along a `shipRoute` path. */
+export function shipSample(path: Vec2[], s: number): Vec2 {
+  if (s <= 0) return path[0];
+  let rem = s;
+  for (let i = 1; i < path.length; i++) {
+    const seg = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    if (rem <= seg || i === path.length - 1) {
+      const t = seg > 0 ? Math.min(1, rem / seg) : 0;
+      return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * t, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t];
+    }
+    rem -= seg;
+  }
+  return path[path.length - 1];
 }
 
 // ── keeping the ground clear ─────────────────────────────────────────────

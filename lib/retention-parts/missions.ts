@@ -22,6 +22,10 @@ export type Counter =
   | "lab"
   | "water"
   | "surf"
+  | "snorkel"
+  | "whale"
+  | "swim"
+  | "cleanup"
   | "band"
   | "jam"
   | "bottle"
@@ -60,6 +64,10 @@ export const MISSIONS: MissionDef[] = [
   { id: "water1", counter: "water", target: 1, text: "과학 실험실 화분에 물 주기", emoji: "🪴" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
+  { id: "snorkel2", counter: "snorkel", target: 2, text: "스노클링으로 산호초 생물 2마리 관찰하기", emoji: "🤿" },
+  { id: "whale1", counter: "whale", target: 1, text: "배를 타고 고래·돌고래 관찰하기", emoji: "🐋" },
+  { id: "swim1", counter: "swim", target: 1, text: "바다 수영 부표 레이스 1번 완주하기", emoji: "🏊" },
+  { id: "cleanup2", counter: "cleanup", target: 2, text: "해변 조개를 줍거나 바다 표류물 2개 건지기", emoji: "🐚" },
   { id: "band1", counter: "band", target: 1, text: "광장 무대에서 악기 연주하기", emoji: "🎵" },
   { id: "bottle2", counter: "bottle", target: 2, text: "배를 타고 유리병 편지 2개 찾기", emoji: "🍾" },
   { id: "shop", counter: "shop", target: 1, text: "상점 구경하기", emoji: "🛍️" },

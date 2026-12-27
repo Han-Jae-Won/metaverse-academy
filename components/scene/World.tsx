@@ -35,6 +35,10 @@ import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
 import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
+import { SnorkelScene } from "./Snorkel";
+import { SwimScene } from "./Swim";
+import { BeachActivities, BeachShells, OceanDebris, WhaleSpots } from "./SeaActivities";
+import { CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY } from "@/lib/sea";
 import { BandStage } from "./BandStage";
 import { Waves } from "./Waves";
 import { StreetLamps } from "./StreetLamps";
@@ -55,9 +59,13 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <SeaLife />
       <Waves />
       <Bottles />
+      <WhaleSpots />
+      <OceanDebris />
       <MooredBoat tone={tone} />
       <Wake />
       <SurfScene />
+      <SnorkelScene />
+      <SwimScene />
       <Railways />
       <RailTraffic />
       <Continents />
@@ -72,6 +80,8 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
         <Home hall={hall} lampsOn={lampsOn} />
         <Bridge />
         <SeaSports tone={tone} />
+        <BeachActivities />
+        <BeachShells />
       </WhenNear>
       <WhenNear zone="park">
         <Park lampsOn={lampsOn} />
@@ -237,12 +247,21 @@ function villageTrees(hall: Hall, free: (x: number, z: number) => boolean): Tree
     out.push({ x, z, s: 0.7 + rnd() * 0.6, kind: k < 0.42 ? "pine" : k < 0.8 ? "broad" : k < 0.9 ? "autumn" : "blossom", rot: rnd() * 6 });
   }
   const village = zoneOf("village");
+  const beachEntries = [SURF_ENTRY, SNORKEL_ENTRY, SWIM_ENTRY, CLEANUP_ENTRY];
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2 + rnd() * 0.12;
     const r = coastR(village, a) - 6.4;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (clearOfVillage(x, z, 1.5) && clearOfTransit(x, z, 1.5) && Math.abs(x) > 4 && !nearVillager(x, z, 2.8)) out.push({ x, z, s: 0.95 + rnd() * 0.4, kind: "palm", rot: rnd() * 6 });
+    if (
+      clearOfVillage(x, z, 1.5) &&
+      clearOfTransit(x, z, 1.5) &&
+      Math.abs(x) > 4 &&
+      !nearVillager(x, z, 2.8) &&
+      beachEntries.every(([bx, bz]) => Math.hypot(x - bx, z - bz) > 3.8)
+    ) {
+      out.push({ x, z, s: 0.95 + rnd() * 0.4, kind: "palm", rot: rnd() * 6 });
+    }
   }
   return out;
 }

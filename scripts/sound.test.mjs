@@ -49,9 +49,11 @@ test("경계에 서 있어도 소리가 오락가락하지 않는다", () => {
   assert.equal(placeAt(-x, 0, "course", "fountain").id, "fountain");
 });
 
-test("탈것, 서핑, 배, 불멍은 어디서나 그 소리만 난다", () => {
-  for (const ride of ["train", "plane", "heli", "balloon", "car"]) assert.equal(heardNow({ ...walker, ride }).id, ride);
+test("탈것, 서핑, 스노클링, 바다 수영, 배, 불멍은 어디서나 그 소리만 난다", () => {
+  for (const ride of ["train", "plane", "heli", "balloon", "ship", "car"]) assert.equal(heardNow({ ...walker, ride }).id, ride);
   assert.equal(heardNow({ ...walker, panel: "surf" }).id, "surf");
+  assert.equal(heardNow({ ...walker, panel: "swim" }).id, "surf");
+  assert.equal(heardNow({ ...walker, panel: "snorkel" }).id, "snorkel");
   assert.equal(heardNow({ ...walker, sailing: true }).id, "boat");
   assert.equal(heardNow({ ...walker, fire: true }).id, "campfire");
 });
@@ -59,9 +61,10 @@ test("탈것, 서핑, 배, 불멍은 어디서나 그 소리만 난다", () => {
 test("듣고 녹음하고 집중할 때는 조용하다", () => {
   assert.equal(roomFor(free), 1);
   for (const k of ["hidden", "speaking", "ambient", "studying"]) assert.equal(roomFor({ ...free, [k]: true }), 0, k);
-  for (const panel of ["course", "books", "band", "sound", "breath", "animal:lion", "zoobook", "pizza", "games"]) assert.equal(roomFor({ ...free, panel }), 0, panel);
-  for (const panel of ["fishing", "golf:3", "surf", "landmark:eiffel"]) assert.ok(roomFor({ ...free, panel }) > 0, panel);
+  for (const panel of ["course", "books", "band", "sound", "breath", "animal:lion", "zoobook", "pizza", "games", "reefbook", "cleanup"]) assert.equal(roomFor({ ...free, panel }), 0, panel);
+  for (const panel of ["fishing", "golf:3", "surf", "swim", "snorkel", "landmark:eiffel"]) assert.ok(roomFor({ ...free, panel }) > 0, panel);
   assert.equal(roomFor({ ...free, panel: "fishing", speaking: true }), 0);
+  assert.equal(roomFor({ ...free, panel: "snorkel", speaking: true }), 0);
   assert.ok(roomFor({ ...free, notes: true }) < 0.2);
   assert.ok(roomFor({ ...free, fireworks: true }) < 0.5);
 });

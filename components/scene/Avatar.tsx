@@ -128,6 +128,19 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         arz = -1.3 + Math.sin(e * 3.1 + 0.6) * 0.16;
         spread = 0.42;
         break;
+      case "swim": {
+        // prone on the water: freestyle strokes and flutter kick
+        const pace = 3.2 + speed * 5.2;
+        by = -0.45 + Math.sin(e * 2.4) * 0.05;
+        bx = 1.22;
+        bz = Math.sin(e * pace) * 0.14;
+        al = -2.35 + Math.sin(e * pace) * 0.85;
+        ar = -2.35 - Math.sin(e * pace) * 0.85;
+        alz = 0.32;
+        arz = -0.32;
+        legX = Math.sin(e * pace * 1.7) * 0.42;
+        break;
+      }
       case "golf": {
         // hands together, arms and club swinging as one
         const a = swingRef?.current ?? 0;
@@ -169,8 +182,8 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       armR.current.rotation.set(ar, 0, arz);
     }
     if (legL.current && legR.current) {
-      legL.current.rotation.x = emote === "sit" ? legX : swing + p.ll + spread;
-      legR.current.rotation.x = emote === "sit" ? legX : -swing + p.lr - spread;
+      legL.current.rotation.x = emote === "sit" || emote === "swim" ? legX : swing + p.ll + spread;
+      legR.current.rotation.x = emote === "sit" ? legX : emote === "swim" ? -legX : -swing + p.lr - spread;
       const sy = emote === "sit" ? 0.13 : 0.55;
       legL.current.position.y = legR.current.position.y = sy + p.by;
     }

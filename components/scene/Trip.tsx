@@ -7,18 +7,20 @@ import type { Group } from "three";
 import { viewDir, viewPoint, type Landmark } from "@/lib/landmarks";
 import { myPos } from "@/lib/multiplayer";
 import { board } from "@/lib/rides";
-import { RAIL_LINES, RUNWAY_LENGTH, hubOf, modeWith, trackY, travelZone, zoneAt, zoneOf, type Craft, type Hub, type TripMode, type Vec2, type ZoneId } from "@/lib/world/map";
+import { RAIL_LINES, RUNWAY_LENGTH, hubOf, modeWith, shipRoute, shipSample, trackY, travelZone, zoneAt, zoneOf, type Craft, type Hub, type TripMode, type Vec2, type ZoneId } from "@/lib/world/map";
 import { bezier, clamp01, ease, hoverPath, hoverPoint, hoverSeconds } from "@/lib/world/hover";
 import type { HatId, Look } from "@/lib/shop";
 import { Airliner, Balloon, Helicopter } from "./Aircraft";
+import { SEA_Y } from "./Islands";
 import { resolveCollision } from "./layout";
 import { RideCar, RideTrain } from "./GroundVehicles";
+import { RideShip } from "./RideShip";
 
 /**
  * Riding to another island: by train along the sea railway, by plane from runway to runway,
- * or by helicopter or hot-air balloon from where you stand. On the same island you go by car unless you pick one
- * of those two. The ride ends at the station, runway or landing spot, and a short fade
- * then puts the player at `dest`.
+ * by ship from harbour to shore across the sea, or by helicopter or hot-air balloon from where you stand.
+ * On the same island you go by car unless you pick a helicopter or balloon.
+ * The ride ends at the station, runway, shore or landing spot, and a short fade then puts the player at `dest`.
  */
 export type Trip = {
   mode: TripMode;
@@ -26,6 +28,9 @@ export type Trip = {
   to: Vec2;
   /** Bezier handles, for aircraft. */
   bend?: [Vec2, Vec2];
+  /** Open-sea waypoints, for ships. */
+  path?: Vec2[];
+  pathLen?: number;
   /** Where the player stands afterwards. */
   dest: Vec2;
   t0: number;
@@ -37,7 +42,7 @@ export const trip: { current: Trip | null } = { current: null };
 export const useTrip = create<{
   active: { mode: TripMode; name: string; ride?: string } | null;
   cut: number;
-  /** The aircraft picked in the travel panel, also used for the way home. Null: whatever suits the distance. */
+  /** The craft picked in the travel panel, also used for the way home. Null: whatever suits the distance. */
   craft: Craft | null;
 }>(() => ({ active: null, cut: 0, craft: null }));
 
@@ -47,6 +52,7 @@ export const CHASE: Record<TripMode, [back: number, up: number, aim: number, sid
   plane: [19, 7, 1.5, 7],
   heli: [13, 4.8, 2.4, 6.5],
   balloon: [19, 7, 4.5, 0],
+  ship: [16, 6.2, 1.8, 6.5],
   train: [15, 6, 1.5, 9.5],
   car: [12, 6.5, 1.5, 0],
 };
@@ -86,12 +92,18 @@ function start(to: ZoneId, dest: Vec2, name: string, { face, land = dest }: { fa
   }
   const zone = travelZone(at);
   to = travelZone(to);
-  let ride: Pick<Trip, "from" | "to" | "bend">;
+  const vehicle = mode === "car" || mode === "train" || mode === "ship" ? board(mode) : null;
+  let ride: Pick<Trip, "from" | "to" | "bend" | "path" | "pathLen">;
   let sec: number;
   if (mode === "train") {
     const line = RAIL_LINES.find((l) => (l.a === zone && l.b === to) || (l.b === zone && l.a === to))!;
     ride = line.a === zone ? { from: line.from, to: line.to } : { from: line.to, to: line.from };
     sec = 5 + dist(ride.from, ride.to) / 140;
+  } else if (mode === "ship") {
+    const sea = shipRoute(zone, to);
+    ride = { from: sea.path[0], to: sea.path[sea.path.length - 1], path: sea.path, pathLen: sea.length };
+    const pace = vehicle?.id === "speedboat" ? 190 : 145;
+    sec = 5.8 + sea.length / pace;
   } else if (mode === "plane") {
     const a = hubOf(zone, "airport")!;
     const b = hubOf(to, "airport")!;
@@ -110,7 +122,6 @@ function start(to: ZoneId, dest: Vec2, name: string, { face, land = dest }: { fa
     ride = { from: here, to: dest };
     sec = Math.min(6, 1.8 + dist(here, dest) / 22);
   }
-  const vehicle = mode === "car" || mode === "train" ? board(mode) : null;
   trip.current = { ...ride, mode, dest, t0: performance.now(), dur: sec * 1000 };
   useTrip.setState((s) => ({ active: { mode, name, ride: vehicle ? `${vehicle.emoji} ${vehicle.name}` : undefined }, cut: mode === "car" ? s.cut : s.cut + 1 }));
 }
@@ -121,7 +132,9 @@ export const rideToPark = () => start("park", [0, 101], zoneOf("park").name);
 export function rideHome() {
   const from = zoneAt(myPos.x, myPos.z).id;
   if (from === "park") return start("village", [0, 62], zoneOf("village").name);
-  const hub = hubOf("village", modeWith(useTrip.getState().craft, from, "village") === "train" ? "station" : "airport")!;
+  const mode = modeWith(useTrip.getState().craft, from, "village");
+  if (mode === "ship") return start("village", shipRoute(from, "village").drop, zoneOf("village").name);
+  const hub = hubOf("village", mode === "train" ? "station" : "airport")!;
   start("village", hub.drop, zoneOf("village").name, { land: hubOf("village", "airport")!.runway });
 }
 export function skipTrip() {
@@ -139,6 +152,10 @@ const CLIMB = 85;
 
 function place(t: Trip, u: number): [number, number, number] {
   const e = ease(clamp01(u));
+  if (t.mode === "ship" && t.path) {
+    const p = shipSample(t.path, (t.pathLen ?? 0) * e);
+    return [p[0], SEA_Y, p[1]];
+  }
   const d = dist(t.from, t.to);
   if (t.mode === "plane" && t.bend) {
     const p = bezier(t.from, t.bend, t.to, e);
@@ -155,6 +172,14 @@ function place(t: Trip, u: number): [number, number, number] {
 /** Where the vehicle is at progress u (0..1), and which way it points. */
 export function tripPoint(t: Trip, u: number) {
   if (t.bend && (t.mode === "heli" || t.mode === "balloon")) return hoverPoint(t.mode, t.from, t.bend, t.to, u);
+  if (t.mode === "ship" && t.path) {
+    const len = t.pathLen ?? 0;
+    const s = len * ease(clamp01(u));
+    const [x, z] = shipSample(t.path, s);
+    const a = shipSample(t.path, Math.max(0, s - 3));
+    const b = shipSample(t.path, Math.min(len, s + 3));
+    return { x, y: SEA_Y, z, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), pitch: 0 };
+  }
   const [x, y, z] = place(t, u);
   const a = place(t, Math.max(0, u - 0.004));
   const b = place(t, Math.min(1, u + 0.004));
@@ -173,6 +198,7 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
   const flyer = useRef<Group>(null);
   const train = useRef<Group>(null);
   const car = useRef<Group>(null);
+  const ship = useRef<Group>(null);
 
   useFrame(({ clock }) => {
     const t = trip.current;
@@ -184,8 +210,9 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
     const p = tripPoint(t, u);
     if (train.current) train.current.visible = t.mode === "train";
     if (car.current) car.current.visible = t.mode === "car";
+    if (ship.current) ship.current.visible = t.mode === "ship";
     // the train's cars place themselves
-    const body = isFlight(t.mode) ? flyer.current : t.mode === "car" ? car.current : null;
+    const body = isFlight(t.mode) ? flyer.current : t.mode === "car" ? car.current : t.mode === "ship" ? ship.current : null;
     if (body) {
       body.position.set(p.x, p.y, p.z);
       body.rotation.set(0, p.yaw, 0);
@@ -209,6 +236,11 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
       {/* 🚗 car */}
       <group ref={car}>
         <RideCar color={color} paint={paint} />
+      </group>
+
+      {/* 🚢 ship */}
+      <group ref={ship}>
+        <RideShip color={color} paint={paint} />
       </group>
     </group>
   );

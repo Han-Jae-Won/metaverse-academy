@@ -19,7 +19,7 @@ export const SECTIONS = {
   books: { key: STORAGE_KEYS.books, label: "그림책" },
   pizza: { key: STORAGE_KEYS.pizza, label: "피자 가게" },
   lab: { key: STORAGE_KEYS.lab, label: "과학 실험실" },
-  sea: { key: STORAGE_KEYS.sea, label: "배·서핑" },
+  sea: { key: STORAGE_KEYS.sea, label: "바다 활동" },
   band: { key: STORAGE_KEYS.band, label: "합주" },
   story: { key: STORAGE_KEYS.story, label: "마을 이야기" },
   life: { key: STORAGE_KEYS.life, label: "생활 퀴즈" },

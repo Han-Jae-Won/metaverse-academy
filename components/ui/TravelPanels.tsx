@@ -25,6 +25,7 @@ import { PhraseList } from "./Listen";
 
 const CRAFTS: { id: Craft | null; emoji: string; name: string; hint: string }[] = [
   { id: null, emoji: "🧭", name: "추천", hint: "아시아와 유럽은 바다 위 기차로, 더 먼 대륙은 비행기로 가요." },
+  { id: "ship", ...RIDES.ship, hint: "부두 앞바다에서 배를 타고 바다를 건너 섬 해안으로 가요. 같은 섬 안에서는 자동차로 가요." },
   { id: "plane", ...RIDES.plane, hint: "공항 활주로에서 떠올라요. 같은 섬 안에서는 자동차로 가요." },
   { id: "heli", ...RIDES.heli, hint: "지금 있는 곳에서 바로 떠올라 명소 앞에 내려요." },
   { id: "balloon", ...RIDES.balloon, hint: "천천히 떠가며 바다와 섬을 내려다봐요." },
@@ -62,14 +63,14 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
       </p>
       <section className="mb-4">
         <h3 className="mb-2 font-bold text-ink">무엇을 타고 갈까요?</h3>
-        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="탈것 고르기">
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-2" role="radiogroup" aria-label="탈것 고르기">
           {CRAFTS.map((c) => (
             <button
               key={c.name}
               role="radio"
               aria-checked={craft === c.id}
               onClick={() => setCraft(c.id)}
-              className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-sm font-bold transition ${craft === c.id ? "border-accent bg-accent/10 text-ink" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+              className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-xs font-bold transition sm:text-sm ${craft === c.id ? "border-accent bg-accent/10 text-ink" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
             >
               <span className="text-2xl leading-tight">{c.emoji}</span>
               {c.name}
@@ -78,7 +79,9 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
         </div>
         <p className="mt-2 text-sm text-slate-600">{CRAFTS.find((c) => c.id === craft)!.hint}</p>
       </section>
-      {(craft === null || craft === "plane") && <RidePicker trains={craft === null} />}
+      {(craft === null || craft === "plane" || craft === "ship") && (
+        <RidePicker trains={craft === null} ships={craft === "ship"} />
+      )}
       {here !== "village" && (
         <button
           onClick={() => leave(rideHome)}

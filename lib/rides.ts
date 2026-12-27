@@ -3,9 +3,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** Cars and trains you can ride, which also drive round the village and over the sea. Models are in components/scene/vehicleModels.ts. */
+/** Cars, trains and ships you can ride. Models are in components/scene/vehicleModels.ts and shipModels.ts. */
 export type CarKind = "sedan" | "taxi" | "bus" | "sports" | "police" | "fire" | "camper" | "truck";
 export type TrainKind = "regular" | "ktx" | "steam" | "metro" | "freight" | "tour";
+export type ShipKind = "ferry" | "cruise" | "speedboat" | "yacht" | "pirate" | "tug";
 type Info<K> = { id: K; name: string; emoji: string };
 
 export const CARS: Info<CarKind>[] = [
@@ -26,19 +27,39 @@ export const TRAINS: Info<TrainKind>[] = [
   { id: "freight", name: "화물열차", emoji: "🛤️" },
   { id: "tour", name: "꼬마 관광열차", emoji: "🚋" },
 ];
+export const SHIPS: Info<ShipKind>[] = [
+  { id: "ferry", name: "여객선", emoji: "⛴️" },
+  { id: "cruise", name: "크루즈", emoji: "🛳️" },
+  { id: "speedboat", name: "쾌속정", emoji: "🚤" },
+  { id: "yacht", name: "요트", emoji: "⛵" },
+  { id: "pirate", name: "해적선", emoji: "🏴‍☠️" },
+  { id: "tug", name: "통통배", emoji: "🛥️" },
+];
 
 type State = {
   /** null: a different one every time. */
   car: CarKind | null;
   train: TrainKind | null;
+  ship: ShipKind | null;
   setCar: (car: CarKind | null) => void;
   setTrain: (train: TrainKind | null) => void;
+  setShip: (ship: ShipKind | null) => void;
 };
 export const useRides = create<State>()(
-  persist((set) => ({ car: null, train: null, setCar: (car) => set({ car }), setTrain: (train) => set({ train }) }), {
-    name: "metaverse-academy-rides-v1",
-    partialize: (s) => ({ car: s.car, train: s.train }),
-  }),
+  persist(
+    (set) => ({
+      car: null,
+      train: null,
+      ship: null,
+      setCar: (car) => set({ car }),
+      setTrain: (train) => set({ train }),
+      setShip: (ship) => set({ ship }),
+    }),
+    {
+      name: "metaverse-academy-rides-v1",
+      partialize: (s) => ({ car: s.car, train: s.train, ship: s.ship }),
+    },
+  ),
 );
 
 /** Any of the list except the one that came last. */
@@ -48,13 +69,21 @@ export function another<K>(list: Info<K>[], last: K | null, rnd = Math.random): 
 }
 
 /** What is being ridden now, or was ridden last. */
-export const riding: { car: CarKind | null; train: TrainKind | null } = { car: null, train: null };
+export const riding: { car: CarKind | null; train: TrainKind | null; ship: ShipKind | null } = {
+  car: null,
+  train: null,
+  ship: null,
+};
 /** Call when setting off. Returns the vehicle to announce. */
-export function board(mode: "car" | "train") {
+export function board(mode: "car" | "train" | "ship") {
   const mine = useRides.getState();
   if (mode === "car") {
     riding.car = CARS.find((c) => c.id === mine.car)?.id ?? another(CARS, riding.car);
     return CARS.find((c) => c.id === riding.car)!;
+  }
+  if (mode === "ship") {
+    riding.ship = SHIPS.find((s) => s.id === mine.ship)?.id ?? another(SHIPS, riding.ship);
+    return SHIPS.find((s) => s.id === riding.ship)!;
   }
   riding.train = TRAINS.find((t) => t.id === mine.train)?.id ?? another(TRAINS, riding.train);
   return TRAINS.find((t) => t.id === riding.train)!;

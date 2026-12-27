@@ -61,6 +61,10 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
       label: "놀기",
       cards: [
         { emoji: "🎮", title: "미니게임", sub: "10종 게임으로 코인", color: "from-rose-500 to-pink-600", go: () => openPanel("games") },
+        { emoji: "🤿", title: "산호초 스노클링", sub: "바다 생물 10종 + 영어", color: "from-teal-500 to-cyan-600", go: () => openPanel("snorkel") },
+        { emoji: "🏊", title: "바다 수영", sub: "부표 관문 리듬 레이스", color: "from-sky-500 to-blue-600", go: () => openPanel("swim") },
+        { emoji: "🏄", title: "바다 서핑", sub: "파도 타기 · 점프", color: "from-blue-500 to-cyan-600", go: () => openPanel("surf") },
+        { emoji: "🐚", title: "바다 정화 · 고래", sub: "조개 도감 · 고래 항해", color: "from-emerald-500 to-teal-600", go: () => openPanel("cleanup") },
         { emoji: "🎣", title: "낚시터", sub: "물고기 15종 도감", color: "from-cyan-500 to-sky-600", go: () => openPanel("fishing") },
         { emoji: "🎵", title: "광장 합주", sub: "악기 7종 · 악보 따라하기", color: "from-purple-500 to-fuchsia-600", go: () => openPanel("band") },
         { emoji: "🪀", title: "추억의 놀이", sub: "옛날 놀이 5종", color: "from-amber-500 to-yellow-600", go: () => openPanel("retro") },
