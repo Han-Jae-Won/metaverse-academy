@@ -6,7 +6,7 @@ import { isHeavy } from "@/lib/calmNews";
 import { fetchFeed } from "@/lib/feed-client";
 import type { Hall } from "@/lib/halls";
 import { useStore } from "@/lib/store";
-import { LOTS, NEWS_ENTRY, NEWS_POS } from "./layout";
+import { LOTS, NEWS_ENTRY, NEWS_POS, hasScreen } from "./layout";
 import { SpotRing } from "./Plaza";
 
 /** How long one line of news stays up. */
@@ -24,6 +24,17 @@ async function slidesFor(hall: Hall): Promise<Slide[]> {
     return [
       ...w.items.slice(0, 12).map((i) => ({ head: "지금 세계 날씨", big: `${i.weather?.city} ${i.badge}`, small: i.forecast?.word })),
       ...m.items.slice(0, 3).map((i) => ({ head: "오늘 환율", big: i.sub ?? "" })),
+    ];
+  }
+  if (hall.id === "economy") {
+    // either one alone still fills the board
+    const [m, n] = await Promise.all(["money", "news-money"].map((id) => fetchFeed(id).then((f) => f.items, () => [])));
+    return [
+      ...m.slice(0, 3).map((i) => ({ head: "오늘 환율", big: i.sub ?? "" })),
+      ...n
+        .filter((i) => !isHeavy(i.title, i.sub))
+        .slice(0, 8)
+        .map((i) => ({ head: "오늘의 경제 소식", big: i.title, small: i.sub })),
     ];
   }
   const top = hall.id === "trend";
@@ -87,7 +98,7 @@ const metal = new MeshStandardMaterial({ color: "#2a333b", roughness: 0.5, metal
 const BOARD_Y = 7.15;
 export const BOARD_LABEL_Y = 9.1;
 
-/** The lit board with live weather, searches or headlines: on the roof of the north building, or on posts beside the playground of the AI hall. */
+/** The lit board with live weather, searches or headlines: on the roof of the north building, or on posts beside the round yard of the AI and economy halls. */
 export function LiveBoard({ hall }: { hall: Hall }) {
   const [screen, g] = useMemo(() => {
     const cv = document.createElement("canvas");
@@ -128,8 +139,8 @@ export function LiveBoard({ hall }: { hall: Hall }) {
     },
     [screen],
   );
-  const near = useStore((s) => s.nearby === "ai:now");
-  if (hall.kind === "ai")
+  const near = useStore((s) => s.nearby === "ai:now" || s.nearby === "econ:now");
+  if (hasScreen(hall))
     return (
       <>
         <group position={[NEWS_POS[0], 2.35, NEWS_POS[1]]} scale={0.6}>

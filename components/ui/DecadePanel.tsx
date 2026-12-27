@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { useEcon, type EconResult } from "@/lib/econ";
 import { starsOf } from "@/lib/cookRecipes";
 import { BASKETS, BILL, FIRST_SPLIT, NOTHING, QUESTIONS, YEARLY, YEARS, alone, habitsOf, newDecade, newsOf, playYear, pricesLine, splitSum, totalOf, type BasketId, type Split, type Year, type YearResult } from "@/lib/tenYears";
-import { Choices, Feedback, NEXT, Stars, tock, useAnswer } from "./cookParts";
+import { BackTitle, Choices, Feedback, NEXT, Stars, tock, useAnswer } from "./cookParts";
 import { CoinsLeft, EconScore } from "./econParts";
 import { Button, Modal, ProgressBar } from "./Modal";
 
@@ -14,12 +14,12 @@ const man = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}만 원`;
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}%`;
 const MADE_UP = "회사와 숫자는 모두 지어낸 것이고, 투자를 권하는 놀이가 아니에요.";
 
-export function DecadePanel() {
+export function DecadePanel({ onBack }: { onBack: () => void }) {
   const [run, setRun] = useState(0);
   const best = useEcon((s) => s.best.decade);
   if (run) return <Decade key={run} onAgain={() => setRun(run + 1)} onExit={() => setRun(0)} />;
   return (
-    <Modal title="10년 모으기 연습실">
+    <Modal title={<BackTitle onBack={onBack} back="살림·모으기 연습실">10년 모으기</BackTitle>}>
       <p className="break-keep text-slate-700">
         해마다 {man(YEARLY)}씩, {YEARS}년 동안 모아요. 한 해가 시작될 때마다 가진 돈을 세 곳에 어떻게 나눌지 정해요.
       </p>

@@ -45,7 +45,6 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         { emoji: "🍕", title: "피자 가게", sub: "영어 주문 + 분수", color: "from-orange-500 to-amber-600", go: () => openPanel("pizza") },
         { emoji: "📚", title: "이야기 열람실", sub: "우리말 · 영어로 읽는 12편", color: "from-amber-600 to-stone-700", go: () => openPanel("stories") },
         { emoji: "🗂️", title: "장르별 책 소개", sub: "고전부터 SF까지 54권", color: "from-stone-600 to-amber-900", go: () => openPanel("guide") },
-        { emoji: "🍋", title: "레모네이드 가게", sub: "값 정하고 이익 내기", color: "from-yellow-500 to-emerald-700", go: () => openPanel("stall") },
         { emoji: "🍳", title: "요리 교실", sub: "영어 레시피 · 세계 요리 12가지", color: "from-red-500 to-orange-600", go: () => openPanel("cook") },
         { emoji: "🐾", title: "동물 돌보기", sub: "영어 듣고 먹이 주기", color: "from-emerald-500 to-teal-600", go: () => (hallId === "zoo" ? openPanel("plaza") : goToHall("zoo", { kind: "landmark", id: "namsan" })) },
       ],
@@ -85,6 +84,16 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         { emoji: "💡", title: "상식 퀴즈", sub: "세상 · 몸 · 자연 · 소문 확인", color: "from-yellow-600 to-amber-800", go: () => openPanel("trivia") },
         { emoji: "🎯", title: "어림 연구실", sub: "수 짐작하기 · 줄 세우기", color: "from-teal-600 to-cyan-800", go: () => openPanel("guess") },
         { emoji: "📒", title: "상식 수첩", sub: "모은 카드 96장", color: "from-violet-600 to-indigo-800", go: () => openPanel("trivianote") },
+      ],
+    },
+    {
+      label: "경제",
+      cards: [
+        { emoji: "🍋", title: "레모네이드 가게", sub: "값 정하고 이익 내기", color: "from-yellow-500 to-emerald-700", go: () => openPanel("stall") },
+        { emoji: "⛵", title: "무역항", sub: "환율 보고 사고팔기", color: "from-sky-600 to-cyan-800", go: () => openPanel("econ:port") },
+        { emoji: "🌱", title: "살림·모으기", sub: "한 달 살림 · 10년 모으기", color: "from-emerald-600 to-teal-800", go: () => openPanel("decade") },
+        { emoji: "📈", title: "경제 소식실", sub: "오늘 뉴스로 낱말 배우기", color: "from-slate-600 to-slate-800", go: () => openPanel("econ:now") },
+        { emoji: "🐷", title: "경제 수첩", sub: "낱말 24개 · 돈 지키기", color: "from-rose-500 to-rose-800", go: () => openPanel("econnote") },
       ],
     },
     {

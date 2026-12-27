@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CylinderGeometry, SphereGeometry, TorusGeometry, type Mesh } from "three";
+import { CapsuleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry, type Mesh } from "three";
+import { starsAll, useEcon } from "@/lib/econ";
+import { AWNINGS, shopWith, type ShopStyle } from "@/lib/myShop";
+import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
-import { LEMON_CART, LOTS } from "./layout";
-import { furnitureMat } from "./Plaza";
+import { CART_ENTRY, LEMON_CART, LOTS } from "./layout";
+import { SpotRing, furnitureMat } from "./Plaza";
 
 const LEMON = "#f5cf2e";
 const LEAF = "#4f9440";
@@ -80,25 +83,109 @@ function pig() {
   return k.bake();
 }
 
-/** A small cart that sells lemonade on the lawn. */
-function cart() {
+const CREAM = "#fbf8f1";
+const TONES = ["#d8576f", "#5a9fd4", "#e8a92f", "#5fb59a", "#a874c4"];
+const ball = (r: number, sx = 1, sy = 1, sz = 1) => new SphereGeometry(r, 16, 12).scale(sx, sy, sz);
+/** A flat outline as a thin plate facing +z. */
+function plate(points: [number, number][]) {
+  const s = new Shape();
+  points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  return new ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false });
+}
+/** On the front of the cart, around height 0.9. */
+const SIGNS: Record<string, (k: Kit) => void> = {
+  lemon: (k) => void k.add(ball(0.17, 1.3, 1, 0.3), LEMON, 0, 0.9, 0.61),
+  star: (k) => void k.add(plate(Array.from({ length: 10 }, (_, i): [number, number] => [Math.sin((i * Math.PI) / 5) * (i % 2 ? 0.1 : 0.22), Math.cos((i * Math.PI) / 5) * (i % 2 ? 0.1 : 0.22)])), "#e8a92f", 0, 0.88, 0.59),
+  heart: (k) =>
+    void k.add(plate(Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2).map((a): [number, number] => [0.0125 * 16 * Math.sin(a) ** 3, 0.0125 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))])), "#d8576f", 0, 0.92, 0.59),
+  coin: (k) => void k.add(new CylinderGeometry(0.22, 0.22, 0.05, 24).rotateX(Math.PI / 2), GOLD_EDGE, 0, 0.9, 0.61).add(new CylinderGeometry(0.16, 0.16, 0.07, 24).rotateX(Math.PI / 2), "#f6d365", 0, 0.9, 0.61),
+};
+/** On the lawn, west of the cart. */
+const SIDES: Record<string, (k: Kit) => void> = {
+  none: () => {},
+  pots: (k) =>
+    [-2.5, -1.85].forEach((x, i) => {
+      k.pole(0.26, 0.18, 0.4, "#b5653f", x, 0, 0.2, 16).pole(0.03, 0.03, 0.5, LEAF, x, 0.38, 0.2, 6);
+      k.add(ball(0.16, 1.2, 0.2, 0.6), "#66ad4c", x + 0.12, 0.6, 0.2);
+      for (let p = 0; p < 6; p++) k.add(ball(0.11), TONES[i * 2], x + Math.cos((p * Math.PI) / 3) * 0.15, 0.95 + Math.sin((p * Math.PI) / 3) * 0.15, 0.2);
+      k.add(ball(0.09), "#fffaf0", x, 0.95, 0.27);
+    }),
+  table: (k) => {
+    k.pole(0.28, 0.32, 0.06, "#7c5433", -2.3, 0, 0.1, 20).pole(0.05, 0.05, 2.1, "#f4efe2", -2.3, 0, 0.1).pole(0.62, 0.62, 0.07, OAK, -2.3, 0.78, 0.1, 28);
+    for (let i = 0; i < 8; i++) k.add(new ConeGeometry(0.95, 0.5, 8, 1, true, (i * Math.PI) / 4, Math.PI / 4), i % 2 ? CREAM : "#e2574c", -2.3, 2.15, 0.1);
+    k.pole(0.09, 0.07, 0.2, "#f7e06a", -2.05, 0.85, 0.3, 12);
+  },
+  // sits and looks at whoever comes
+  dog: (k) => {
+    const [x, z] = [-2.2, 0.35];
+    k.add(new CapsuleGeometry(0.22, 0.3, 6, 14).rotateX(-0.35), "#c98a4b", x, 0.38, z - 0.08);
+    k.add(ball(0.23), "#c98a4b", x, 0.86, z + 0.1).add(ball(0.12, 1, 0.8, 1), "#f3dfc2", x, 0.8, z + 0.29).add(ball(0.045), "#2a1a1e", x, 0.85, z + 0.4);
+    for (const e of [-1, 1]) {
+      k.add(ball(0.032), "#2a1a1e", x + e * 0.09, 0.93, z + 0.3).add(ball(0.11, 0.45, 1.2, 0.7), "#8a5a2c", x + e * 0.22, 0.84, z + 0.08);
+      k.add(new CapsuleGeometry(0.06, 0.3, 4, 8), "#c98a4b", x + e * 0.12, 0.2, z + 0.16).add(ball(0.12, 0.8, 0.7, 1.3), "#c98a4b", x + e * 0.19, 0.09, z - 0.02);
+    }
+    k.add(new TorusGeometry(0.17, 0.03, 6, 18).rotateX(Math.PI / 2), "#d9483b", x, 0.66, z + 0.04);
+  },
+  snowman: (k) => {
+    k.add(ball(0.46), "#f0a03a", -2.3, 0.44, 0.1).add(ball(0.34), LEMON, -2.3, 1.1, 0.1).add(ball(0.25), "#d8576f", -2.3, 1.58, 0.1);
+    k.pole(0.025, 0.03, 0.2, "#6b4a2c", -2.3, 1.8, 0.1, 6).add(ball(0.12, 1.3, 0.25, 0.7).rotateZ(0.4), LEAF, -2.17, 1.94, 0.1);
+    for (const e of [-1, 1]) k.add(ball(0.035), "#2a1a1e", -2.3 + e * 0.09, 1.62, 0.33);
+    for (const y of [1, 1.18]) k.add(ball(0.035), "#2a1a1e", -2.3, y, 0.44);
+  },
+};
+/** Under or beside the front edge of the awning. */
+const LIGHTS: Record<string, (k: Kit) => void> = {
+  none: () => {},
+  flags: (k) =>
+    [-1.2, -0.6, 0, 0.6, 1.2].forEach((x, i) => {
+      const y = 2.68 + (x * x) / 10;
+      k.add(plate([[-0.17, 0], [0.17, 0], [0, -0.34]]), TONES[i], x, y, 0.86);
+      if (i < 4) k.add(new CylinderGeometry(0.012, 0.012, 0.62, 5).rotateZ(Math.PI / 2 + (x < -0.1 ? -1 : 1) * 0.08), "#7c5433", x + 0.3, y - (x < -0.1 ? 0.02 : -0.02), 0.88);
+    }),
+  bulbs: (k) => [-1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35].forEach((x) => k.add(ball(0.09), "#ffe08a", x, 2.76, 0.9).pole(0.03, 0.03, 0.08, "#3f4a44", x, 2.83, 0.9, 6)),
+  balloons: (k) =>
+    [[1.55, 3.9, 0], [1.95, 3.6, 1], [1.7, 3.25, 2]].forEach(([x, y, i]) => {
+      k.add(ball(0.26, 1, 1.2, 1), TONES[i], x, y, 0.4);
+      const [dx, dy] = [1.32 - x, 1.6 - (y - 0.3)];
+      k.add(new CylinderGeometry(0.01, 0.01, Math.hypot(dx, dy), 4).rotateZ(-Math.atan2(dx, dy)), "#8a949c", x + dx / 2, y - 0.3 + dy / 2, 0.45);
+    }),
+};
+
+/** A small cart that sells lemonade on the lawn, dressed by the learner. */
+function cart(style: ShopStyle) {
   const k = new Kit().frame(LEMON_CART);
   k.box(2.6, 0.9, 1.1, OAK, 0, 0.85, 0).box(2.9, 0.12, 1.4, "#7c5433", 0, 1.36, 0);
   k.box(1.9, 0.5, 0.06, "#fdf6d8", 0, 0.9, 0.57);
-  k.add(new SphereGeometry(0.17, 12, 10).scale(1.3, 1, 0.3), LEMON, 0, 0.9, 0.61);
   for (const x of [-0.95, 0.95]) for (const z of [-0.6, 0.6]) k.add(new TorusGeometry(0.36, 0.06, 8, 22), "#3f4a44", x, 0.42, z);
   for (const x of [-1.3, 1.3]) for (const z of [-0.55, 0.55]) k.pole(0.05, 0.05, 1.6, "#f4efe2", x, 1.4, z, 8);
   // striped awning
-  for (let i = 0; i < 8; i++) k.box(0.4, 0.1, 1.9, i % 2 ? "#fbf8f1" : LEMON, -1.4 + i * 0.4, 3.05, 0, 0.16);
+  for (let i = 0; i < 8; i++) k.box(0.4, 0.1, 1.9, i % 2 ? CREAM : AWNINGS[style.awning], -1.4 + i * 0.4, 3.05, 0, 0.16);
   // jug, cups and lemons
   k.pole(0.2, 0.24, 0.5, "#f7e06a", -0.8, 1.42, 0.1, 16);
   for (let i = 0; i < 3; i++) k.pole(0.11, 0.08, 0.24, "#e6f2f3", -0.25 + i * 0.3, 1.42, 0.3, 12);
-  for (const [x, y, z] of [[0.85, 1.54, 0.05], [1.12, 1.54, 0.05], [0.98, 1.54, 0.3], [0.98, 1.74, 0.13]]) k.add(new SphereGeometry(0.14, 10, 8).scale(1.25, 1, 1), LEMON, x, y, z);
+  for (const [x, y, z] of [[0.85, 1.54, 0.05], [1.12, 1.54, 0.05], [0.98, 1.54, 0.3], [0.98, 1.74, 0.13]]) k.add(ball(0.14, 1.25), LEMON, x, y, z);
+  SIGNS[style.sign](k);
+  SIDES[style.side](k);
+  LIGHTS[style.lights](k);
   return k.bake();
 }
 
+function MyCart() {
+  const saved = useEcon((s) => s.shop);
+  const stars = useEcon(starsAll);
+  const near = useStore((s) => s.nearby === "econ:shop");
+  const geo = useMemo(() => cart(shopWith(saved, stars)), [saved, stars]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <>
+      <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <SpotRing at={CART_ENTRY} near={near} />
+    </>
+  );
+}
+
 export function EconomyYard() {
-  const still = useMemo(() => [lemonade(), coins(), pig(), cart()], []);
+  const still = useMemo(() => [lemonade(), coins(), pig()], []);
   const coin = useMemo(() => new Kit().add(new CylinderGeometry(0.42, 0.42, 0.1, 24).rotateX(Math.PI / 2), GOLD).add(new CylinderGeometry(0.3, 0.3, 0.12, 20).rotateX(Math.PI / 2), "#f6d365").bake(), []);
   const drop = useRef<Mesh>(null);
   useFrame(({ clock }) => {
@@ -115,6 +202,7 @@ export function EconomyYard() {
       {still.map((geo, i) => (
         <mesh key={i} geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       ))}
+      <MyCart />
       <mesh ref={drop} geometry={coin} material={furnitureMat} castShadow raycast={() => null} />
     </>
   );

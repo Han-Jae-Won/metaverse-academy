@@ -96,7 +96,10 @@ const GuidePanel = dynamic(() => import("./GuidePanel").then((m) => m.GuidePanel
 const LibrarianPanel = dynamic(() => import("./LibrarianPanel").then((m) => m.LibrarianPanel), { ssr: false });
 const MyBooksPanel = dynamic(() => import("./MyBooksPanel").then((m) => m.MyBooksPanel), { ssr: false });
 const StallPanel = dynamic(() => import("./StallPanel").then((m) => m.StallPanel), { ssr: false });
-const DecadePanel = dynamic(() => import("./DecadePanel").then((m) => m.DecadePanel), { ssr: false });
+const SavingPanel = dynamic(() => import("./SavingPanel").then((m) => m.SavingPanel), { ssr: false });
+const PortPanel = dynamic(() => import("./PortPanel").then((m) => m.PortPanel), { ssr: false });
+const EconNewsPanel = dynamic(() => import("./EconNewsPanel").then((m) => m.EconNewsPanel), { ssr: false });
+const MyShopPanel = dynamic(() => import("./MyShopPanel").then((m) => m.MyShopPanel), { ssr: false });
 const EconNotePanel = dynamic(() => import("./EconNotePanel").then((m) => m.EconNotePanel), { ssr: false });
 const TriviaPanel = dynamic(() => import("./TriviaPanel").then((m) => m.TriviaPanel), { ssr: false });
 const GuessPanel = dynamic(() => import("./GuessPanel").then((m) => m.GuessPanel), { ssr: false });
@@ -164,7 +167,10 @@ const PANELS: Record<string, PanelEntry> = {
   trivianote: { open: () => <TriviaNotePanel /> },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   stall: { open: () => <StallPanel />, status: ECON_STATUS },
-  decade: { open: () => <DecadePanel />, status: ECON_STATUS },
+  decade: { open: () => <SavingPanel />, status: ECON_STATUS },
+  "econ:port": { open: () => <PortPanel />, label: "⛵ 무역항", action: "항해하기", status: ECON_STATUS },
+  "econ:now": { open: () => <EconNewsPanel />, label: "📈 경제 소식실", action: "소식 보기", status: ECON_STATUS },
+  "econ:shop": { open: () => <MyShopPanel />, label: "🍋 내 가게", action: "꾸미기", status: ECON_STATUS },
   econnote: { open: () => <EconNotePanel />, status: ECON_STATUS },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
