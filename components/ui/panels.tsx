@@ -24,6 +24,7 @@ import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
 import { useStudy } from "@/lib/study";
+import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
 import { useZone } from "@/lib/zone";
 import { AccountPanel } from "./AccountPanel";
@@ -74,6 +75,9 @@ const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), 
 const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
 const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
+const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
+const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
+const PackingPanel = dynamic(() => import("./PackingPanel").then((m) => m.PackingPanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
@@ -114,6 +118,12 @@ const PANELS: Record<string, PanelEntry> = {
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },
+
+  countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
+  "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },
+  packing: { open: () => <PackingPanel key="packing" />, status: TOUR_STATUS },
+  "packing:": { open: (panel, _h, id) => <PackingPanel key={panel} id={id} />, status: TOUR_STATUS },
+  mytrip: { open: () => <MyTripPanel />, status: TOUR_STATUS },
 
   // around the plaza
   plaza: { open: () => <PlazaPanel />, label: "📋 안내판", action: "읽기" },

@@ -19,6 +19,7 @@ import { RandomScenes } from "./RandomScenes";
 import { Fireworks } from "./Fireworks";
 import { MeditationGarden, Zoo } from "./Zoo";
 import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
+import { TourSigns } from "./TourSigns";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -145,6 +146,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
       {hall.kind === "cooking" && <CookingYard />}
+      {hall.kind === "tour" && <TourSigns />}
     </>
   );
 }

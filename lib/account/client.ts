@@ -24,6 +24,7 @@ import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
 import { useNewsroom } from "../newsroom";
+import { useTour } from "../tour";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -85,6 +86,7 @@ const STORES = {
   dino: useDino,
   cook: useCook,
   newsroom: useNewsroom,
+  tour: useTour,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

@@ -159,7 +159,7 @@ const CITIES: [ko: string, en: string, flag: string, lat: number, lon: number][]
   ["리우데자네이루", "Rio de Janeiro", "🇧🇷", -22.91, -43.17],
   ["시드니", "Sydney", "🇦🇺", -33.87, 151.21],
 ];
-function wmo(code: number): [string, string] {
+export function wmo(code: number): [string, string] {
   if (code === 0) return ["☀️", "맑음"];
   if (code <= 2) return ["🌤️", "구름 조금"];
   if (code === 3) return ["☁️", "흐림"];
@@ -171,7 +171,7 @@ function wmo(code: number): [string, string] {
   if (code <= 86) return ["🌨️", "눈보라"];
   return ["⛈️", "뇌우"];
 }
-function skyOf(code: number): Sky {
+export function skyOf(code: number): Sky {
   if (code <= 2) return "clear";
   if (code === 3) return "cloud";
   if (code <= 48) return "fog";

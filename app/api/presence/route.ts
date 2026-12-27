@@ -26,6 +26,7 @@ function pruneAndCount() {
     trend: 0,
     news: 0,
     cooking: 0,
+    tour: 0,
   };
   for (const [id, entry] of sessions) {
     if (now - entry.at > TTL_MS) sessions.delete(id);

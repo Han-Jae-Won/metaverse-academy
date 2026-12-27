@@ -19,7 +19,7 @@ const lessonIds = new Map(COURSE_LIST.map((c) => [c.id, new Set(c.lessons.map((l
 
 test("8 halls, 28 lessons and 114 landmarks are all there", () => {
   // Added or removed one on purpose? Change the number here, and in README.md.
-  assert.equal(HALL_IDS.length, 8);
+  assert.equal(HALL_IDS.length, 9);
   assert.equal(COURSE_LIST.flatMap((c) => c.lessons).length, 28);
   assert.equal(LANDMARKS.length, 114);
 });
