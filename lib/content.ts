@@ -6,6 +6,8 @@ import { english } from "./courses/english";
 import { python } from "./courses/python";
 import { englishTalk } from "./courses/english-talk";
 import { pythonPlay } from "./courses/python-play";
+import { algorithm } from "./courses/algorithm";
+import { sql } from "./courses/sql";
 import type { Course, CourseId, QuizQuestion } from "./courses/types";
 
 export type Settings = {
@@ -26,14 +28,14 @@ export type Content = {
   courses: Record<CourseId, Course>;
 };
 
-export const COURSE_IDS: CourseId[] = ["english", "english-talk", "python", "python-play"];
+export const COURSE_IDS: CourseId[] = ["english", "english-talk", "python", "python-play", "algorithm", "sql"];
 export const isCourseId = (v: unknown): v is CourseId => COURSE_IDS.includes(v as CourseId);
 
 export const DEFAULT_CONTENT: Content = {
   version: 1,
   updatedAt: null,
   settings: { lessonPassCount: 3, finalPassRatio: 0.7, finalQuestionCount: 10, lessonReward: 20, courseReward: 100 },
-  courses: { english, python, "english-talk": englishTalk, "python-play": pythonPlay },
+  courses: { english, python, "english-talk": englishTalk, "python-play": pythonPlay, algorithm, sql },
 };
 
 function checkQuestions(where: string, qs: unknown, errors: string[]) {

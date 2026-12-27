@@ -5,6 +5,8 @@ import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { AI_MISSIONS } from "@/lib/aiLessons";
 import { useAiNotes } from "@/lib/aiNotes";
+import { TURTLE_MISSIONS } from "@/lib/turtle";
+import { useCodeNotes } from "@/lib/codeNotes";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
 import { dishesMade, useCook } from "@/lib/cook";
@@ -39,6 +41,7 @@ export function HudCard() {
   const dishes = useCook(dishesMade);
   const stickers = useTour((s) => s.stickers.length);
   const aiDone = useAiNotes((s) => s.done.length);
+  const drawn = useCodeNotes((s) => s.turtle.length);
   const setPanel = useStore((s) => s.setPanel);
   const hungry = useZooNotes((s) => hungryOn(today()).filter((id) => !fedToday(s).includes(id)).length);
   const hall = HALLS[useStore((s) => s.hallId)];
@@ -149,6 +152,17 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={aiDone / AI_MISSIONS.length} />
+              </div>
+            )}
+            {hall.id === "coding" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>거북이 그림</span>
+                  <span>
+                    {drawn} / {TURTLE_MISSIONS.length}
+                  </span>
+                </div>
+                <ProgressBar value={drawn / TURTLE_MISSIONS.length} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}

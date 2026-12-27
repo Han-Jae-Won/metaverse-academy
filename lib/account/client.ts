@@ -26,6 +26,7 @@ import { useCook } from "../cook";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useAiNotes } from "../aiNotes";
+import { useCodeNotes, usePlazaDrawing } from "../codeNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -89,6 +90,7 @@ const STORES = {
   newsroom: useNewsroom,
   tour: useTour,
   ai: useAiNotes,
+  code: useCodeNotes,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;
@@ -318,6 +320,7 @@ function resetStores() {
   restoring(() => {
     for (const [, store] of entries) store.setState(persisted(store, store.getInitialState()));
   });
+  usePlazaDrawing.getState().hang(null);
 }
 
 /** Saves, then clears this device so the next person on a shared computer starts fresh. */

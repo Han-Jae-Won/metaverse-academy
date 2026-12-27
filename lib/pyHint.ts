@@ -11,6 +11,8 @@ const ko = (type: string) => TYPE_KO[type] ?? type;
 
 // The first match wins, so the more exact messages come first.
 const RULES: Rule[] = [
+  // our own tools (lib/turtleDriver.ts) already speak Korean
+  [/^(?:ValueError|RuntimeError): ([가-힣].*)/, (m) => m[1]],
   // punctuation
   [/^SyntaxError: '(.)' was never closed/, (m) => `여는 괄호 ${m[1]} 의 짝이 없어요. 닫는 괄호 ${{ "(": ")", "[": "]", "{": "}" }[m[1]]} 를 넣어 주세요.`],
   [/^SyntaxError: .*unmatched '(.)'/, (m) => `닫는 괄호 ${m[1]} 가 하나 더 많아요. 지우거나 앞에 여는 괄호를 넣어 주세요.`],

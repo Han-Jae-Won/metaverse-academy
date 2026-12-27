@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useArrival } from "@/lib/arrival";
 import { firstLessonStep } from "@/lib/first-visit";
 import { useRetention } from "@/lib/retention";
-import { courseKind, type CourseId, type Lesson } from "@/lib/courses";
+import { courseKind, courseLanguage, type CourseId, type Lesson } from "@/lib/courses";
 import { useContent } from "@/lib/content-client";
 import { PhraseList } from "./Listen";
 import { progressOf, useStore } from "@/lib/store";
@@ -12,6 +12,7 @@ import { Button, Modal, ProgressBar } from "./Modal";
 import { Quiz } from "./Quiz";
 import { TrainPlay, TrainPlayCard } from "./TrainPlayCard";
 import { PythonRunner } from "./PythonRunner";
+import { SqlRunner, ZooTables } from "./SqlRunner";
 
 /** The course building: pick one of the hall's courses (if it has several), then its lessons. */
 export function CoursePanel({ courseIds }: { courseIds: CourseId[] }) {
@@ -58,6 +59,12 @@ function CoursePicker({ courseIds, onPick }: { courseIds: CourseId[]; onPick: (i
     </Modal>
   );
 }
+
+/** Something to play with that goes with a course. */
+const EXTRAS: Partial<Record<CourseId, { panel: string; emoji: string; title: string; line: string }>> = {
+  "python-play": { panel: "code:turtle", emoji: "🐢", title: "거북이 그림 공방", line: "반복문과 함수로 별, 꽃, 눈꽃을 그려요" },
+  algorithm: { panel: "code:algo", emoji: "📊", title: "눈으로 보는 알고리즘", line: "막대가 정렬되고 길을 찾아가는 모습을 봐요" },
+};
 
 function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: Lesson; onBack?: () => void }) {
   const course = useContent((s) => s.content.courses[courseId]);
@@ -126,6 +133,15 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
           <TrainPlayCard onStart={() => setDriving(true)} />
         </div>
       )}
+      {EXTRAS[courseId] && (
+        <button onClick={() => setPanel(EXTRAS[courseId]!.panel)} className="mt-4 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200">
+          <span className="text-2xl">{EXTRAS[courseId]!.emoji}</span>
+          <span className="min-w-0">
+            <span className="block font-bold text-ink">{EXTRAS[courseId]!.title}</span>
+            <span className="block break-keep text-sm text-slate-600">{EXTRAS[courseId]!.line}</span>
+          </span>
+        </button>
+      )}
       {onBack && (
         <div className="mt-4">
           <Button variant="ghost" onClick={onBack}>
@@ -155,6 +171,7 @@ function LessonView({
   const [score, setScore] = useState(0);
   const content = useContent((s) => s.content);
   const PASS_LESSON_QUIZ = Math.min(content.settings.lessonPassCount, lesson.quiz.length);
+  const sql = courseLanguage(courseId) === "sql";
   const isLast = content.courses[courseId].lessons.at(-1)?.id === lesson.id;
 
   useEffect(() => {
@@ -238,10 +255,12 @@ function LessonView({
         </div>
       )}
 
+      {sql && <ZooTables />}
+
       {lesson.code && (
         <div>
           <h3 className="mb-2 font-bold text-slate-800">예제 코드 (직접 고쳐서 실행해 보세요)</h3>
-          <PythonRunner key={lesson.id + "-ex"} initial={lesson.code} />
+          {sql ? <SqlRunner key={lesson.id + "-ex"} initial={lesson.code} /> : <PythonRunner key={lesson.id + "-ex"} initial={lesson.code} />}
         </div>
       )}
 
@@ -249,7 +268,11 @@ function LessonView({
         <div>
           <h3 className="mb-1 font-bold text-slate-800">✏️ 실습 과제</h3>
           <p className="mb-2 text-slate-600">{lesson.practice.task}</p>
-          <PythonRunner key={lesson.id + "-pr"} initial={lesson.practice.starter} expected={lesson.practice.expectedOutput} />
+          {sql ? (
+            <SqlRunner key={lesson.id + "-pr"} initial={lesson.practice.starter} expected={lesson.practice.expectedOutput} />
+          ) : (
+            <PythonRunner key={lesson.id + "-pr"} initial={lesson.practice.starter} expected={lesson.practice.expectedOutput} />
+          )}
         </div>
       )}
 

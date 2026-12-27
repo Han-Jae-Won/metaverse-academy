@@ -28,10 +28,12 @@ export const STORAGE_KEYS = {
   newsroom: "metaverse-academy-newsroom-v1",
   tour: "metaverse-academy-tour-v1",
   ai: "metaverse-academy-ai-v1",
+  code: "metaverse-academy-code-v1",
 
   // Device-only Zustand stores
   account: "metaverse-academy-account-v1",
   rides: "metaverse-academy-rides-v1",
+  plazaDrawing: "metaverse-academy-plaza-drawing-v1",
   listen: "metaverse-academy-listen-v1",
   viewSettings: "metaverse-academy-view-settings-v1",
 

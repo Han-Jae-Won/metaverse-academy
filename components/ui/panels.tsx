@@ -11,6 +11,7 @@ import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
+import { CODE_STATUS } from "@/lib/codeNotes";
 import { COOK_STATUS } from "@/lib/cook";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
@@ -50,6 +51,10 @@ const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
 const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { ssr: false });
+const TurtlePanel = dynamic(() => import("./TurtlePanel").then((m) => m.TurtlePanel), { ssr: false });
+const AlgoPanel = dynamic(() => import("./AlgoPanel").then((m) => m.AlgoPanel), { ssr: false });
+const ModulesPanel = dynamic(() => import("./ModulesPanel").then((m) => m.ModulesPanel), { ssr: false });
+const TrainPlay = dynamic(() => import("./TrainPlay").then((m) => m.TrainPlay), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
@@ -131,6 +136,11 @@ const PANELS: Record<string, PanelEntry> = {
   "ai:now": { open: () => <AiPanel key="now" room="now" />, label: "📡 AI 소식실", action: "소식 보기", status: AI_STATUS },
   "ai:robot": { open: () => <RobotPanel />, label: "🤖 내 로봇", action: "꾸미기" },
   "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
+
+  "code:turtle": { open: () => <TurtlePanel />, label: "🐢 거북이 그림 공방", action: "그리기", status: CODE_STATUS },
+  "code:algo": { open: () => <AlgoPanel />, label: "📊 눈으로 보는 알고리즘", action: "보기", status: CODE_STATUS },
+  "code:modules": { open: () => <ModulesPanel />, label: "📦 파이썬 모듈 책장", action: "둘러보기", status: CODE_STATUS },
+  train: { open: () => <TrainPlay onBack={() => useStore.getState().setPanel(null)} />, status: CODE_STATUS },
 
   countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
   "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },
