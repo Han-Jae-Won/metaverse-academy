@@ -313,7 +313,7 @@ export const ADULT_NOTE: Record<LevelId, string> = {
   3: "뜨거운 물과 불을 써요. 어린이는 꼭 어른과 함께 만들어요.",
 };
 
-type Rnd = () => number;
+export type Rnd = () => number;
 export function shuffle<T>(list: readonly T[], rnd: Rnd = Math.random): T[] {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {

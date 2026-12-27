@@ -3,14 +3,14 @@ import { POND, STONE_RING } from "@/lib/mindGarden";
 import { PIECES } from "@/lib/festival";
 import { VILLAGERS } from "@/lib/storyChapters";
 import { clearOfTransit } from "@/lib/world/map";
-import { BENCHES, CAMPFIRE_POS, FISHING_ENTRY, GUESTBOOK_POS, LOTS, NEWS_ENTRY, STUDY_ZONE_POS, seeded } from "./layout";
+import { BENCHES, CAMPFIRE_POS, FISHING_ENTRY, GUESTBOOK_POS, LOTS, NEWS_ENTRY, SHARE_ENTRY, STUDY_ZONE_POS, seeded } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, clearOfVillage } from "./villagePlan";
 
 /** Middles of things that differ per hall or open a window; pieces keep away so walking up never does two things. */
 const KEEP_AWAY: [number, number, number][] = [
   ...ANIMALS.flatMap((a): [number, number, number][] => [[...a.pen, PEN_RADIUS + 1.4], [...penViewPoint(a), 3.4]]),
   [...POND, STONE_RING + 1], // pond of the meditation hall, playground of the AI hall
-  ...[BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, FISHING_ENTRY, GUESTBOOK_POS, NEWS_ENTRY].map((p): [number, number, number] => [...p, 4.2]),
+  ...[BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, FISHING_ENTRY, GUESTBOOK_POS, NEWS_ENTRY, SHARE_ENTRY].map((p): [number, number, number] => [...p, 4.2]),
   [...STUDY_ZONE_POS, 6],
   [...CAMPFIRE_POS, 5],
   ...BENCHES.map((p): [number, number, number] => [...p, 2]),
