@@ -81,6 +81,7 @@ const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), 
 const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
 const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
 const StoriesPanel = dynamic(() => import("./StoriesPanel").then((m) => m.StoriesPanel), { ssr: false });
+const GuidePanel = dynamic(() => import("./GuidePanel").then((m) => m.GuidePanel), { ssr: false });
 const LibrarianPanel = dynamic(() => import("./LibrarianPanel").then((m) => m.LibrarianPanel), { ssr: false });
 const MyBooksPanel = dynamic(() => import("./MyBooksPanel").then((m) => m.MyBooksPanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
@@ -130,7 +131,10 @@ const PANELS: Record<string, PanelEntry> = {
   stories: { open: () => <StoriesPanel key="stories" />, status: LIBRARY_STATUS },
   "stories:": { open: (panel, _h, id) => <StoriesPanel key={panel} id={id} />, status: LIBRARY_STATUS },
   librarian: { open: () => <LibrarianPanel />, status: LIBRARY_STATUS },
-  mybooks: { open: () => <MyBooksPanel /> },
+  mybooks: { open: () => <MyBooksPanel key="mybooks" /> },
+  "mybooks:": { open: (panel, _h, id) => <MyBooksPanel key={panel} id={id} /> },
+  guide: { open: () => <GuidePanel key="guide" />, label: "📚 책 소개 책장", action: "둘러보기", status: LIBRARY_STATUS },
+  "guide:": { open: (panel, _h, id) => <GuidePanel key={panel} id={id} />, status: LIBRARY_STATUS },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,

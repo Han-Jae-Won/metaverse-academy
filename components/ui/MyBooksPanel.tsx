@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PenLine, Star, Trash2 } from "lucide-react";
 import { useBooks } from "@/lib/books";
+import { genreOf, guideOf } from "@/lib/bookGuide";
 import { BOOKS } from "@/lib/bookStories";
 import { starsOf } from "@/lib/cookRecipes";
 import { DIARY_COINS, DIARY_MAX, NOTE_MAX, READS, TITLE_MAX, useLibrary, useReads } from "@/lib/library";
@@ -11,19 +12,20 @@ import { today, useStore } from "@/lib/store";
 import { Stars } from "./cookParts";
 import { Button, Modal, ProgressBar } from "./Modal";
 
-type Tab = "shelf" | "lines" | "diary";
+type Tab = "shelf" | "wish" | "lines" | "diary";
 const TABS: [Tab, string][] = [
   ["shelf", "읽은 책"],
+  ["wish", "읽을 책"],
   ["lines", "밑줄"],
-  ["diary", "독서 기록"],
+  ["diary", "기록"],
 ];
 
-/** My study: what I read here, the lines I underlined, and a diary of real books. */
-export function MyBooksPanel() {
-  const [tab, setTab] = useState<Tab>("shelf");
+/** My study: what I read here, what I want to read, the lines I underlined, and a diary of real books. `id` is a book of the guide to write down. */
+export function MyBooksPanel({ id }: { id?: string }) {
+  const [tab, setTab] = useState<Tab>(id ? "diary" : "shelf");
   return (
     <Modal title="나의 서재">
-      <div className="grid grid-cols-3 rounded-xl bg-slate-100 p-1" role="tablist">
+      <div className="grid grid-cols-4 rounded-xl bg-slate-100 p-1" role="tablist">
         {TABS.map(([id, name]) => (
           <button key={id} role="tab" aria-selected={tab === id} data-tab={id} onClick={() => setTab(id)} className={`min-h-11 rounded-lg font-semibold transition ${tab === id ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}>
             {name}
@@ -31,8 +33,9 @@ export function MyBooksPanel() {
         ))}
       </div>
       {tab === "shelf" && <Shelf />}
+      {tab === "wish" && <Wish />}
       {tab === "lines" && <Lines />}
-      {tab === "diary" && <Diary />}
+      {tab === "diary" && <Diary first={guideOf(id ?? "")?.title ?? ""} />}
     </Modal>
   );
 }
@@ -77,6 +80,34 @@ function Row({ title, items, onPick }: { title: string; items: { id: string; nam
   );
 }
 
+function Wish() {
+  const wish = useLibrary((s) => s.wish);
+  const setPanel = useStore((s) => s.setPanel);
+  const books = wish.map(guideOf).filter((b) => !!b);
+  return (
+    <>
+      <p className="mt-4 break-keep text-slate-600">{books.length ? "도서관이나 서점에 갈 때 이 목록을 꺼내 보세요." : "책 소개에서 ‘읽고 싶어요’를 누르면 그 책이 여기에 모여요."}</p>
+      <ul className="mt-3 grid gap-2">
+        {books.map((b) => (
+          <li key={b.id} className="flex items-stretch overflow-hidden rounded-xl bg-slate-100">
+            <span className="w-3 shrink-0" style={{ background: genreOf(b.genre).cover }} aria-hidden />
+            <button onClick={() => setPanel(`guide:${b.id}`)} className="min-w-0 flex-1 px-3.5 py-2.5 text-left transition hover:bg-slate-200">
+              <span className="block break-keep font-bold text-ink">{b.title}</span>
+              <span className="block text-sm text-slate-600">{b.by}</span>
+            </button>
+            <button onClick={() => setPanel(`mybooks:${b.id}`)} className="shrink-0 px-3.5 text-sm font-semibold text-accent transition hover:bg-slate-200">
+              읽었어요
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Button onClick={() => setPanel("guide")} className="mt-4 min-h-14 w-full">
+        장르별 책 소개 보기
+      </Button>
+    </>
+  );
+}
+
 function Lines() {
   const lines = useLibrary((s) => s.lines);
   const setPanel = useStore((s) => s.setPanel);
@@ -106,10 +137,11 @@ function Lines() {
   );
 }
 
-function Diary() {
+/** `first`: the title to start with. */
+function Diary({ first }: { first: string }) {
   const diary = useLibrary((s) => s.diary);
   const paidToday = useLibrary((s) => s.diaryDay === today());
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(first);
   const [note, setNote] = useState("");
   const [stars, setStars] = useState(3);
   const [erasing, setErasing] = useState<string | null>(null);

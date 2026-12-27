@@ -5,6 +5,7 @@ import { useTsImports } from "./ts-imports.mjs";
 useTsImports();
 const { SHELVES, STORIES, lineAt, sentencesOf } = await import("../lib/libraryStories.ts");
 const { BOOKS_TO_SHELVE, CLASSES, ORDER_SETS, ROUND, SEARCHES, compareLabels, label, newOrderRound, newSearchRound, newShelveRound } = await import("../lib/librarian.ts");
+const { GENRES, GUESS_ROUND, GUIDE, bookOfDay, newGuessRound } = await import("../lib/bookGuide.ts");
 const { mergeSaves } = await import("../lib/account/merge.ts");
 
 const unique = (list) => new Set(list).size === list.length;
@@ -88,4 +89,27 @@ test("two devices keep the better score, both diaries, and what was erased stays
   assert.equal(library.best.crow, 90);
   assert.equal(library.lines.crow, "");
   assert.deepEqual(library.diary.map((e) => e.id).sort(), ["b", "c"]);
+});
+
+test("nine genres of six books, whose introductions keep the title and the writer to themselves", () => {
+  assert.equal(GENRES.length, 9);
+  for (const g of GENRES) assert.equal(GUIDE.filter((b) => b.genre === g.id).length, 6, g.name);
+  assert.ok(unique(GUIDE.map((b) => b.id)) && unique(GUIDE.map((b) => b.title)));
+  const flat = (s) => s.replace(/\s/g, "");
+  for (const b of GUIDE) {
+    assert.ok(!flat(b.intro).includes(flat(b.title)), b.title);
+    assert.ok(!b.intro.includes(b.by.split(" ").at(-1)), b.title);
+    assert.ok(/[.?]$/.test(b.intro) && b.forWhom && b.when, b.title);
+    assert.ok(b.title.length <= 40);
+  }
+});
+
+test("the book of the day goes round every book, and guessing always has one right answer", () => {
+  const days = Array.from({ length: GUIDE.length }, (_, i) => new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10));
+  assert.equal(new Set(days.map((d) => bookOfDay(d).id)).size, GUIDE.length);
+  for (let i = 0; i < 100; i++) {
+    const round = newGuessRound();
+    assert.equal(round.length, GUESS_ROUND);
+    for (const q of round) assert.ok(q.options.length === 4 && unique(q.options) && q.options.includes(q.book));
+  }
 });

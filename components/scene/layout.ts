@@ -40,6 +40,7 @@ export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const ROBOT_ENTRY: [number, number] = [-4.7, -15.4];
 /** Shared bookcase outside the library, west of the walk to its north building. */
 export const SHARE_SHELF: [number, number] = [-5, -15.5];
+export const SHARE_ENTRY: [number, number] = [-5, -13.1];
 /** Its screen with AI news, west of the playground. */
 export const NEWS_POS: [number, number] = [-9.6, 22.6];
 export const NEWS_ENTRY: [number, number] = [-9.6, 25.2];

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Highlighter, Square, Volume2 } from "lucide-react";
+import { GUIDE } from "@/lib/bookGuide";
 import { useBooks } from "@/lib/books";
 import { BOOKS } from "@/lib/bookStories";
 import { scoreOf, shuffle, starsOf } from "@/lib/cookRecipes";
@@ -52,7 +53,16 @@ export function StoriesPanel({ id }: { id?: string }) {
           </section>
         ))}
       </div>
-      <button onClick={() => setPanel("books")} className="mt-5 flex min-h-16 w-full items-center gap-4 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200">
+      <button data-guide onClick={() => setPanel("guide")} className="mt-5 flex min-h-16 w-full items-center gap-4 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200">
+        <span className="text-3xl leading-none" aria-hidden>
+          🗂️
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold text-ink">장르별 책 소개</span>
+          <span className="block break-keep text-sm text-slate-600">우리 고전과 세계 고전부터 추리, 과학까지 {GUIDE.length}권</span>
+        </span>
+      </button>
+      <button onClick={() => setPanel("books")} className="mt-2 flex min-h-16 w-full items-center gap-4 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200">
         <span className="text-3xl leading-none" aria-hidden>
           🌳
         </span>

@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, NEWS_POS, ROBOT_POS, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -242,7 +242,7 @@ function openLawn(hall: Hall) {
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hasYard(hall) && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
-    !(hall.kind === "library" && Math.hypot(x - SHARE_SHELF[0], z - SHARE_SHELF[1]) < 3) &&
+    !(hall.kind === "library" && distToSegment(x, z, SHARE_SHELF, SHARE_ENTRY) < 3) &&
     !(hall.kind === "ai" && [ROBOT_POS, NEWS_POS].some((p) => distToSegment(x, z, p, [p[0], p[1] + 6]) < 3)) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {

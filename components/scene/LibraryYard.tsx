@@ -3,10 +3,11 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BoxGeometry, CylinderGeometry, SphereGeometry, type Group } from "three";
+import { useStore } from "@/lib/store";
 import { STORIES } from "@/lib/libraryStories";
 import { Kit } from "./kit";
-import { LOTS, SHARE_SHELF, seeded } from "./layout";
-import { furnitureMat } from "./Plaza";
+import { LOTS, SHARE_ENTRY, SHARE_SHELF, seeded } from "./layout";
+import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 
 const PAPER = "#fbf5e6";
 const INK = "#8f8778";
@@ -122,6 +123,7 @@ function shareShelf() {
 export function LibraryYard() {
   const still = useMemo(() => [openBook(), pile(), shareShelf()], []);
   const [body, head] = useMemo(owl, []);
+  const near = useStore((s) => s.nearby === "guide");
   const look = useRef<Group>(null);
   useFrame(({ clock }) => {
     if (!look.current) return;
@@ -135,6 +137,10 @@ export function LibraryYard() {
       {[...still, body].map((geo, i) => (
         <mesh key={i} geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       ))}
+      <PlaceLabel position={[SHARE_SHELF[0], 3.7, SHARE_SHELF[1]]} scale={18}>
+        <span>📚</span> 장르별 책 소개
+      </PlaceLabel>
+      <SpotRing at={SHARE_ENTRY} near={near} />
       <group ref={look} position={[OWL[0], OWL[1] + 2.3, OWL[2]]}>
         <mesh geometry={head} material={furnitureMat} castShadow raycast={() => null} />
       </group>

@@ -9,7 +9,7 @@ import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penCamera, penViewPoint } from "@/lib/animals";
-import { PENS, NEWS_ENTRY, ROBOT_ENTRY } from "./layout";
+import { PENS, NEWS_ENTRY, ROBOT_ENTRY, SHARE_ENTRY } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { useGardenWalk } from "@/lib/gardenWalk";
@@ -596,6 +596,7 @@ export function Player() {
     if (!near && PENS.some((p) => p.id === "yard")) {
       for (const [id, [x, z]] of AI_SPOTS) if (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.8) near = id;
     }
+    if (!near && PENS.some((p) => p.id === "shelf") && Math.hypot(SHARE_ENTRY[0] - pos.current[0], SHARE_ENTRY[1] - pos.current[1]) < 1.8) near = "guide";
     const dNotice = Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] + 1.0 - pos.current[1]);
     if (!near && dNotice < 2.4) near = "plaza";
 

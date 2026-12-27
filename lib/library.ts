@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { guideOf } from "./bookGuide";
 import { BOOKS } from "./bookStories";
 import { useBooks } from "./books";
 import { starsOf } from "./cookRecipes";
@@ -11,6 +12,9 @@ import { useRetention } from "./retention";
 import { payoutWithDailyCap } from "./reward";
 import { STORAGE_KEYS } from "./storageKeys";
 import { today, useStore } from "./store";
+
+/** The librarian's games, and guessing books from their introductions. */
+export type LibraryGame = DeskId | "guess";
 
 /** The library: stories read, lines underlined, the librarian's games and a diary of real books. */
 export const LIBRARY_STATUS = "📚 도서관에서 책 보는 중";
@@ -33,16 +37,19 @@ export type LibraryResult = { score: number; stars: number; coins: number; isNew
 type State = {
   /** Best score per story. A story that is here has been read. */
   best: Record<string, number>;
-  desk: Partial<Record<DeskId, number>>;
+  desk: Partial<Record<LibraryGame, number>>;
   /** The underlined sentence of a story, as "page.sentence". */
   lines: Record<string, string>;
+  /** Books of the guide to read some day. */
+  wish: string[];
   diary: DiaryEntry[];
   /** Last day the diary paid coins. */
   diaryDay: string;
   paid: { date: string; count: number };
   finishStory: (id: string, score: number) => LibraryResult;
-  finishDesk: (id: DeskId, score: number) => LibraryResult;
+  finishDesk: (id: LibraryGame, score: number) => LibraryResult;
   underline: (id: string, at: string) => void;
+  toggleWish: (id: string) => void;
   /** Returns the coins it paid, or null when nothing was written down. */
   write: (entry: Pick<DiaryEntry, "title" | "note" | "stars">) => number | null;
   erase: (id: string) => void;
@@ -64,6 +71,7 @@ export const useLibrary = create<State>()(
         best: {},
         desk: {},
         lines: {},
+        wish: [],
         diary: [],
         diaryDay: "",
         paid: { date: "", count: 0 },
@@ -83,21 +91,23 @@ export const useLibrary = create<State>()(
         },
         // the same sentence again takes the line away; "" rather than a missing key, so other devices learn of it
         underline: (id, at) => set(({ lines }) => ({ lines: { ...lines, [id]: lines[id] === at ? "" : at } })),
+        toggleWish: (id) => set(({ wish }) => ({ wish: wish.includes(id) ? wish.filter((x) => x !== id) : [...wish, id] })),
         write: ({ title, note, stars }) => {
-          const { diary, diaryDay } = get();
+          const { diary, diaryDay, wish } = get();
           const name = title.trim().slice(0, TITLE_MAX);
           if (!name || diary.length >= DIARY_MAX) return null;
           const day = today();
           const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, day, title: name, note: note.trim().slice(0, NOTE_MAX), stars };
           const coins = diaryDay === day ? 0 : DIARY_COINS;
-          set({ diary: [entry, ...diary], diaryDay: day });
+          // a book that has been read is no longer one to read some day
+          set({ diary: [entry, ...diary], diaryDay: day, wish: wish.filter((id) => guideOf(id)?.title !== name) });
           if (coins) useStore.getState().addCoins(coins);
           return coins;
         },
         erase: (id) => set(({ diary }) => ({ diary: diary.filter((e) => e.id !== id) })),
       };
     },
-    { name: STORAGE_KEYS.library, partialize: (s) => ({ best: s.best, desk: s.desk, lines: s.lines, diary: s.diary, diaryDay: s.diaryDay, paid: s.paid }) },
+    { name: STORAGE_KEYS.library, partialize: (s) => ({ best: s.best, desk: s.desk, lines: s.lines, wish: s.wish, diary: s.diary, diaryDay: s.diaryDay, paid: s.paid }) },
   ),
 );
 
