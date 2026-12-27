@@ -1,12 +1,13 @@
+import { POND, STONE_RING } from "@/lib/mindGarden";
 import type { Hall } from "@/lib/halls";
 import { LANDMARKS, LANDMARK_RADIUS, REGIONS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
-import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
+import { ANIMALS, PEN_RADIUS, penCamera, penViewPoint } from "@/lib/animals";
 import { CLUBHOUSE, GOLF_ENTRY, PARK_LANES, PITCH, TRAMPOLINES, inMaze } from "@/lib/park";
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR, distToSegment, villageLanes, zoneOf, type Vec2, type ZoneId } from "@/lib/world/map";
 import { SURF_ENTRY } from "@/lib/sea";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
 import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, inGarden } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
@@ -86,8 +87,10 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, BAND_ENTRY, 3) &&
     far(x, z, FESTIVAL_ENTRY, 5) &&
     far(x, z, [0, JETTY.to], 1.8) &&
-    !(hall.kind === "meditation" && !far(x, z, [0, 26], 6.6)) &&
-    !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8)));
+    !(hall.kind === "ai" && !far(x, z, ROBOT_POS, 3)) &&
+    !(hall.kind === "meditation" && !far(x, z, POND, STONE_RING + 0.9)) &&
+    !(hall.kind === "cooking" && inGarden(x, z, 0.8)) &&
+    !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8) || distToSegment(x, z, a.pen, penCamera(a)) < 1.6));
   const lanes = villageLanes(hall.kind === "meditation");
   // clear of the boards at the south side of the plaza
   const plaza = [22.5, 157.5, 202.5, 247.5, 292.5, 337.5].flatMap((d) => onRing([0, 0], 8.9, d, d, 1, "grand"));

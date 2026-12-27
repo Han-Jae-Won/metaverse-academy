@@ -51,7 +51,8 @@ const SETTLE = 950;
 const KEPT = 8;
 const clips = new Map<string, Promise<AudioBuffer | null>>();
 
-function load(name: string, loop = false): Promise<AudioBuffer | null> {
+/** A recording from public/sounds. `loop` joins its end to its beginning. */
+export function loadClip(name: string, loop = false): Promise<AudioBuffer | null> {
   const old = clips.get(name);
   if (old) {
     clips.delete(name);
@@ -142,7 +143,7 @@ async function play(bed: string) {
   if (deck) release(deck);
   const freeAt = audio().currentTime + (deck ? GAP : 0);
   deck = null;
-  const buffer = await load(bed, true);
+  const buffer = await loadClip(bed, true);
   if (mine !== turn) return;
   loading = null;
   if (!buffer) return;
@@ -167,7 +168,7 @@ async function play(bed: string) {
 /** A short sound of the place, somewhere to the left or right. It fades with the place when you leave. */
 async function playSpot(clip: string, gain: number) {
   const d = deck;
-  const buffer = await load(clip);
+  const buffer = await loadClip(clip);
   if (!buffer || !d || d !== deck) return;
   const c = audio();
   const src = c.createBufferSource();
@@ -252,7 +253,7 @@ export function walk(x: number, z: number, speed: number, dt: number) {
   const ground = groundAt(x, z);
   const pick = (lastStep + 1 + Math.floor(Math.random() * (STEPS - 1))) % STEPS;
   lastStep = pick;
-  void load(`step-${ground}`).then((buffer) => {
+  void loadClip(`step-${ground}`).then((buffer) => {
     if (!buffer) return;
     const c = audio();
     const src = c.createBufferSource();

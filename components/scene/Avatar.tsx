@@ -443,6 +443,21 @@ function Hat({ hat }: { hat: HatId }) {
           </mesh>
         </group>
       );
+    case "chef":
+      return (
+        <group position={[0, y - 0.04, 0]}>
+          <mesh position={[0, 0.12, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.28, 18]} />
+            <meshStandardMaterial color="#f8fafc" />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <mesh key={i} position={[Math.cos(i * 1.257) * 0.19, 0.34, Math.sin(i * 1.257) * 0.19]}>
+              <sphereGeometry args={[0.2, 12, 10]} />
+              <meshStandardMaterial color="#f8fafc" />
+            </mesh>
+          ))}
+        </group>
+      );
     case "pirate":
       return (
         <group position={[0, y - 0.02, 0]}>

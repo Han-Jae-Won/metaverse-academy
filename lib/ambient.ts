@@ -1,10 +1,7 @@
 "use client";
 
-/** Nature sounds made on the fly with Web Audio, so nothing has to be downloaded. */
-export type SoundId = "rain" | "waves" | "bowl" | "forest" | "campfire";
-
+/** Sounds made on the fly with Web Audio, so nothing has to be downloaded. */
 let ctx: AudioContext | null = null;
-let stopCurrent: (() => void) | null = null;
 
 export function audio() {
   if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -152,134 +149,92 @@ export function blip(freq: number, seconds = 0.08, { to = freq, when = 0, gain =
   }
 }
 
-export function playAmbient(id: SoundId, volume = 0.6) {
-  stopAmbient();
+/** Soft steady rain into `out`, until the source it returns is stopped. */
+export function rain(out: AudioNode) {
   const c = audio();
-  const master = c.createGain();
-  master.gain.setValueAtTime(0, c.currentTime);
-  master.gain.linearRampToValueAtTime(volume, c.currentTime + 1.5);
-  master.connect(c.destination);
-  const nodes: AudioScheduledSourceNode[] = [];
-  let timer: ReturnType<typeof setInterval> | undefined;
-
-  if (id === "rain") {
-    const n = noise(c);
-    const hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 600;
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 7000;
-    const g = c.createGain();
-    g.gain.value = 0.35;
-    n.connect(hp).connect(lp).connect(g).connect(master);
-    n.start();
-    nodes.push(n);
-  } else if (id === "waves") {
-    const n = noise(c, 6, true);
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 900;
-    const g = c.createGain();
-    g.gain.value = 0.5;
-    const lfo = c.createOscillator();
-    lfo.frequency.value = 0.09; // one wave every ~11 s
-    const depth = c.createGain();
-    depth.gain.value = 0.45;
-    lfo.connect(depth).connect(g.gain);
-    n.connect(lp).connect(g).connect(master);
-    n.start();
-    lfo.start();
-    nodes.push(n, lfo);
-  } else if (id === "forest") {
-    const n = noise(c, 5, true);
-    const bp = c.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 400;
-    const g = c.createGain();
-    g.gain.value = 0.25;
-    n.connect(bp).connect(g).connect(master);
-    n.start();
-    nodes.push(n);
-    const chirp = () => {
-      const t = c.currentTime + Math.random() * 2;
-      const o = c.createOscillator();
-      const og = c.createGain();
-      const base = 2200 + Math.random() * 1800;
-      o.frequency.setValueAtTime(base, t);
-      o.frequency.exponentialRampToValueAtTime(base * 1.4, t + 0.08);
-      o.frequency.exponentialRampToValueAtTime(base * 0.9, t + 0.16);
-      og.gain.setValueAtTime(0, t);
-      og.gain.linearRampToValueAtTime(0.06, t + 0.02);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-      o.connect(og).connect(master);
-      o.start(t);
-      o.stop(t + 0.25);
-    };
-    timer = setInterval(() => {
-      if (Math.random() < 0.6) for (let i = 0; i < 1 + Math.floor(Math.random() * 3); i++) chirp();
-    }, 1800);
-  } else if (id === "bowl") {
-    const drone = c.createOscillator();
-    drone.frequency.value = 110;
-    const dg = c.createGain();
-    dg.gain.value = 0.05;
-    drone.connect(dg).connect(master);
-    drone.start();
-    nodes.push(drone);
-    bell(0.2, 0.22);
-    timer = setInterval(() => bell(0, 0.18), 9000);
-  } else if (id === "campfire") {
-    // Warm low-frequency flame rumble + random crackling wood pops
-    const rumble = noise(c, 5, true);
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 260;
-    const rg = c.createGain();
-    rg.gain.value = 0.45;
-    rumble.connect(lp).connect(rg).connect(master);
-    rumble.start();
-    nodes.push(rumble);
-
-    const crackle = () => {
-      const t = c.currentTime + Math.random() * 0.25;
-      const len = Math.floor(c.sampleRate * 0.03);
-      const buf = c.createBuffer(1, len, c.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
-      }
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      const bp = c.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = 1400 + Math.random() * 2800;
-      bp.Q.value = 2.5;
-      const g = c.createGain();
-      g.gain.value = 0.12 + Math.random() * 0.22;
-      src.connect(bp).connect(g).connect(master);
-      src.start(t);
-    };
-    timer = setInterval(() => {
-      if (Math.random() < 0.78) crackle();
-      if (Math.random() < 0.35) crackle();
-    }, 240);
-  }
-
-  stopCurrent = () => {
-    clearInterval(timer);
-    const t = c.currentTime;
-    master.gain.cancelScheduledValues(t);
-    master.gain.setValueAtTime(master.gain.value, t);
-    master.gain.linearRampToValueAtTime(0, t + 0.8);
-    for (const n of nodes) n.stop(t + 0.9);
-  };
+  const n = noise(c);
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 600;
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 7000;
+  const g = c.createGain();
+  g.gain.value = 0.5;
+  n.connect(hp).connect(lp).connect(g).connect(out);
+  n.start();
+  return n;
 }
 
-/** True while playAmbient() is on. */
-export const ambientOn = () => stopCurrent !== null;
+/** One soft round note that rings out, for a stepping stone. */
+export function tone(freq: number, gain = 0.12) {
+  try {
+    const c = audio();
+    const t = c.currentTime;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    g.connect(c.destination);
+    for (const [k, v] of [[1, 1], [2, 0.25]]) {
+      const o = c.createOscillator();
+      const og = c.createGain();
+      o.frequency.value = freq * k;
+      og.gain.value = v;
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(t + 2.5);
+    }
+  } catch {
+    // no sound on this device
+  }
+}
 
-export function stopAmbient() {
-  stopCurrent?.();
-  stopCurrent = null;
+let guide: GainNode | null = null;
+/** Hushes the breath sound, when you stop in the middle of one. */
+export function stopBreath() {
+  if (guide) guide.gain.setTargetAtTime(0, guide.context.currentTime, 0.08);
+  guide = null;
+}
+
+/** A hum with a little air that rises for as long as you breathe in and sinks while you breathe out, to follow with closed eyes. */
+export function breathSound(move: "in" | "out", seconds: number, gain = 0.1) {
+  try {
+    stopBreath();
+    const c = audio();
+    const t = c.currentTime;
+    const end = t + seconds;
+    const [from, to] = move === "in" ? [196, 294] : [294, 196];
+    const out = c.createGain();
+    guide = out;
+    out.connect(c.destination);
+    const swell = c.createGain();
+    swell.gain.setValueAtTime(0, t);
+    swell.gain.linearRampToValueAtTime(gain, t + seconds * (move === "in" ? 0.7 : 0.25));
+    swell.gain.linearRampToValueAtTime(0, end);
+    swell.connect(out);
+    for (const k of [1, 1.5]) {
+      const o = c.createOscillator();
+      const og = c.createGain();
+      og.gain.value = k === 1 ? 1 : 0.35;
+      o.frequency.setValueAtTime(from * k, t);
+      o.frequency.linearRampToValueAtTime(to * k, end);
+      o.connect(og).connect(swell);
+      o.start(t);
+      o.stop(end + 0.1);
+    }
+    const air = noise(c, 2);
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(move === "in" ? 500 : 1100, t);
+    bp.frequency.linearRampToValueAtTime(move === "in" ? 1100 : 400, end);
+    const ag = c.createGain();
+    ag.gain.value = 0.25;
+    air.connect(bp).connect(ag).connect(swell);
+    air.start(t);
+    air.stop(end + 0.1);
+  } catch {
+    // no sound on this device
+  }
 }

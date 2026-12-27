@@ -9,7 +9,7 @@ const { ZONES, HUBS } = await import("../lib/world/map.ts");
 const { ANIMALS } = await import("../lib/animals.ts");
 
 const dir = new URL("../public/sounds/", import.meta.url);
-const free = { hidden: false, speaking: false, ambient: false, studying: false, panel: null, notes: false, fireworks: false };
+const free = { hidden: false, speaking: false, studying: false, panel: null, notes: false, fireworks: false };
 const walker = { x: 0, z: 13, kind: "course", ride: null, sailing: false, panel: null, fire: false };
 
 test("쓰는 소리 파일은 모두 있고, 안 쓰는 파일은 없고, 출처가 적혀 있다", () => {
@@ -60,7 +60,7 @@ test("탈것, 서핑, 스노클링, 바다 수영, 배, 불멍은 어디서나 �
 
 test("듣고 녹음하고 집중할 때는 조용하다", () => {
   assert.equal(roomFor(free), 1);
-  for (const k of ["hidden", "speaking", "ambient", "studying"]) assert.equal(roomFor({ ...free, [k]: true }), 0, k);
+  for (const k of ["hidden", "speaking", "studying"]) assert.equal(roomFor({ ...free, [k]: true }), 0, k);
   for (const panel of ["course", "books", "band", "sound", "breath", "animal:lion", "zoobook", "pizza", "games", "reefbook", "cleanup", "dinobook", "fossil"]) assert.equal(roomFor({ ...free, panel }), 0, panel);
   for (const panel of ["fishing", "golf:3", "surf", "swim", "snorkel", "landmark:eiffel", "dino:trex"]) assert.ok(roomFor({ ...free, panel }) > 0, panel);
   assert.equal(roomFor({ ...free, panel: "fishing", speaking: true }), 0);

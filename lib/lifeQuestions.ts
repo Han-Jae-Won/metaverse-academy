@@ -75,7 +75,7 @@ export function easyRate(won: number) {
 }
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
-function rng(seed: string) {
+export function rng(seed: string) {
   let h = 2166136261;
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return () => {
@@ -86,7 +86,7 @@ function rng(seed: string) {
 }
 type Rnd = () => number;
 const pick = <T>(list: T[], r: Rnd) => list[Math.floor(r() * list.length)];
-function mix<T>(list: T[], r: Rnd) {
+export function mix<T>(list: T[], r: Rnd) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));

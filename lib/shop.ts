@@ -1,6 +1,6 @@
 import type { FestivalId } from "./festival";
 
-export type HatId = "none" | "grad" | "santa" | "crown" | "cap" | "beanie" | "pirate" | "wizard" | "flower" | "headphones" | "bunny" | "cowboy" | "blossom" | "pumpkin" | "antlers" | "snowman";
+export type HatId = "none" | "grad" | "santa" | "crown" | "cap" | "beanie" | "pirate" | "wizard" | "flower" | "headphones" | "bunny" | "cowboy" | "blossom" | "pumpkin" | "antlers" | "snowman" | "chef";
 
 /** Extra slots beyond hat and colour. Empty string = nothing worn. */
 export type LookSlot = "outfit" | "acc" | "pet" | "ride";
@@ -38,6 +38,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "hat-headphones", kind: "hat", hat: "headphones", name: "헤드폰", price: 55, emoji: "🎧" },
   { id: "hat-santa", kind: "hat", hat: "santa", name: "산타모자", price: 60, emoji: "🎅" },
   { id: "hat-cowboy", kind: "hat", hat: "cowboy", name: "카우보이 모자", price: 70, emoji: "🤠" },
+  { id: "hat-chef", kind: "hat", hat: "chef", name: "요리사 모자", price: 75, emoji: "👨‍🍳" },
   { id: "hat-grad", kind: "hat", hat: "grad", name: "학사모", price: 80, emoji: "🎓" },
   { id: "hat-pirate", kind: "hat", hat: "pirate", name: "해적 모자", price: 90, emoji: "🏴‍☠️" },
   { id: "hat-wizard", kind: "hat", hat: "wizard", name: "마법사 모자", price: 120, emoji: "🧙" },

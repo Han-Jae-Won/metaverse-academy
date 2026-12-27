@@ -3,10 +3,19 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
+import { AI_MISSIONS } from "@/lib/aiLessons";
+import { useAiNotes } from "@/lib/aiNotes";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
+import { dishesMade, useCook } from "@/lib/cook";
+import { RECIPES } from "@/lib/cookRecipes";
+import { COUNTRIES } from "@/lib/countries";
 import { HALLS, hallCourseIds } from "@/lib/halls";
-import { progressOf, streak, useStore } from "@/lib/store";
+import { blooms } from "@/lib/mindGarden";
+import { progressOf, today, useStore } from "@/lib/store";
+import { useTour } from "@/lib/tour";
+import { hungryOn } from "@/lib/zooKeeper";
+import { fedToday, useZooNotes } from "@/lib/zooNotes";
 import { AccountButton } from "./AccountPanel";
 import { LevelBadge } from "./DailyPanel";
 import { FestivalLine } from "./FestivalLine";
@@ -27,7 +36,11 @@ export function HudCard() {
   const certs = useStore((s) => s.certificates);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
+  const dishes = useCook(dishesMade);
+  const stickers = useTour((s) => s.stickers.length);
+  const aiDone = useAiNotes((s) => s.done.length);
   const setPanel = useStore((s) => s.setPanel);
+  const hungry = useZooNotes((s) => hungryOn(today()).filter((id) => !fedToday(s).includes(id)).length);
   const hall = HALLS[useStore((s) => s.hallId)];
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -105,14 +118,51 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={animals.length / ANIMALS.length} color="bg-emerald-500" />
+                <button onClick={() => setPanel("zoobook")} className="mt-1.5 flex w-full justify-between text-xs font-semibold text-slate-600 hover:text-accent">
+                  <span>🪣 오늘 배고픈 동물</span>
+                  <span>{hungry ? `${hungry}마리` : "모두 배불러요"}</span>
+                </button>
               </div>
             )}
             {hall.kind === "meditation" && (
               <div className="text-xs font-semibold text-slate-600">
-                명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
+                연못에 연꽃 {blooms(meditation.days)}송이 · 모두 {meditation.minutes}분
+              </div>
+            )}
+            {hall.kind === "cooking" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>나의 요리책</span>
+                  <span>
+                    {dishes} / {RECIPES.length}
+                  </span>
+                </div>
+                <ProgressBar value={dishes / RECIPES.length} />
+              </div>
+            )}
+            {hall.kind === "ai" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>AI관 활동</span>
+                  <span>
+                    {aiDone} / {AI_MISSIONS.length}
+                  </span>
+                </div>
+                <ProgressBar value={aiDone / AI_MISSIONS.length} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
+            {hall.kind === "tour" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>나라 스티커</span>
+                  <span>
+                    {stickers} / {COUNTRIES.length}
+                  </span>
+                </div>
+                <ProgressBar value={stickers / COUNTRIES.length} />
+              </div>
+            )}
             {courseList(content)
               .filter((c) => hallCourseIds(hall).includes(c.id))
               .map((c) => {

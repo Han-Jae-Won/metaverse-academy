@@ -46,6 +46,7 @@ export const PLACES = {
   station: { bed: "station", gain: 0.55, spots: [{ clip: "s-train", gain: 0.6 }, { clip: "s-whistle", gain: 0.25 }], every: [12, 24] },
   airport: { bed: "airport", gain: 0.6, spots: [{ clip: "s-jet", gain: 0.6 }], every: [14, 30] },
   pizza: { bed: "kitchen", gain: 0.6, spots: [{ clip: "s-dishes", gain: 0.3 }], every: [7, 16] },
+  kitchen: { bed: "kitchen", gain: 0.55, spots: [{ clip: "s-dishes", gain: 0.3 }], every: [7, 16] },
   books: { bed: "village-day", night: "night", gain: 0.3, spots: CHIMES, every: [8, 18] },
   lab: { bed: "lab", gain: 0.5, spots: [{ clip: "s-bubbles", gain: 0.3 }], every: [7, 15] },
   retro: { bed: "playground", night: "night", gain: 0.5, spots: [{ clip: "s-kids", gain: 0.3, day: true }], every: [10, 20] },
@@ -99,6 +100,7 @@ const COMMON: Circle[] = [
 export function circlesOf(kind: Hall["kind"]): Circle[] {
   if (kind === "zoo") return [...COMMON, ...ANIMALS.map((a): Circle => ({ id: a.id === "lion" ? "lion" : "zoo", at: a.pen, r: 8 }))];
   if (kind === "meditation") return [...COMMON, { id: "garden", at: [0, 26], r: 10 }];
+  if (kind === "cooking") return [...COMMON, { id: "kitchen", at: [-12, -10], r: 7 }];
   return COMMON;
 }
 
@@ -141,8 +143,8 @@ export function heardNow(s: { x: number; z: number; kind: Hall["kind"]; ride: Tr
 const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, landmark: 0.4, dino: 0.55 };
 
 /** How much of the place may be heard, 0 to 1: it makes way for anything you listen to on purpose. */
-export function roomFor(s: { hidden: boolean; speaking: boolean; ambient: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {
-  if (s.hidden || s.speaking || s.ambient || s.studying) return 0;
+export function roomFor(s: { hidden: boolean; speaking: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {
+  if (s.hidden || s.speaking || s.studying) return 0;
   if (s.notes) return 0.12;
   const open = s.panel ? (OUTDOORS[s.panel.split(":")[0]] ?? 0) : 1;
   return s.fireworks ? open * 0.35 : open;

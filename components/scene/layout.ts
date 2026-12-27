@@ -6,6 +6,7 @@ import { spatial } from "@/lib/wasmSpatial";
 import { SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
 import { dinoCollision } from "@/lib/dinosaurs";
+import { POND, POND_R } from "@/lib/mindGarden";
 import { today } from "@/lib/store";
 
 export type BuildingDef = {
@@ -34,6 +35,8 @@ export const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
 export const GUESTBOOK_POS: [number, number] = [-3.5, 8];
 export const STUDY_ZONE_POS: [number, number] = [-8.5, 16];
 export const CAMPFIRE_POS: [number, number] = [8.5, 16];
+/** The big robot of the AI hall, beside the north door. */
+export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
@@ -65,6 +68,11 @@ export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] =
   { id: "seat-3", pos: [-9.8, 17.5], yaw: Math.PI },
   { id: "seat-4", pos: [-7.2, 17.5], yaw: Math.PI },
 ];
+
+/** Vegetable beds of the cooking hall, west of the walk to its north building. */
+export const GARDEN_BEDS: [number, number][] = [-17.8, -15.1, -12.4].map((z) => [-4.6, z]);
+/** On the beds, or close enough to be in their way. */
+export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(([bx, bz]) => Math.abs(x - bx) < 1.65 + gap && Math.abs(z - bz) < 0.85 + gap);
 
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
@@ -108,7 +116,9 @@ export function setHallLayout(hall: Hall) {
   }
   PENS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
-  if (hall.kind === "meditation") PENS.push({ id: "pond", pos: [0, 26], r: 5.6 });
+  if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
+  if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
+  if (hall.kind === "ai") PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 });
   syncSpatialEngine();
 }
 

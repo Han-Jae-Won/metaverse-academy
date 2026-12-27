@@ -8,10 +8,12 @@ import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
-import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
+import { ANIMALS, penCamera, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
+import { useGardenWalk } from "@/lib/gardenWalk";
+import { POND_ENTRY } from "@/lib/mindGarden";
 import { useFireworks } from "@/lib/fireworks";
 import { reducedMotion } from "@/lib/motion";
 import { Pet } from "./Pet";
@@ -525,13 +527,21 @@ export function Player() {
       farOffset.set(fx * back, up, fz * back);
       lookAt.set(-fx * 6, Math.max(3, h * 0.42), -fz * 6);
     } else if (an) {
-      const [fx, fz] = penViewDir(an);
-      farOffset.set(fx * 11, 8, fz * 11);
-      lookAt.set(-fx * 3, 1.2, -fz * 3);
+      const [vx, vz] = penViewPoint(an);
+      const [cx, cz] = penCamera(an);
+      // a narrow screen needs a step back to fit the pen
+      const back = tall ? 1.25 : 1;
+      farOffset.set((cx - vx) * back, 5.6 * back, (cz - vz) * back);
+      // on a phone on its side the enter button covers the middle, so the pen moves up
+      lookAt.set((an.pen[0] - vx) * 0.75, gl.domElement.clientHeight < 480 ? -0.9 : 1.3, (an.pen[1] - vz) * 0.75);
     } else if (st.nearby === "festival") {
       // close enough to be past the roof of the building to the south
       farOffset.set(-1.2, 6.6, 11);
       lookAt.set(-1.2, 1.9, -3);
+    } else if (st.nearby === "lotus") {
+      // the pond is between you and the camera, so step back and look down at its flowers
+      farOffset.set(0, tall ? 15 : 12, tall ? 26 : 22);
+      lookAt.set(0, 0, tall ? 6 : 6.5);
     } else {
       // the play island lies south of its bridge, so on the way there the camera swings round to look south
       const want = inPark ? Math.PI : 0;
@@ -580,6 +590,7 @@ export function Player() {
         if (d < 2.2) near = `animal:${a.id}`;
       }
     }
+    if (!near && PENS.some((p) => p.id === "pond") && !useGardenWalk.getState().on && Math.hypot(POND_ENTRY[0] - pos.current[0], POND_ENTRY[1] - pos.current[1]) < 2) near = "lotus";
     const dNotice = Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] + 1.0 - pos.current[1]);
     if (!near && dNotice < 2.4) near = "plaza";
 

@@ -17,15 +17,7 @@ const sessions = new Map<string, { hall: HallId; at: number }>();
 
 function pruneAndCount() {
   const now = Date.now();
-  const halls: Record<HallId, number> = {
-    conversation: 0,
-    coding: 0,
-    zoo: 0,
-    meditation: 0,
-    info: 0,
-    trend: 0,
-    news: 0,
-  };
+  const halls = Object.fromEntries(HALL_IDS.map((id) => [id, 0])) as Record<HallId, number>;
   for (const [id, entry] of sessions) {
     if (now - entry.at > TTL_MS) sessions.delete(id);
     else halls[entry.hall]++;

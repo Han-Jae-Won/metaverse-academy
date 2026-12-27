@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -99,7 +99,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "zoo",
     name: "동물원",
     emoji: "🦁",
-    tagline: "동물을 구경하며 영어 이름을 듣고 도감을 채워요",
+    tagline: "영어 주문을 듣고 먹이를 주며 동물 16종과 친해져요",
     kind: "zoo",
     accent: "#3d7f38",
     card: "from-lime-400 to-green-600",
@@ -121,7 +121,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "meditation",
     name: "명상관",
     emoji: "🧘",
-    tagline: "숨 고르기, 자연의 소리, 감사 일기로 마음 쉬기",
+    tagline: "숨 고르기, 자연의 소리, 연꽃 피는 연못에서 마음 쉬기",
     kind: "meditation",
     accent: "#6a58c4",
     card: "from-violet-400 to-indigo-600",
@@ -143,7 +143,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "info",
     name: "정보관",
     emoji: "ℹ️",
-    tagline: "세계 날씨, 환율, 역사 속 오늘을 한눈에",
+    tagline: "5일 예보, 환율 계산기, 역사 속 오늘을 한눈에",
     kind: "feed",
     accent: "#0c7f80",
     card: "from-cyan-400 to-teal-600",
@@ -157,7 +157,7 @@ export const HALLS: Record<HallId, Hall> = {
     theme: { ground: "#99d5c9", sky: "#cffafe", plaza: "#e2e8f0", leaves: [0.36, 0.5], sun: DAY_SUN },
     games: [],
     npcs: [
-      { name: "안내원 수아", color: "#06b6d4", hat: "cap", line: "오늘 런던은 비가 와요 ☔" },
+      { name: "안내원 수아", color: "#06b6d4", hat: "cap", line: "전광판에서 지금 세계 날씨를 보세요 🌍" },
       { name: "Tom", color: "#f59e0b", hat: "none", line: "What's the weather like today?" },
     ],
   },
@@ -187,7 +187,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "news",
     name: "뉴스관",
     emoji: "📰",
-    tagline: "국내·세계 주요 뉴스와 영어 뉴스 헤드라인",
+    tagline: "분야별 뉴스와 영어 뉴스, 수상한 글을 찾는 뉴스 탐정",
     kind: "feed",
     accent: "#3f4d60",
     card: "from-slate-500 to-slate-800",
@@ -201,8 +201,77 @@ export const HALLS: Record<HallId, Hall> = {
     theme: { ground: "#9fd3a8", sky: "#dbeafe", plaza: "#e5e7eb", leaves: [0.32, 0.45], sun: DAY_SUN },
     games: [],
     npcs: [
-      { name: "기자 현우", color: "#475569", hat: "cap", line: "속보입니다! 📢" },
+      { name: "기자 현우", color: "#475569", hat: "cap", line: "출처를 꼭 확인하세요 🕵️" },
       { name: "Grace", color: "#ef4444", hat: "none", line: "Did you read today's headlines?" },
+    ],
+  },
+  cooking: {
+    id: "cooking",
+    name: "요리관",
+    emoji: "🍳",
+    tagline: "영어 레시피로 만들어 보는 세계 요리 12가지",
+    kind: "cooking",
+    accent: "#b8402c",
+    card: "from-red-400 to-orange-600",
+    buildings: [
+      { panel: "cook", label: "요리 교실", emoji: "🍳", color: "#fee2e2", roof: "#c2410c", lot: "west" },
+      { panel: "kitchen", label: "부엌 상식 교실", emoji: "🧊", color: "#ecfccb", roof: "#4d7c0f", lot: "east" },
+      { panel: "cookbook", label: "나의 요리책", emoji: "📒", color: "#fef3c7", roof: "#b45309", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b4d88b", sky: "#fde8d0", plaza: "#f0e2cf", leaves: [0.27, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "요리사 도현", color: "#f8fafc", hat: "chef", line: "면은 봉지에 적힌 시간만큼 삶아요 🍝" },
+      { name: "Olivia", color: "#fb923c", hat: "none", line: "It smells so good in here!" },
+      { name: "나은", color: "#84cc16", hat: "beanie", line: "김밥 별 3개 받았어! 🍱" },
+    ],
+  },
+  tour: {
+    id: "tour",
+    name: "관광 정보관",
+    emoji: "🧭",
+    tagline: "나라 정보를 보고, 가방을 싸고, 세계 명소로 떠나요",
+    kind: "tour",
+    accent: "#a8481f",
+    card: "from-orange-400 to-red-600",
+    buildings: [
+      { panel: "countries", label: "나라 안내소", emoji: "🌍", color: "#ffedd5", roof: "#c2410c", lot: "west" },
+      { panel: "packing", label: "여행 가방 싸기", emoji: "🧳", color: "#dbeafe", roof: "#1e40af", lot: "east" },
+      { panel: "mytrip", label: "여행 계획소", emoji: "🗺️", color: "#fef3c7", roof: "#92400e", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b5d99c", sky: "#bfe3f7", plaza: "#ede4d3", leaves: [0.28, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "안내원 세나", color: "#f97316", hat: "cap", line: "떠나기 전에 그 나라 날씨부터 봐요 🌦️" },
+      { name: "Oliver", color: "#3b82f6", hat: "none", line: "Where do you want to go?" },
+      { name: "은우", color: "#22c55e", hat: "beanie", line: "내 여행 계획은 파리, 로마, 카이로야!" },
+    ],
+  },
+  ai: {
+    id: "ai",
+    name: "AI관",
+    emoji: "🤖",
+    tagline: "AI를 직접 가르쳐 보고, 똑똑하게 쓰는 법을 배워요",
+    kind: "ai",
+    accent: "#2b6f8f",
+    card: "from-sky-500 to-slate-700",
+    buildings: [
+      { panel: "ai:teach", label: "AI 가르치기 교실", emoji: "🧠", color: "#d5e8f0", roof: "#2b6f8f", lot: "west" },
+      { panel: "ai:words", label: "말 잇기 AI 연구실", emoji: "💬", color: "#fde9c8", roof: "#b45309", lot: "east" },
+      { panel: "ai:use", label: "AI 사용 연습실", emoji: "🔍", color: "#dcefe0", roof: "#2f7a55", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a3d3bd", sky: "#cfe6f5", plaza: "#e5e9ec", leaves: [0.34, 0.48], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "연구원 다온", color: "#2b6f8f", hat: "grad", line: "AI도 배운 만큼만 알아요" },
+      { name: "Kai", color: "#f59e0b", hat: "cap", line: "I trained an AI today!" },
+      { name: "소율", color: "#34a37a", hat: "beanie", line: "AI가 틀린 말을 해서 찾아냈어!" },
     ],
   },
 };

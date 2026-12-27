@@ -165,8 +165,8 @@ export async function writeSave(accountId: string, body: unknown) {
   }
   const clean: Record<string, unknown> = {};
   for (const s of SECTION_IDS) if (isObj(save[s])) clean[s] = save[s];
-  // The gratitude journal is private and never leaves the device.
-  clean.main = Object.fromEntries(Object.entries(save.main).filter(([k]) => k !== "journal"));
+  // The gratitude journal and the moods are private and never leave the device.
+  clean.main = Object.fromEntries(Object.entries(save.main).filter(([k]) => k !== "journal" && k !== "moods"));
   if (jsonBytes(clean) > MAX_SAVE_BYTES) throw new AccountError(413, "기록이 너무 커서 저장하지 못했어요.");
 
   const row = await db().begin(async (sql) => {

@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, inGarden, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -17,7 +17,11 @@ import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
 import { RandomScenes } from "./RandomScenes";
 import { Fireworks } from "./Fireworks";
-import { MeditationGarden, Zoo } from "./Zoo";
+import { LotusPond } from "./LotusPond";
+import { Zoo } from "./Zoo";
+import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
+import { TourSigns } from "./TourSigns";
+import { RobotGuide } from "./RobotGuide";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -30,8 +34,9 @@ import { VILLAGERS } from "@/lib/storyChapters";
 import { PizzaShop } from "./PizzaShop";
 import { ScienceLab } from "./ScienceLab";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
-import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
+import { ANIMALS, PEN_RADIUS, penCamera, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
+import { BOARD_LABEL_Y, LiveBoard } from "./LiveBoard";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
 import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
@@ -51,6 +56,7 @@ import { DinoIsland } from "./DinoIsland";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
 import type { Hall } from "@/lib/halls";
+import { POND, POND_ENTRY, STONE_RING } from "@/lib/mindGarden";
 
 export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
   useWindowLights(lampsOn);
@@ -120,8 +126,9 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (
-        <Building key={b.id} b={b} />
+        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? 0)} />
       ))}
+      {hall.kind === "feed" && <LiveBoard hall={hall} />}
       <NoticeBoard />
       <GuestbookBoard />
       <StudyZone lampsOn={lampsOn} />
@@ -140,7 +147,10 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <LighthouseBeam lampsOn={lampsOn} />
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
-      {hall.kind === "meditation" && <MeditationGarden />}
+      {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
+      {hall.kind === "cooking" && <CookingYard />}
+      {hall.kind === "tour" && <TourSigns />}
+      {hall.kind === "ai" && <RobotGuide />}
     </>
   );
 }
@@ -150,7 +160,7 @@ function natural(theme: string, real: string, k: number) {
   return `#${new Color(theme).lerp(new Color(real), k).getHexString()}`;
 }
 
-function Building({ b }: { b: BuildingDef }) {
+function Building({ b, labelY }: { b: BuildingDef; labelY: number }) {
   const [dx, dz] = doorPoint(b);
   const nearby = useStore((s) => s.nearby === b.id);
   const model = useRef<Group>(null);
@@ -164,7 +174,7 @@ function Building({ b }: { b: BuildingDef }) {
       <group ref={model}>
         <BuildingModel b={b} />
       </group>
-      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, buildingLabelY(b), b.pos[1] + b.door[1] * 1.5]} scale={22}>
+      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, labelY, b.pos[1] + b.door[1] * 1.5]} scale={22}>
         <span>{b.emoji}</span> {b.label}
       </PlaceLabel>
       <SpotRing at={[dx, dz]} near={nearby} />
@@ -221,11 +231,13 @@ function openLawn(hall: Hall) {
     Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
     !nearPond(x, z, 1.5) &&
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
-    !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
+    !(hall.kind === "meditation" && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
+    !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
+    !(hall.kind === "ai" && distToSegment(x, z, ROBOT_POS, [ROBOT_POS[0], ROBOT_POS[1] + 6]) < 2.6) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);
-        return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5;
+        return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5 || distToSegment(x, z, a.pen, penCamera(a)) < 2.4;
       }));
 }
 

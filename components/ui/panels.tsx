@@ -5,10 +5,13 @@ import type { ReactNode } from "react";
 import { BUILDINGS, CAMPFIRE_POS } from "@/components/scene/layout";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
 import { teleportRequest } from "@/components/scene/Player";
+import type { AiRoom } from "@/lib/aiLessons";
+import { AI_STATUS } from "@/lib/aiNotes";
 import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
+import { COOK_STATUS } from "@/lib/cook";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
@@ -23,8 +26,10 @@ import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
 import { useStudy } from "@/lib/study";
+import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
 import { useZone } from "@/lib/zone";
+import { KEEPER_STATUS } from "@/lib/zooNotes";
 import { AccountPanel } from "./AccountPanel";
 import { DailyPanel } from "./DailyPanel";
 import { PlazaPanel } from "./PlazaPanel";
@@ -40,9 +45,11 @@ const TravelPanel = dynamic(() => import("./TravelPanels").then((m) => m.TravelP
 const AnimalPanel = dynamic(() => import("./ZooPanels").then((m) => m.AnimalPanel), { ssr: false });
 const ZooBookPanel = dynamic(() => import("./ZooPanels").then((m) => m.ZooBookPanel), { ssr: false });
 const BreathPanel = dynamic(() => import("./MeditationPanels").then((m) => m.BreathPanel), { ssr: false });
-const JournalPanel = dynamic(() => import("./MeditationPanels").then((m) => m.JournalPanel), { ssr: false });
+const JournalPanel = dynamic(() => import("./JournalPanel").then((m) => m.JournalPanel), { ssr: false });
+const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel), { ssr: false });
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
+const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
@@ -69,9 +76,17 @@ const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.Pass
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), { ssr: false });
+const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
+const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
+const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
+const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
+const PackingPanel = dynamic(() => import("./PackingPanel").then((m) => m.PackingPanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
+
+const MIND_STATUS = "🧘 명상 중";
 
 type PanelEntry = {
   /** The window. `id` is what follows the colon ("eiffel" in "landmark:eiffel"), or "" without one. */
@@ -101,12 +116,23 @@ const PANELS: Record<string, PanelEntry> = {
   shop: { open: () => <ShopPanel /> },
   portal: { open: () => <PortalPanel />, action: "이동하기" },
   zoobook: { open: () => <ZooBookPanel /> },
-  breath: { open: () => <BreathPanel /> },
-  sound: { open: () => <SoundPanel /> },
+  breath: { open: () => <BreathPanel />, status: MIND_STATUS },
+  sound: { open: () => <SoundPanel />, status: MIND_STATUS },
   journal: { open: () => <JournalPanel /> },
+  cook: { open: () => <CookPanel />, status: COOK_STATUS },
+  kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
+  cookbook: { open: () => <CookbookPanel /> },
+  lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },
+  "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
+
+  countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
+  "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },
+  packing: { open: () => <PackingPanel key="packing" />, status: TOUR_STATUS },
+  "packing:": { open: (panel, _h, id) => <PackingPanel key={panel} id={id} />, status: TOUR_STATUS },
+  mytrip: { open: () => <MyTripPanel />, status: TOUR_STATUS },
 
   // around the plaza
   plaza: { open: () => <PlazaPanel />, label: "📋 안내판", action: "읽기" },
@@ -143,7 +169,7 @@ const PANELS: Record<string, PanelEntry> = {
     label: (id) => emojiName(villagerOf(id as VillagerId)),
     action: "만나기",
   },
-  "animal:": { open: (_p, _h, id) => <AnimalPanel id={id} />, label: (id) => emojiName(ANIMALS.find((a) => a.id === id)), action: "구경하기" },
+  "animal:": { open: (_p, _h, id) => <AnimalPanel id={id} />, label: (id) => emojiName(ANIMALS.find((a) => a.id === id)), action: "구경하기", status: KEEPER_STATUS },
 
   // sea, play island and dinosaur island
   boat: { act: boardBoat, label: "⛵ 배", action: "타기" },

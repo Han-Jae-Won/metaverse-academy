@@ -6,7 +6,7 @@ import type { NextLesson } from "./today";
 const CARRY_KEY = STORAGE_KEYS.arrival;
 
 /** Walking into another hall loads a new page, so what to do there travels in this tab's storage. */
-export function goToHall(hall: string, arrival: Arrival) {
+export function goToHall(hall: string, arrival: Arrival | null) {
   try {
     sessionStorage.setItem(CARRY_KEY, JSON.stringify(arrival));
   } catch {
