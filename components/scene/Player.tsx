@@ -37,6 +37,7 @@ import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
 import { useStory } from "@/lib/story";
 import { VILLAGERS, isAshore } from "@/lib/storyChapters";
+import { DINOBOOK_ENTRY, DINOSAURS, FOSSIL_ENTRY } from "@/lib/dinosaurs";
 import { windowLock } from "@/lib/windowLock";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -198,8 +199,13 @@ export function Player() {
         const [vx, vz] = viewPoint(x);
         return Math.hypot(vx - pos.current[0], vz - pos.current[1]) < 0.5;
       });
-      const [fx, fz] = l ? viewDir(l) : [0, zoneAt(tx, tz).id === "park" ? -1 : 1];
-      heading.current = Math.atan2(-fx, -fz); // face the landmark
+      const dino = DINOSAURS.find((d) => Math.hypot(d.view[0] - pos.current[0], d.view[1] - pos.current[1]) < 0.6);
+      const [fx, fz] = l
+        ? viewDir(l)
+        : dino
+          ? [dino.view[0] - dino.home[0], dino.view[1] - dino.home[1]]
+          : [0, zoneAt(tx, tz).id === "park" ? -1 : 1];
+      heading.current = Math.atan2(-fx, -fz); // face the landmark or dinosaur
     }
     // Riding to a landmark
     const t = trip.current;
@@ -616,6 +622,15 @@ export function Player() {
         const d = Math.hypot(x - pos.current[0], z - pos.current[1]);
         if (d < 2) near = `golf:${i + 1}`;
       });
+    }
+
+    if (!near && zoneAt(pos.current[0], pos.current[1]).id === "dino") {
+      if (Math.hypot(FOSSIL_ENTRY[0] - pos.current[0], FOSSIL_ENTRY[1] - pos.current[1]) < 2.4) near = "fossil";
+      else if (Math.hypot(DINOBOOK_ENTRY[0] - pos.current[0], DINOBOOK_ENTRY[1] - pos.current[1]) < 2.4) near = "dinobook";
+      else {
+        const dino = DINOSAURS.find((d) => Math.hypot(d.view[0] - pos.current[0], d.view[1] - pos.current[1]) < 2.6);
+        if (dino) near = `dino:${dino.id}`;
+      }
     }
 
     if (!near) {

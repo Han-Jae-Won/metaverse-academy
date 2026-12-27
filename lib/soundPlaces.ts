@@ -59,6 +59,7 @@ export const PLACES = {
   oceania: { bed: "zoo", night: "oceania-night", gain: 0.4, spots: [{ clip: "s-kookaburra", gain: 0.25, day: true }, { clip: "s-whipbird", gain: 0.3, day: true }], every: [14, 30] },
   samerica: { bed: "samerica-day", night: "samerica-night", gain: 0.5, spots: [{ clip: "s-parrot", gain: 0.25, day: true }], every: [14, 30] },
   namerica: { bed: "namerica", night: "night", gain: 0.5, spots: [{ clip: "s-crow", gain: 0.2, day: true }], every: [16, 34] },
+  dino: { bed: "samerica-day", night: "samerica-night", gain: 0.55, spots: [{ clip: "s-lion", gain: 0.38 }, { clip: "s-eagle", gain: 0.25, day: true }], every: [10, 22] },
 
   // on the way
   boat: { bed: "boat", gain: 0.7, spots: GULLS, every: [12, 28] },
@@ -137,7 +138,7 @@ export function heardNow(s: { x: number; z: number; kind: Hall["kind"]; ride: Tr
 }
 
 /** Windows that are part of the place outside. Every other window is for listening, recording or thinking, so it is quiet. */
-const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, landmark: 0.4 };
+const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, landmark: 0.4, dino: 0.55 };
 
 /** How much of the place may be heard, 0 to 1: it makes way for anything you listen to on purpose. */
 export function roomFor(s: { hidden: boolean; speaking: boolean; ambient: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {

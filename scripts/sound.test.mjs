@@ -61,8 +61,8 @@ test("탈것, 서핑, 스노클링, 바다 수영, 배, 불멍은 어디서나 �
 test("듣고 녹음하고 집중할 때는 조용하다", () => {
   assert.equal(roomFor(free), 1);
   for (const k of ["hidden", "speaking", "ambient", "studying"]) assert.equal(roomFor({ ...free, [k]: true }), 0, k);
-  for (const panel of ["course", "books", "band", "sound", "breath", "animal:lion", "zoobook", "pizza", "games", "reefbook", "cleanup"]) assert.equal(roomFor({ ...free, panel }), 0, panel);
-  for (const panel of ["fishing", "golf:3", "surf", "swim", "snorkel", "landmark:eiffel"]) assert.ok(roomFor({ ...free, panel }) > 0, panel);
+  for (const panel of ["course", "books", "band", "sound", "breath", "animal:lion", "zoobook", "pizza", "games", "reefbook", "cleanup", "dinobook", "fossil"]) assert.equal(roomFor({ ...free, panel }), 0, panel);
+  for (const panel of ["fishing", "golf:3", "surf", "swim", "snorkel", "landmark:eiffel", "dino:trex"]) assert.ok(roomFor({ ...free, panel }) > 0, panel);
   assert.equal(roomFor({ ...free, panel: "fishing", speaking: true }), 0);
   assert.equal(roomFor({ ...free, panel: "snorkel", speaking: true }), 0);
   assert.ok(roomFor({ ...free, notes: true }) < 0.2);

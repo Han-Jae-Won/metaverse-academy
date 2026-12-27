@@ -47,6 +47,7 @@ import { StreetLamps } from "./StreetLamps";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { Trees, type Tree } from "./Trees";
 import { Bridge, Park } from "./Park";
+import { DinoIsland } from "./DinoIsland";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
 import type { Hall } from "@/lib/halls";
@@ -88,6 +89,9 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <WhenNear zone="park">
         <Park lampsOn={lampsOn} />
         <Villagers zone="park" />
+      </WhenNear>
+      <WhenNear zone="dino">
+        <DinoIsland lampsOn={lampsOn} />
       </WhenNear>
     </>
   );
