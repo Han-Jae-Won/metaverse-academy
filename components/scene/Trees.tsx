@@ -11,9 +11,11 @@ export type TreeKind = "pine" | "broad" | "blossom" | "autumn" | "palm" | "acaci
 export type Tree = { x: number; z: number; s: number; kind: TreeKind; rot: number };
 
 const TILE = 44;
+/** Snow on the crowns. */
+const FROST = new Color("#eef5fb");
 
 /** A forest drawn in map tiles, so the camera (and the sun's shadow camera) only draws the tiles it can see. */
-export function Trees({ items, leaves = [0.28, 0.5] }: { items: Tree[]; leaves?: [number, number] }) {
+export function Trees({ items, leaves = [0.28, 0.5], snowy = false }: { items: Tree[]; leaves?: [number, number]; snowy?: boolean }) {
   const tiles = useMemo(() => {
     const map = new Map<string, Tree[]>();
     for (const t of items) {
@@ -29,7 +31,7 @@ export function Trees({ items, leaves = [0.28, 0.5] }: { items: Tree[]; leaves?:
   return (
     <>
       {tiles.map(([k, list], i) => (
-        <Tile key={k} items={list} seed={i} leaves={leaves} shadows={shadows} />
+        <Tile key={k} items={list} seed={i} leaves={leaves} shadows={shadows} snowy={snowy} />
       ))}
     </>
   );
@@ -40,7 +42,7 @@ const SHAPE: Record<TreeKind, ShapeId> = { pine: "pine", broad: "broad", blossom
 /** Trunk stretch per shape, relative to the 1.2 high trunk. */
 const TRUNK: Record<ShapeId, [number, number]> = { pine: [1, 1], broad: [1, 1.3], palm: [0.75, 3], acacia: [0.8, 2] };
 
-function Tile({ items, seed, leaves, shadows }: { items: Tree[]; seed: number; leaves: [number, number]; shadows: boolean }) {
+function Tile({ items, seed, leaves, shadows, snowy }: { items: Tree[]; seed: number; leaves: [number, number]; shadows: boolean; snowy: boolean }) {
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const shape = SHAPE[items[0].kind];
@@ -66,6 +68,7 @@ function Tile({ items, seed, leaves, shadows }: { items: Tree[]; seed: number; l
       else if (t.kind === "palm") c.setHSL(0.26 + k * 0.05, 0.5, 0.3 + rnd() * 0.06);
       else if (t.kind === "acacia") c.setHSL(0.19 + k * 0.05, 0.45, 0.3 + rnd() * 0.06);
       else c.setHSL(leaves[0] + k * 0.07 - 0.02, leaves[1] * (0.75 + rnd() * 0.3), (t.kind === "pine" ? 0.2 : 0.27) + rnd() * 0.08);
+      if (snowy && t.kind !== "palm") c.lerp(FROST, t.kind === "pine" ? 0.45 : 0.8);
       crowns.current!.setColorAt(i, c);
     });
     for (const m of [trunks.current, crowns.current]) {
@@ -73,7 +76,7 @@ function Tile({ items, seed, leaves, shadows }: { items: Tree[]; seed: number; l
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.computeBoundingSphere();
     }
-  }, [items, seed, leaves, shape]);
+  }, [items, seed, leaves, shape, snowy]);
   return (
     <>
       <instancedMesh ref={trunks} args={[trunkGeo, barkMat, items.length]} castShadow={shadows} raycast={() => null} />

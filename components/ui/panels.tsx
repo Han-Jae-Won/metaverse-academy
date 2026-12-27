@@ -9,6 +9,7 @@ import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
+import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
 import { LAB_STATUS } from "@/lib/lab";
@@ -66,6 +67,7 @@ const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.Pass
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
@@ -132,6 +134,7 @@ const PANELS: Record<string, PanelEntry> = {
   pizza: { open: () => <PizzaPanel />, label: "🍕 피자 가게", status: PIZZA_STATUS },
   lab: { open: () => <LabPanel />, label: "🧪 과학 실험실", status: LAB_STATUS },
   "lab:": { open: () => <LabPanel />, status: LAB_STATUS },
+  festival: { open: () => <FestivalPanel />, label: "🎪 축제 마당", action: "구경하기", status: FESTIVAL_STATUS },
   myroom: { open: () => <MyRoomPanel />, label: "🏠 내 방" },
   "villager:": {
     open: (panel, _, id) => <VillagerPanel key={panel} id={id as VillagerId} />,

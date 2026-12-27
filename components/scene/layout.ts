@@ -22,7 +22,7 @@ export type BuildingDef = {
   door: [number, number];
 };
 
-const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
+export const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
   west: { pos: [-18, -10], size: [10, 6.5, 9], door: [1, 0] },
   east: { pos: [18, -10], size: [9, 5.5, 8], door: [-1, 0] },
   north: { pos: [0, -26], size: [12, 8, 8], door: [0, 1] },

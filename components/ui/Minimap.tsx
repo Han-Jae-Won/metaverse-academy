@@ -15,11 +15,14 @@ import { HALF_HOLE, HOLES, teeOf } from "@/lib/golf";
 import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/park";
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { BAND_POS } from "@/lib/bandNotes";
-import { BOOK_POS, CAROUSEL, FERRIS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
+import { BOOK_POS, CAROUSEL, FERRIS, FESTIVAL_POS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY, bottlesOf, debrisOf, shellsOf, whalesOf } from "@/lib/sea";
 import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
+import { festivalSpots } from "@/components/scene/festivalSpots";
+import { festivalOn } from "@/lib/festival";
+import { foundToday, useFestival } from "@/lib/festivalNotes";
 import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, LAGOON_POS, LAGOON_RADIUS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
 
 const SIZE = 164; // css px
@@ -157,6 +160,16 @@ export function Minimap({ children }: { children?: ReactNode }) {
       treasureSpots().forEach(([tx, tz], i) => {
         if (!got.includes(i)) dot(tx, tz, 3.5, "#facc15", "#92400e");
       });
+      // today's festival pieces, while a festival is on
+      const festival = festivalOn(today());
+      if (festival) {
+        const picked = foundToday(useFestival.getState());
+        g.font = "11px sans-serif";
+        g.fillStyle = "#0f172a";
+        festivalSpots(today()).forEach(([fx, fz], i) => {
+          if (!picked.includes(i)) g.fillText(festival.emoji, X(fx), Z(fz));
+        });
+      }
       // bottles, whale spots, ocean debris, beach shells, your boat and beach sports
       const sea = useSea.getState();
       const d = today();
@@ -309,6 +322,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
       g.fillText("🍕", X(PIZZA_POS[0]), Z(PIZZA_POS[1]));
       g.fillText("🎵", X(BAND_POS[0]), Z(BAND_POS[1]));
       g.fillText("🧪", X(LAB_POS[0]), Z(LAB_POS[1]));
+      g.fillText("🎪", X(FESTIVAL_POS[0]), Z(FESTIVAL_POS[1]));
       g.fillText("🎡", X(FERRIS[0]), Z(FERRIS[1]));
       g.fillText("🎠", X(CAROUSEL[0]), Z(CAROUSEL[1]));
       g.fillText("🌷", X(WINDMILL[0]), Z(WINDMILL[1]));

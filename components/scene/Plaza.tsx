@@ -160,8 +160,10 @@ export function PlazaGarden({ accent }: { accent: string }) {
   );
 }
 
+const frost = new Color("#eef5fb");
+
 /** Round shrubs and wildflowers scattered on the lawn wherever `free` allows. */
-export function Meadow({ accent, free }: { accent: string; free: (x: number, z: number) => boolean }) {
+export function Meadow({ accent, free, snowy = false }: { accent: string; free: (x: number, z: number) => boolean; snowy?: boolean }) {
   const shrubs = useRef<InstancedMesh>(null);
   const flowers = useRef<InstancedMesh>(null);
   const shadows = useGraphics((s) => s.quality) === "high";
@@ -203,15 +205,17 @@ export function Meadow({ accent, free }: { accent: string; free: (x: number, z: 
       o.rotation.set(0, rnd() * 6, 0);
       o.scale.set(s, s * 0.8, s);
       c.set(rnd() < 0.5 ? "#5d8440" : "#6f9549").multiplyScalar(0.85 + rnd() * 0.3);
+      if (snowy) c.lerp(frost, 0.75);
     }, 3);
-    const tones = ["#f7f2e6", "#f0c25a", accent, "#f7f2e6"];
+    // under the snow there are only berries
+    const tones = snowy ? ["#c23b3b", "#ffffff"] : ["#f7f2e6", "#f0c25a", accent, "#f7f2e6"];
     scatter(flowers.current, FLOWERS, (i, x, z) => {
       o.position.set(x, 0.14, z);
       o.rotation.set(0, rnd() * 6, 0);
       o.scale.setScalar(0.07 + rnd() * 0.05);
       c.set(tones[Math.floor(i / 14) % tones.length]);
     }, 14);
-  }, [accent, free]);
+  }, [accent, free, snowy]);
   return (
     <>
       <instancedMesh ref={shrubs} args={[undefined, undefined, SHRUBS]} castShadow={shadows} receiveShadow raycast={() => null}>

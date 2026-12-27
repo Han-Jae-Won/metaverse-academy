@@ -9,6 +9,7 @@ import { HALLS, hallCourseIds } from "@/lib/halls";
 import { progressOf, streak, useStore } from "@/lib/store";
 import { AccountButton } from "./AccountPanel";
 import { LevelBadge } from "./DailyPanel";
+import { FestivalLine } from "./FestivalLine";
 import { FishLine } from "./FishLine";
 import { ProgressBar } from "./Modal";
 import { MonsterLine } from "./MonsterStatus";
@@ -91,6 +92,7 @@ export function HudCard() {
           )}
           <div className="mt-3 space-y-2.5 pointer-coarse:[&_button]:min-h-10 pointer-coarse:[&_button]:items-center">
             <StoryLine />
+            <FestivalLine />
             <TreasureLine />
             <MonsterLine />
             <FishLine />

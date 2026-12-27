@@ -26,6 +26,7 @@ export const SECTIONS = {
   zoo: { key: STORAGE_KEYS.zooNotes, label: "동물 관찰 카드" },
   mind: { key: STORAGE_KEYS.mind, label: "마음 산책" },
   train: { key: STORAGE_KEYS.train, label: "기차 명령" },
+  festival: { key: STORAGE_KEYS.festival, label: "계절 축제" },
   dino: { key: STORAGE_KEYS.dino, label: "공룡섬·화석 발굴" },
 } as const;
 

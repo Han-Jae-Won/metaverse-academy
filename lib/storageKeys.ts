@@ -22,6 +22,7 @@ export const STORAGE_KEYS = {
   zooNotes: "metaverse-academy-zoo-notes-v1",
   mind: "metaverse-academy-mind-v1",
   train: "metaverse-academy-train-v1",
+  festival: "metaverse-academy-festival-v1",
   dino: "metaverse-academy-dino-v1",
 
   // Device-only Zustand stores

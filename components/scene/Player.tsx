@@ -19,7 +19,7 @@ import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
-import { BAND_ENTRY, BAND_SEATS, BOOK_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
+import { BAND_ENTRY, BAND_SEATS, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
@@ -525,6 +525,10 @@ export function Player() {
       const [fx, fz] = penViewDir(an);
       farOffset.set(fx * 11, 8, fz * 11);
       lookAt.set(-fx * 3, 1.2, -fz * 3);
+    } else if (st.nearby === "festival") {
+      // close enough to be past the roof of the building to the south
+      farOffset.set(-1.2, 6.6, 11);
+      lookAt.set(-1.2, 1.9, -3);
     } else {
       // the play island lies south of its bridge, so on the way there the camera swings round to look south
       const want = inPark ? Math.PI : 0;
@@ -600,6 +604,7 @@ export function Player() {
     if (!near && dPizza < 2.6) near = "pizza";
     const dLab = Math.hypot(LAB_ENTRY[0] - pos.current[0], LAB_ENTRY[1] - pos.current[1]);
     if (!near && dLab < 2.6) near = "lab";
+    if (!near && Math.hypot(FESTIVAL_ENTRY[0] - pos.current[0], FESTIVAL_ENTRY[1] - pos.current[1]) < 2.4) near = "festival";
 
     const moored = useSea.getState().moored;
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";

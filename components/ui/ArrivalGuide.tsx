@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { MapPin, X } from "lucide-react";
 import { monsterSpots } from "@/components/scene/Monsters";
 import { teleportRequest } from "@/components/scene/Player";
-import { LAB_ENTRY } from "@/components/scene/villagePlan";
+import { FESTIVAL_ENTRY, LAB_ENTRY } from "@/components/scene/villagePlan";
 import { TREASURE_COUNT, treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { takeCarried, useArrival } from "@/lib/arrival";
 import { LANDMARKS, viewPoint } from "@/lib/landmarks";
@@ -49,6 +49,11 @@ export function ArrivalGuide() {
         teleportRequest.current = [...LAB_ENTRY];
         setDestination({ label: "과학 실험실 화분", kind: "plant", actionLabel: "물 주러 가기" });
         s.setPanel("lab:plant");
+        return done();
+      }
+      if (waiting.kind === "festival") {
+        teleportRequest.current = [...FESTIVAL_ENTRY];
+        setDestination({ label: "축제 마당", kind: "festival", actionLabel: "구경하기" });
         return done();
       }
       if (waiting.kind === "landmark") {
@@ -124,6 +129,8 @@ export function ArrivalGuide() {
       setPanel("hall");
     } else if (destination.kind === "plant") {
       setPanel("lab:plant");
+    } else if (destination.kind === "festival") {
+      setPanel("festival");
     } else if (destination.kind === "monster") {
       goToMonster();
     } else if (destination.kind === "treasure") {
