@@ -57,7 +57,7 @@ export type Feed = {
 const UA = "MetaverseAcademy/1.0 (educational demo; https://metaverse-academy.vercel.app)";
 const FEED_TIMEOUT_MS = 8000;
 
-/** Always asks the source. The answer is kept for ten minutes by the CDN (see the route), where its age is known. */
+/** Always asks the source. The route keeps the answer, where its age is known. */
 async function get(url: string): Promise<Response> {
   const res = await fetch(url, { signal: AbortSignal.timeout(FEED_TIMEOUT_MS), headers: { "User-Agent": UA }, cache: "no-store" });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
@@ -324,6 +324,7 @@ async function hackerNews(): Promise<FeedItem[]> {
 async function bbc(section: string): Promise<FeedItem[]> {
   const xml = await (await get(`https://feeds.bbci.co.uk/${section}/rss.xml`)).text();
   return items(xml)
+    .filter((it) => !tag(it, "title")?.startsWith("Watch Newsround")) // the programme, pinned on top several times
     .slice(0, 20)
     .map((it) => {
       const title = tag(it, "title") ?? "";
