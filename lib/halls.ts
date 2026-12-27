@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "tour";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "tour"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed";
+  kind: "course" | "zoo" | "meditation" | "feed" | "tour";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -203,6 +203,29 @@ export const HALLS: Record<HallId, Hall> = {
     npcs: [
       { name: "기자 현우", color: "#475569", hat: "cap", line: "속보입니다! 📢" },
       { name: "Grace", color: "#ef4444", hat: "none", line: "Did you read today's headlines?" },
+    ],
+  },
+  tour: {
+    id: "tour",
+    name: "관광 정보관",
+    emoji: "🧭",
+    tagline: "나라 정보를 보고, 가방을 싸고, 세계 명소로 떠나요",
+    kind: "tour",
+    accent: "#a8481f",
+    card: "from-orange-400 to-red-600",
+    buildings: [
+      { panel: "countries", label: "나라 안내소", emoji: "🌍", color: "#ffedd5", roof: "#c2410c", lot: "west" },
+      { panel: "packing", label: "여행 가방 싸기", emoji: "🧳", color: "#dbeafe", roof: "#1e40af", lot: "east" },
+      { panel: "mytrip", label: "여행 계획소", emoji: "🗺️", color: "#fef3c7", roof: "#92400e", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b5d99c", sky: "#bfe3f7", plaza: "#ede4d3", leaves: [0.28, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "안내원 세나", color: "#f97316", hat: "cap", line: "떠나기 전에 그 나라 날씨부터 봐요 🌦️" },
+      { name: "Oliver", color: "#3b82f6", hat: "none", line: "Where do you want to go?" },
+      { name: "은우", color: "#22c55e", hat: "beanie", line: "내 여행 계획은 파리, 로마, 카이로야!" },
     ],
   },
 };

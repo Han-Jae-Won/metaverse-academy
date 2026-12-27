@@ -214,9 +214,9 @@ export default function Home() {
 
       <section className="mx-auto max-w-6xl px-5 pb-10 pt-7 sm:px-8 sm:pt-10">
         <h2 className="text-lg font-bold tracking-tight">쉬어 가거나 둘러볼 곳</h2>
-        <div className="mt-3 grid grid-cols-6 gap-2 sm:grid-cols-5 sm:gap-3">
-          {OTHER_HALLS.map((h, i) => (
-            <div key={h.id} className={i < 2 ? "col-span-3 sm:col-span-1" : "col-span-2 sm:col-span-1"}>
+        <div className={`mt-3 grid grid-cols-2 gap-2 sm:gap-3 ${OTHER_HALLS.length % 4 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
+          {OTHER_HALLS.map((h) => (
+            <div key={h.id} className="max-sm:last:odd:col-span-2">
               <HallCard
                 hall={h}
                 small

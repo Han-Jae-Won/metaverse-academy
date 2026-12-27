@@ -18,6 +18,7 @@ import { Monsters } from "./Monsters";
 import { RandomScenes } from "./RandomScenes";
 import { Fireworks } from "./Fireworks";
 import { MeditationGarden, Zoo } from "./Zoo";
+import { TourSigns } from "./TourSigns";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -141,6 +142,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
+      {hall.kind === "tour" && <TourSigns />}
     </>
   );
 }

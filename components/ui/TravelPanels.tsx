@@ -18,6 +18,7 @@ import { FIELD_MISSIONS, FIELD_REWARD } from "@/lib/fieldMissions";
 import { myPos } from "@/lib/multiplayer";
 import { RIDES, modeBetween, modeWith, zoneAt, zoneOf, type Craft, type TripMode } from "@/lib/world/map";
 import { WalkList, WalkStrip } from "./Walks";
+import { CountryLinks, TripStrip } from "./TripStrip";
 import { TrainPlayCard, TrainPlay } from "./TrainPlayCard";
 import { Button, Modal } from "./Modal";
 import { RidePicker } from "./RidePicker";
@@ -271,8 +272,11 @@ export function LandmarkPanel({ id }: { id: string }) {
   return (
     <Modal title={`${l.emoji} ${l.name}`}>
       <div className="space-y-4">
-        <div className="text-sm font-semibold text-slate-600">
-          {l.flag} {l.city}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-slate-600">
+          <span>
+            {l.flag} {l.city}
+          </span>
+          <CountryLinks l={l} />
         </div>
         <ul className="list-inside list-disc space-y-1 text-slate-700">
           {l.facts.map((f) => (
@@ -289,6 +293,13 @@ export function LandmarkPanel({ id }: { id: string }) {
         <div ref={quiz}>
           <LandmarkQuiz l={l} open={quizOpen} onOpen={() => setQuizOpen(true)} stamp={stamped ? passport : stampButton} />
         </div>
+        <TripStrip
+          l={l}
+          onGo={(next) => {
+            setPanel(null);
+            rideToLandmark(next);
+          }}
+        />
         <WalkStrip
           l={l}
           onPhoto={() => takePhoto(l.id)}

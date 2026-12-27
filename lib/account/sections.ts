@@ -28,6 +28,7 @@ export const SECTIONS = {
   train: { key: STORAGE_KEYS.train, label: "기차 명령" },
   festival: { key: STORAGE_KEYS.festival, label: "계절 축제" },
   dino: { key: STORAGE_KEYS.dino, label: "공룡섬·화석 발굴" },
+  tour: { key: STORAGE_KEYS.tour, label: "관광 정보관" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

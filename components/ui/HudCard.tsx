@@ -5,8 +5,10 @@ import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
+import { COUNTRIES } from "@/lib/countries";
 import { HALLS, hallCourseIds } from "@/lib/halls";
 import { progressOf, streak, useStore } from "@/lib/store";
+import { useTour } from "@/lib/tour";
 import { AccountButton } from "./AccountPanel";
 import { LevelBadge } from "./DailyPanel";
 import { FestivalLine } from "./FestivalLine";
@@ -27,6 +29,7 @@ export function HudCard() {
   const certs = useStore((s) => s.certificates);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
+  const stickers = useTour((s) => s.stickers.length);
   const setPanel = useStore((s) => s.setPanel);
   const hall = HALLS[useStore((s) => s.hallId)];
   const [editingName, setEditingName] = useState(false);
@@ -113,6 +116,17 @@ export function HudCard() {
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
+            {hall.kind === "tour" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>나라 스티커</span>
+                  <span>
+                    {stickers} / {COUNTRIES.length}
+                  </span>
+                </div>
+                <ProgressBar value={stickers / COUNTRIES.length} />
+              </div>
+            )}
             {courseList(content)
               .filter((c) => hallCourseIds(hall).includes(c.id))
               .map((c) => {
