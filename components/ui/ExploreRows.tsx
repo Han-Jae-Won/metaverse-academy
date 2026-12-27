@@ -65,6 +65,8 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
       label: "수학",
       cards: [
         { emoji: "🛒", title: "생활 수학", sub: "장보기 · 약속 시간 · 나눠 내기", color: "from-emerald-600 to-teal-800", go: () => openMath("math:life") },
+        { emoji: "📱", title: "중등 생활 수학", sub: "요금제 · 높이 재기 · 자료 읽기", color: "from-teal-700 to-cyan-900", go: () => openMath("math:middle") },
+        { emoji: "🎡", title: "고등 생활 수학", sub: "함수 · 미적분 · 확률과 통계", color: "from-violet-700 to-indigo-900", go: () => openMath("math:high") },
         { emoji: "🧮", title: "수 놀이", sub: "24 만들기 · 저울과 상자", color: "from-fuchsia-600 to-purple-800", go: () => openMath("math:number") },
         { emoji: "📐", title: "도형 놀이", sub: "거울 그림 · 쌓기나무", color: "from-cyan-700 to-sky-900", go: () => openMath("math:shape") },
         { emoji: "🎲", title: "규칙과 확률", sub: "빈칸 찾기 · 300번 실험", color: "from-amber-600 to-orange-800", go: () => openMath("math:think") },

@@ -10,12 +10,12 @@ export type StepProps<Q> = { q: Q; onNext: (misses: number) => void };
 
 export const KEY = "min-h-12 rounded-xl bg-slate-100 text-lg font-bold tabular-nums text-ink transition enabled:hover:bg-slate-200 disabled:opacity-40 short:min-h-10";
 
-/** Upright: picture above, controls below. On a phone on its side they stand next to each other. */
-export function Split({ picture, children }: { picture: ReactNode; children: ReactNode }) {
+/** Upright: picture above, controls below. On a phone on its side, or anywhere wide with `wide`, they stand next to each other. */
+export function Split({ picture, children, wide }: { picture: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="mt-3 sm:mt-4 short:mt-2 short:grid short:grid-cols-[46%_1fr] short:items-start short:gap-x-5">
+    <div className={`mt-3 sm:mt-4 short:mt-2 short:grid short:grid-cols-[46%_1fr] short:items-start short:gap-x-5 ${wide ? "sm:grid sm:grid-cols-2 sm:items-start sm:gap-x-5" : ""}`}>
       <div className="min-w-0">{picture}</div>
-      <div className="mt-3 min-w-0 short:mt-0">{children}</div>
+      <div className={`mt-3 min-w-0 short:mt-0 ${wide ? "sm:mt-0" : ""}`}>{children}</div>
     </div>
   );
 }

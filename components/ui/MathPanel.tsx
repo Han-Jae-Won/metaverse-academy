@@ -4,7 +4,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import { LIFE_ENTRY } from "@/components/scene/layout";
 import { PIZZA_ENTRY } from "@/components/scene/villagePlan";
 import { teleportRequest } from "@/components/scene/Player";
-import { GAMES, LEVELS, ROOMS, gameOf, newRound, scoreOf, starsOf, type GameId, type LevelId, type MathRoom, type Questions } from "@/lib/mathGames";
+import { GAMES, LEVELS, ROOMS, gameOf, levelName, newRound, scoreOf, starsOf, type GameId, type LevelId, type MathRoom, type Questions } from "@/lib/mathGames";
 import { ALL_BONUS, ALL_STARS, COINS_PER_STAR, MASTER_BONUS, PAID_ROUNDS, mathStars, roundsLeft, slot, useMath, type MathResult } from "@/lib/mathNotes";
 import { useStore } from "@/lib/store";
 import { BackTitle, Stars } from "./cookParts";
@@ -12,6 +12,7 @@ import { PhraseList } from "./Listen";
 import { LifeStep } from "./MathLife";
 import { MakeStep, ScaleStep } from "./MathNumber";
 import { BlocksStep, MirrorStep } from "./MathShape";
+import { RealStep } from "./MathReal";
 import { ChanceStep, PatternStep } from "./MathThink";
 import type { StepProps } from "./MathParts";
 import { Button, Modal, ProgressBar } from "./Modal";
@@ -20,6 +21,12 @@ const STEPS: { [G in GameId]: ComponentType<StepProps<Questions[G]>> } = {
   deal: LifeStep,
   clock: LifeStep,
   share: LifeStep,
+  plan: RealStep,
+  measure: RealStep,
+  data: RealStep,
+  grow: RealStep,
+  change: RealStep,
+  judge: RealStep,
   make: MakeStep,
   scale: ScaleStep,
   mirror: MirrorStep,
@@ -28,8 +35,16 @@ const STEPS: { [G in GameId]: ComponentType<StepProps<Questions[G]>> } = {
   chance: ChanceStep,
 };
 
+/** The market stall holds three schools' worth of everyday maths. */
+const SCHOOLS: [MathRoom, string][] = [
+  ["life", "초등"],
+  ["middle", "중등"],
+  ["high", "고등"],
+];
+
 /** One building of the math hall: a few games with three levels each. */
-export function MathPanel({ room }: { room: MathRoom }) {
+export function MathPanel({ room: opened }: { room: MathRoom }) {
+  const [room, setRoom] = useState(opened);
   const [game, setGame] = useState<{ id: GameId; level: LevelId } | null>(null);
   const [round, setRound] = useState(0);
   const best = useMath((s) => s.best);
@@ -37,8 +52,18 @@ export function MathPanel({ room }: { room: MathRoom }) {
   const left = useMath(roundsLeft);
   const setPanel = useStore((s) => s.setPanel);
   if (game) return <Round key={`${game.id}${game.level}${round}`} {...game} onExit={() => setGame(null)} onAgain={() => setRound(round + 1)} />;
+  const atStall = SCHOOLS.some(([id]) => id === room);
   return (
     <Modal title={ROOMS[room].name}>
+      {atStall && (
+        <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="수준 고르기">
+          {SCHOOLS.map(([id, name]) => (
+            <button key={id} role="tab" data-school={id} aria-selected={room === id} onClick={() => setRoom(id)} className={`min-h-11 rounded-lg font-semibold transition ${room === id ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="break-keep text-slate-600">{ROOMS[room].line}</p>
       {GAMES.filter((g) => g.room === room).map((g) => (
         <section key={g.id} className="mt-5">
@@ -53,7 +78,7 @@ export function MathPanel({ room }: { room: MathRoom }) {
                 className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-2.5 text-left transition hover:bg-slate-200 sm:flex-col sm:items-start sm:py-3"
               >
                 <span className="min-w-0">
-                  <span className="block font-bold text-ink">{l.name}</span>
+                  <span className="block font-bold text-ink">{levelName(g, l.id)}</span>
                   <span className="block break-keep text-sm text-slate-600">{g.levels[l.id]}</span>
                 </span>
                 <Stars n={starsOf(best[slot(g.id, l.id)] ?? 0)} className="shrink-0" />
@@ -65,11 +90,11 @@ export function MathPanel({ room }: { room: MathRoom }) {
       <p className="mt-5 break-keep text-sm font-semibold text-slate-600">
         수학관 별 {stars}/{ALL_STARS} · {left > 0 ? `별 하나에 코인 ${COINS_PER_STAR}개, 오늘 ${left}번 남음 (하루 ${PAID_ROUNDS}번)` : "오늘 별 코인은 다 받았어요"}
       </p>
-      {room !== "life" && (
+      {!atStall && (
         <Go
           emoji="🛒"
           name="생활 수학 장터로 가기"
-          line="장보기, 약속 시간, 나눠 내기처럼 바로 써먹는 수학이에요"
+          line="장보기부터 요금제, 대관람차까지 초등·중등·고등 수학을 바로 써먹어요"
           onClick={() => {
             teleportRequest.current = [...LIFE_ENTRY];
             setPanel("math:life");

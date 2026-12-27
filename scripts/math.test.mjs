@@ -8,6 +8,7 @@ const {
   isGivenSide, moveScale, newRound, rightGuess, runTrials, scoreOf, solveMake, starsOf, viewOf, waysOf,
 } = await import("../lib/mathGames.ts");
 const { ROUND, josa } = await import("../lib/mathKit.ts");
+const { checkReal, rightOf, yAt } = await import("../lib/mathReal.ts");
 const { DAY, checkLife, clockText } = await import("../lib/mathLife.ts");
 
 function seeded(seed) {
@@ -54,6 +55,39 @@ test("everyday questions: answers are whole, sensible numbers, and only the righ
     });
   assert.equal(clockText(13 * 60 + 5), "오후 1시 5분");
   assert.equal(clockText(12 * 60), "오후 12시");
+});
+
+test("middle and high school: one whole answer, clean sentences, and graphs that agree with it", () => {
+  for (const game of GAMES.filter((g) => ["middle", "high"].includes(g.room)).map((g) => g.id))
+    each(game, (q, level) => {
+      const at = `${game} ${level} ${JSON.stringify(q)}`;
+      const said = [q.ask, q.rule, q.tip, q.work, ...q.facts.flatMap((f) => [f.name, f.value])];
+      for (const s of said) assert.ok(s && !/NaN|undefined|null|Infinity|\d\.\d{3}|\b1x/.test(s.replace("1.331", "")), at);
+      const [right, { want, art }] = [rightOf(q), q];
+      assert.ok(checkReal(q, right).ok && !checkReal(q, right + 1).ok && !checkReal(q, right - 1, 1).ok, at);
+      if (want.kind === "number") assert.ok(Number.isInteger(want.n) && want.n > 0 && want.n < 1e6, at);
+      if (want.kind === "pick") assert.equal(new Set(want.options).size, want.options.length, at);
+      if (art?.kind === "boxes") for (const { five } of art.rows) assert.ok(five.every((v, i) => v >= art.from && v <= art.to && (!i || v > five[i - 1])), at);
+      if (art?.kind === "crowd") assert.equal(art.groups.reduce((sum, g) => sum + g.n, 0), 1000, at);
+      if (art?.kind !== "graph") return;
+      const ys = Array.from({ length: 101 }, (_, i) => yAt(art.curves[0].f, (i / 100) * art.x.max));
+      assert.ok(Math.max(...ys) <= art.y.max * 1.001, at);
+      if (art.fill) {
+        // the area under the graph is the distance or the water
+        const n = 20000;
+        const area = Array.from({ length: n }, (_, i) => yAt(art.curves[0].f, ((i + 0.5) / n) * art.x.max)).reduce((a, b) => a + b, 0) * (art.x.max / n);
+        assert.ok(Math.abs(area - want.n) < 0.001 * want.n, at);
+      }
+      if (want.kind !== "slide") return;
+      assert.ok(want.x > 0 && want.x < art.x.max && Number.isInteger(want.x / want.step), at);
+      const [y, two] = [yAt(art.curves[0].f, want.x), art.curves[1] && yAt(art.curves[1].f, want.x)];
+      const around = [-1, 1].map((d) => yAt(art.curves[0].f, want.x + d * want.step));
+      if (two !== undefined) assert.ok(Math.abs(y - two) < 1e-9, at);
+      else if (q.ask.includes("닿는 때") && q.ask.includes("땅")) assert.ok(Math.abs(y) < 1e-9, at);
+      else if (q.ask.includes("얕아")) assert.ok(around.every((v) => v > y), at);
+      else if (art.curves[0].f.kind !== "exp") assert.ok(around.every((v) => v < y), at);
+      else assert.ok(q.ask.includes(Math.round(y).toLocaleString("ko-KR")), at);
+    });
 });
 
 test("make: the cards always reach the target, and never by adding everything up", () => {

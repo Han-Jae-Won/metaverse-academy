@@ -3,11 +3,15 @@
  * No React and no stores here, so `npm test` can check every kind of question.
  */
 import { ROUND, byNumber, int, josa, pick, round, shuffle, type LevelId, type Rnd, type Verdict } from "./mathKit";
+import { change, grow, judge } from "./mathHigh";
 import { lifeRound, type LifeQ } from "./mathLife";
+import { data, measure, plan } from "./mathMiddle";
+import { realRound, type RealLevels, type RealQ } from "./mathReal";
 
 export type { LevelId, Verdict };
-export type MathRoom = "life" | "number" | "shape" | "think";
-export type GameId = "deal" | "clock" | "share" | "make" | "scale" | "mirror" | "blocks" | "pattern" | "chance";
+export type MathRoom = "life" | "middle" | "high" | "number" | "shape" | "think";
+type RealId = "plan" | "measure" | "data" | "grow" | "change" | "judge";
+export type GameId = "deal" | "clock" | "share" | RealId | "make" | "scale" | "mirror" | "blocks" | "pattern" | "chance";
 
 export const LEVELS: { id: LevelId; name: string }[] = [
   { id: "sprout", name: "새싹" },
@@ -17,6 +21,8 @@ export const LEVELS: { id: LevelId; name: string }[] = [
 
 export const ROOMS: Record<MathRoom, { name: string; line: string }> = {
   life: { name: "생활 수학 장터", line: "장보기, 약속 시간, 나눠 내기처럼 날마다 만나는 수학이에요. 시간 제한은 없어요." },
+  middle: { name: "생활 수학 장터 · 중등", line: "중학교에서 배우는 수학으로 요금제, 높이, 자료를 다뤄요. 단계는 학년이에요. 시간 제한은 없어요." },
+  high: { name: "생활 수학 장터 · 고등", line: "고등학교에서 배우는 수학으로 매출, 지진, 검사 결과를 읽어요. 단계마다 단원이 달라요. 시간 제한은 없어요." },
   number: { name: "수 놀이 교실", line: "카드로 수를 만들고, 저울로 모르는 수를 찾아요. 시간 제한은 없어요." },
   shape: { name: "도형 놀이 교실", line: "거울에 비친 그림을 그리고, 쌓기나무를 이리저리 살펴봐요. 시간 제한은 없어요." },
   think: { name: "규칙과 확률 연구실", line: "숨은 규칙을 찾고, 직접 300번 실험해 확률을 알아봐요. 시간 제한은 없어요." },
@@ -29,11 +35,15 @@ export type GameInfo = {
   line: string;
   /** What each level asks for. */
   levels: Record<LevelId, string>;
+  /** Names for the levels where they are school years or topics. */
+  names?: Record<LevelId, string>;
   /** What to take home, shown after a round. */
   learned: string;
   word: { en: string; ko: string };
   say: { en: string; ko: string };
 };
+
+const YEARS = { sprout: "중학교 1학년", chef: "중학교 2학년", master: "중학교 3학년" };
 
 export const GAMES: GameInfo[] = [
   {
@@ -65,6 +75,72 @@ export const GAMES: GameInfo[] = [
     learned: "하나의 양을 먼저 구하면 몇 개든 금방 구해요. 한 사람 몫, 1인분, 한 시간에 가는 거리처럼요.",
     word: { en: "share", ko: "나누다" },
     say: { en: "Let's split the bill.", ko: "나눠서 내요." },
+  },
+  {
+    id: "plan",
+    room: "middle",
+    name: "요금제 연구소",
+    line: "요금, 단체권, 울타리에 숨은 식을 세워요",
+    names: YEARS,
+    levels: { sprout: "일차방정식과 반비례", chef: "일차함수, 부등식, 연립방정식", master: "이차방정식과 이차함수" },
+    learned: "모르는 것을 x라고 두고 말을 식으로 옮기면 풀 길이 보여요. 요금제를 고를 때는 두 값이 같아지는 곳부터 찾아보세요.",
+    word: { en: "equation", ko: "방정식" },
+    say: { en: "Which plan is cheaper for me?", ko: "나에게는 어느 요금제가 더 싼가요?" },
+  },
+  {
+    id: "measure",
+    room: "middle",
+    name: "거리와 높이 재기",
+    line: "자가 닿지 않는 길이와 넓이를 구해요",
+    names: YEARS,
+    levels: { sprout: "부채꼴과 원기둥", chef: "닮음과 피타고라스 정리", master: "삼각비" },
+    learned: "직접 잴 수 없는 높이도 닮은 삼각형이나 각도만 있으면 구할 수 있어요. 지도, 건축, 내비게이션이 모두 이렇게 재요.",
+    word: { en: "height", ko: "높이" },
+    say: { en: "How tall is that building?", ko: "저 건물은 높이가 얼마나 되나요?" },
+  },
+  {
+    id: "data",
+    room: "middle",
+    name: "자료 탐정",
+    line: "용돈, 날씨, 버스 시간 자료를 바르게 읽어요",
+    names: YEARS,
+    levels: { sprout: "중앙값, 최빈값, 상대도수", chef: "경우의 수와 확률", master: "상자그림과 표준편차" },
+    learned: "평균 하나만 보면 속기 쉬워요. 가운데 값, 흩어진 정도, 전체 가운데 얼마인지를 함께 보세요.",
+    word: { en: "average", ko: "평균" },
+    say: { en: "The average does not tell the whole story.", ko: "평균이 모든 것을 말해 주지는 않아요." },
+  },
+  {
+    id: "grow",
+    room: "high",
+    name: "함수로 보는 세상",
+    line: "매출, 소리와 지진, 대관람차를 그래프로 읽어요",
+    names: { sprout: "이차·유리함수", chef: "지수·로그", master: "삼각함수" },
+    levels: { sprout: "매출과 공의 높이", chef: "두 배, 절반, 데시벨", master: "대관람차와 밀물 썰물" },
+    learned: "세상의 변화에는 모양이 있어요. 꼭대기가 있으면 이차함수, 몇 배씩 커지면 지수함수, 되풀이되면 삼각함수를 떠올려 보세요.",
+    word: { en: "function", ko: "함수" },
+    say: { en: "It doubles every two hours.", ko: "두 시간마다 두 배가 돼요." },
+  },
+  {
+    id: "change",
+    room: "high",
+    name: "쌓이고 변하는 것",
+    line: "늘어나는 좌석, 순간 속도, 지나온 거리를 구해요",
+    names: { sprout: "수열", chef: "미분", master: "적분" },
+    levels: { sprout: "좌석, 성장, 소문", chef: "가장 큰 상자와 순간 속도", master: "속도로 거리 구하기" },
+    learned: "미분은 지금 얼마나 빨리 변하는지, 적분은 그 변화가 쌓여 얼마가 되었는지를 알려 줘요. 둘은 서로 거꾸로예요.",
+    word: { en: "speed", ko: "속도" },
+    say: { en: "How fast is it going right now?", ko: "지금 얼마나 빨리 가고 있나요?" },
+  },
+  {
+    id: "judge",
+    room: "high",
+    name: "확률로 판단하기",
+    line: "검사 결과, 뽑기, 여론 조사를 따져 봐요",
+    names: { sprout: "순열과 조합", chef: "조건부확률과 기댓값", master: "정규분포와 표본" },
+    levels: { sprout: "경기 수와 고르는 방법", chef: "양성이면 정말 병일까", master: "점수의 위치와 조사 오차" },
+    learned: "확률을 들으면 무엇 가운데의 확률인지 먼저 물어보세요. 전체가 바뀌면 같은 숫자도 뜻이 달라져요.",
+    word: { en: "chance", ko: "가능성" },
+    say: { en: "What are the chances?", ko: "가능성이 얼마나 되나요?" },
   },
   {
     id: "make",
@@ -127,6 +203,7 @@ export const GAMES: GameInfo[] = [
     say: { en: "Seven is more likely than two.", ko: "7이 2보다 나올 가능성이 커요." },
   },
 ];
+export const levelName = (g: GameInfo, level: LevelId) => g.names?.[level] ?? LEVELS.find((l) => l.id === level)!.name;
 export const gameOf = (id: GameId) => GAMES.find((g) => g.id === id)!;
 
 /** Points for one question by how many misses came first. Five questions make 100. */
@@ -469,12 +546,21 @@ export function checkChance(q: ChanceQ, guess: Guess): Verdict {
 
 // ───────────────────────── 한 판
 
-export type Questions = { deal: LifeQ; clock: LifeQ; share: LifeQ; make: MakeQ; scale: ScaleQ; mirror: MirrorQ; blocks: BlocksQ; pattern: PatternQ; chance: ChanceQ };
+const REAL: Record<RealId, RealLevels> = { plan, measure, data, grow, change, judge };
+const real = (game: RealId, level: LevelId, rnd: Rnd) => () => realRound(REAL[game][level], rnd);
+
+export type Questions = Record<RealId, RealQ> & { deal: LifeQ; clock: LifeQ; share: LifeQ; make: MakeQ; scale: ScaleQ; mirror: MirrorQ; blocks: BlocksQ; pattern: PatternQ; chance: ChanceQ };
 export function newRound<G extends GameId>(game: G, level: LevelId, rnd: Rnd = Math.random): Questions[G][] {
   const make: { [K in GameId]: () => Questions[K][] } = {
     deal: () => lifeRound("deal", level, rnd),
     clock: () => lifeRound("clock", level, rnd),
     share: () => lifeRound("share", level, rnd),
+    plan: real("plan", level, rnd),
+    measure: real("measure", level, rnd),
+    data: real("data", level, rnd),
+    grow: real("grow", level, rnd),
+    change: real("change", level, rnd),
+    judge: real("judge", level, rnd),
     make: () => round(() => makeQ(level, rnd)),
     scale: () => round(() => scaleQ(level, rnd)),
     mirror: () => round((i) => mirrorQ(level, i, rnd)),

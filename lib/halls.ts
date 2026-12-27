@@ -278,7 +278,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "math",
     name: "수학관",
     emoji: "🧮",
-    tagline: "장보기와 약속 시간부터 쌓기나무, 주사위까지 수학 놀이 9가지",
+    tagline: "장보기부터 미적분까지, 초등·중등·고등 생활 수학과 수학 놀이 15가지",
     kind: "math",
     accent: "#9b3d86",
     card: "from-fuchsia-500 to-purple-700",
