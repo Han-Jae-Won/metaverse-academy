@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../", import.meta.url);
 
 export async function resolve(specifier, context, next) {
+  // guards against use in the browser; there is nothing to guard in a test
+  if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
   const inProject = context.parentURL?.startsWith(root.href) && !context.parentURL.includes("/node_modules/");
   if (inProject && /^(\.\.?|@)\//.test(specifier)) {
     const base = specifier.startsWith("@/") ? new URL(specifier.slice(2), root) : new URL(specifier, context.parentURL);

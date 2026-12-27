@@ -29,6 +29,7 @@ export const SECTIONS = {
   festival: { key: STORAGE_KEYS.festival, label: "계절 축제" },
   dino: { key: STORAGE_KEYS.dino, label: "공룡섬·화석 발굴" },
   cook: { key: STORAGE_KEYS.cook, label: "요리관" },
+  newsroom: { key: STORAGE_KEYS.newsroom, label: "뉴스 탐정·스크랩" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

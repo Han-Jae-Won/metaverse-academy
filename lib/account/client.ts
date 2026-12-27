@@ -23,6 +23,7 @@ import { useTrainNotes } from "../trainNotes";
 import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
+import { useNewsroom } from "../newsroom";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -83,6 +84,7 @@ const STORES = {
   festival: useFestival,
   dino: useDino,
   cook: useCook,
+  newsroom: useNewsroom,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

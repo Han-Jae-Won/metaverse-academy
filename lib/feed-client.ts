@@ -18,6 +18,8 @@ export async function fetchFeed(id: string): Promise<Feed> {
   const r = await fetch(`/api/feed/${id}`);
   const j = await r.json();
   if (!r.ok) throw new Error(j.error ?? "불러오지 못했어요");
-  cache.set(id, { at: Date.now(), feed: j as Feed });
-  return j as Feed;
+  const feed = j as Feed;
+  // a failed or old answer is asked for again next time
+  if (feed.items.length && !feed.old) cache.set(id, { at: Date.now(), feed });
+  return feed;
 }
