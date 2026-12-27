@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   newsroom: "metaverse-academy-newsroom-v1",
   tour: "metaverse-academy-tour-v1",
   ai: "metaverse-academy-ai-v1",
+  trivia: "metaverse-academy-trivia-v1",
 
   // Device-only Zustand stores
   account: "metaverse-academy-account-v1",

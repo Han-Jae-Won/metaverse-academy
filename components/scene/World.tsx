@@ -20,6 +20,7 @@ import { Fireworks } from "./Fireworks";
 import { LotusPond } from "./LotusPond";
 import { Zoo } from "./Zoo";
 import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
+import { TRIVIA_LABEL_LIFT, TriviaYard } from "./TriviaYard";
 import { TourSigns } from "./TourSigns";
 import { RobotGuide } from "./RobotGuide";
 import { RobotYard } from "./RobotYard";
@@ -127,7 +128,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (
-        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? 0)} />
+        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? TRIVIA_LABEL_LIFT[b.id] ?? 0)} />
       ))}
       {hall.kind === "feed" && <LiveBoard hall={hall} />}
       <NoticeBoard />
@@ -150,6 +151,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
+      {hall.kind === "trivia" && <TriviaYard />}
       {hall.kind === "tour" && <TourSigns />}
       {hall.kind === "ai" && (
         <>

@@ -23,6 +23,7 @@ import { useTrainNotes } from "../trainNotes";
 import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
+import { useTrivia } from "../trivia";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useAiNotes } from "../aiNotes";
@@ -86,6 +87,7 @@ const STORES = {
   festival: useFestival,
   dino: useDino,
   cook: useCook,
+  trivia: useTrivia,
   newsroom: useNewsroom,
   tour: useTour,
   ai: useAiNotes,

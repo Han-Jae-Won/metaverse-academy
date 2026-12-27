@@ -8,6 +8,8 @@ import { useAiNotes } from "@/lib/aiNotes";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
 import { dishesMade, useCook } from "@/lib/cook";
+import { cardsKnown, useTrivia } from "@/lib/trivia";
+import { CARDS } from "@/lib/triviaCards";
 import { RECIPES } from "@/lib/cookRecipes";
 import { COUNTRIES } from "@/lib/countries";
 import { HALLS, hallCourseIds } from "@/lib/halls";
@@ -37,6 +39,7 @@ export function HudCard() {
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
   const dishes = useCook(dishesMade);
+  const triviaCards = useTrivia(cardsKnown);
   const stickers = useTour((s) => s.stickers.length);
   const aiDone = useAiNotes((s) => s.done.length);
   const setPanel = useStore((s) => s.setPanel);
@@ -138,6 +141,17 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={dishes / RECIPES.length} />
+              </div>
+            )}
+            {hall.kind === "trivia" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>상식 카드</span>
+                  <span>
+                    {triviaCards} / {CARDS.length}
+                  </span>
+                </div>
+                <ProgressBar value={triviaCards / CARDS.length} />
               </div>
             )}
             {hall.kind === "ai" && (

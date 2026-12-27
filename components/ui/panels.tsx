@@ -25,6 +25,7 @@ import { DINO_STATUS, FOSSIL_STATUS, NEST_STATUS, TRACK_STATUS } from "@/lib/din
 import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
+import { TRIVIA_STATUS } from "@/lib/trivia";
 import { useStudy } from "@/lib/study";
 import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
@@ -79,6 +80,9 @@ const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { s
 const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), { ssr: false });
 const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
 const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
+const TriviaPanel = dynamic(() => import("./TriviaPanel").then((m) => m.TriviaPanel), { ssr: false });
+const GuessPanel = dynamic(() => import("./GuessPanel").then((m) => m.GuessPanel), { ssr: false });
+const TriviaNotePanel = dynamic(() => import("./TriviaNotePanel").then((m) => m.TriviaNotePanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
 const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
@@ -123,6 +127,10 @@ const PANELS: Record<string, PanelEntry> = {
   cook: { open: () => <CookPanel />, status: COOK_STATUS },
   kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
   cookbook: { open: () => <CookbookPanel /> },
+  trivia: { open: () => <TriviaPanel key="trivia" />, status: TRIVIA_STATUS },
+  "trivia:": { open: (panel, _h, id) => <TriviaPanel key={panel} start={id} />, status: TRIVIA_STATUS },
+  guess: { open: () => <GuessPanel />, status: TRIVIA_STATUS },
+  trivianote: { open: () => <TriviaNotePanel /> },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,

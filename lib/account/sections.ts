@@ -32,6 +32,7 @@ export const SECTIONS = {
   newsroom: { key: STORAGE_KEYS.newsroom, label: "뉴스 탐정·스크랩" },
   tour: { key: STORAGE_KEYS.tour, label: "관광 정보관" },
   ai: { key: STORAGE_KEYS.ai, label: "AI관" },
+  trivia: { key: STORAGE_KEYS.trivia, label: "상식관" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;
