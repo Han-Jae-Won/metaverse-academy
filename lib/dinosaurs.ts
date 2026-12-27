@@ -31,7 +31,11 @@ export type DinoId =
   | "raptor"
   | "ankylo"
   | "spino"
-  | "pteranodon";
+  | "pteranodon"
+  | "parasauro"
+  | "pachy"
+  | "gallimimus"
+  | "therizino";
 
 export type Dinosaur = {
   id: DinoId;
@@ -40,7 +44,7 @@ export type Dinosaur = {
   latin: string;
   emoji: string;
   era: string;
-  diet: "육식" | "초식" | "어식·육식";
+  diet: "육식" | "초식" | "어식·육식" | "잡식";
   size: string;
   /** Center of its roaming territory on Dinosaur Island. */
   home: Vec2;
@@ -270,6 +274,114 @@ export const DINOSAURS: Dinosaur[] = [
       answer: 0,
     },
   },
+  {
+    id: "parasauro",
+    name: "파라사우롤로푸스",
+    en: "Parasaurolophus",
+    latin: "Parasaurolophus walkeri",
+    emoji: "🎺",
+    era: "백악기 후기 (약 7,650만~7,300만 년 전)",
+    diet: "초식",
+    size: "길이 약 9m · 무게 약 3톤 안팎",
+    home: [346, -224],
+    roam: 6,
+    view: [346, -212],
+    facts: [
+      "머리 뒤로 길게 뻗은 볏은 속이 빈 관이어서, 숨을 불어 넣으면 나팔처럼 낮게 울렸을 거예요.",
+      "오리 부리처럼 넓적한 입으로 잎을 뜯고, 촘촘하게 겹친 이빨로 갈아 먹었어요.",
+      "천천히 걸을 때는 네 발로, 빨리 달릴 때는 두 뒷발로 움직인 것으로 보여요.",
+    ],
+    sentences: [
+      { en: "Parasaurolophus had a long hollow crest on its head.", ko: "파라사우롤로푸스는 머리에 속이 빈 긴 볏이 있었어요." },
+      { en: "Its crest may have worked like a trumpet.", ko: "그 볏은 나팔처럼 소리를 냈을지도 몰라요." },
+    ],
+    quiz: {
+      q: "파라사우롤로푸스의 긴 볏은 무엇에 쓰였을 것으로 보일까요?",
+      choices: ["땅을 파는 삽", "나팔처럼 소리를 울려 친구에게 신호 보내기", "물고기를 찌르는 창"],
+      answer: 1,
+    },
+  },
+  {
+    id: "pachy",
+    name: "파키케팔로사우루스",
+    en: "Pachycephalosaurus",
+    latin: "Pachycephalosaurus wyomingensis",
+    emoji: "🪖",
+    era: "백악기 후기 (약 6,800만~6,600만 년 전)",
+    diet: "초식",
+    size: "길이 약 4.5m · 무게 약 450kg",
+    home: [396, -246],
+    roam: 5.5,
+    view: [384, -238],
+    facts: [
+      "이름은 '두꺼운 머리 도마뱀'이라는 뜻으로, 정수리 뼈 두께가 20cm를 넘기도 했어요.",
+      "머리뼈 화석에서 다쳤다가 나은 자국이 발견되어, 서로 머리를 부딪치며 겨뤘다고 보는 학자가 많아요.",
+      "둥근 머리 둘레와 코 위에는 작은 뼈 혹과 돌기가 오톨도톨 나 있었어요.",
+    ],
+    sentences: [
+      { en: "Pachycephalosaurus had a thick dome on its skull.", ko: "파키케팔로사우루스는 머리뼈가 두껍고 둥글게 솟아 있었어요." },
+      { en: "Two rivals may have bumped heads.", ko: "두 경쟁자가 서로 머리를 부딪쳤을지도 몰라요." },
+    ],
+    quiz: {
+      q: "파키케팔로사우루스의 머리에서 가장 눈에 띄는 특징은 무엇일까요?",
+      choices: ["아주 길고 뾰족한 뿔 세 개", "이빨이 없는 긴 부리", "헬멧처럼 두껍고 둥근 머리뼈"],
+      answer: 2,
+    },
+  },
+  {
+    id: "gallimimus",
+    name: "갈리미무스",
+    en: "Gallimimus",
+    latin: "Gallimimus bullatus",
+    emoji: "🏃",
+    era: "백악기 후기 (약 7,000만 년 전)",
+    diet: "잡식",
+    size: "길이 약 6m · 무게 약 440kg",
+    home: [392, -338],
+    roam: 7.5,
+    view: [398, -324],
+    facts: [
+      "이름은 '닭을 닮은 것'이라는 뜻이지만, 생김새는 오늘날의 타조와 더 비슷해요.",
+      "길고 날씬한 뒷다리 덕분에 공룡 가운데 가장 빠른 축에 들었을 것으로 보여요.",
+      "이빨이 없는 부리로 식물과 작은 먹이를 골고루 먹은 것으로 짐작해요.",
+    ],
+    sentences: [
+      { en: "Gallimimus looked like a giant ostrich.", ko: "갈리미무스는 거대한 타조처럼 생겼어요." },
+      { en: "It ran fast on its long, slim legs.", ko: "길고 날씬한 다리로 빠르게 달렸어요." },
+    ],
+    quiz: {
+      q: "갈리미무스는 오늘날의 어떤 동물과 가장 비슷하게 생겼을까요?",
+      choices: ["타조", "거북", "하마"],
+      answer: 0,
+    },
+  },
+  {
+    id: "therizino",
+    name: "테리지노사우루스",
+    en: "Therizinosaurus",
+    latin: "Therizinosaurus cheloniformis",
+    emoji: "✂️",
+    era: "백악기 후기 (약 7,000만 년 전)",
+    diet: "초식",
+    size: "길이 약 9~10m · 무게 약 5톤",
+    home: [292, -318],
+    roam: 5.2,
+    view: [299, -308],
+    facts: [
+      "앞발톱 길이가 50cm를 넘어, 지금까지 알려진 동물 가운데 가장 긴 발톱을 가졌어요.",
+      "무섭게 생겼지만 식물을 먹었고, 긴 앞발로 나뭇가지를 끌어당겼을 것으로 보여요.",
+      "가까운 친척 화석에 깃털 자국이 남아 있어, 몸에 깃털이 났을 것으로 짐작해요.",
+    ],
+    sentences: [
+      { en: "Therizinosaurus had the longest claws of any known animal.", ko: "테리지노사우루스는 알려진 동물 중 가장 긴 발톱을 가졌어요." },
+      { en: "It used its long arms to reach leafy branches.", ko: "긴 앞발로 잎이 많은 가지에 닿았어요." },
+    ],
+    quiz: {
+      q: "테리지노사우루스는 긴 발톱을 주로 어디에 썼을 것으로 보일까요?",
+      choices: ["하늘을 날 때 방향 잡기", "나뭇가지를 끌어당겨 잎 먹기", "바다 밑바닥 걷기"],
+      answer: 1,
+    },
+  },
 ];
 
 export const dinoOf = (id: string) => DINOSAURS.find((d) => d.id === id);
@@ -305,6 +417,51 @@ export const DINO_LANES: Vec2[][] = [
     [359.5, -275.5],
     [373.5, -306.5],
   ],
+  // South shore (hatchery -> Parasaurolophus meadow -> Pachycephalosaurus -> Ankylosaurus)
+  [
+    [304, -249],
+    [313, -237],
+    [326, -223.5],
+    [346, -211],
+    [367, -221],
+    [384, -238],
+    [385, -262],
+    [378.5, -282],
+  ],
+  // Northeast plain (Gallimimus)
+  [
+    [378, -296],
+    [393, -302],
+    [398, -324],
+  ],
+  // Northwest grove (Therizinosaurus -> geysers -> Pteranodon cliff)
+  [
+    [319, -303],
+    [299, -308],
+    [307, -321],
+    [327.5, -315.5],
+  ],
+];
+
+/** Egg hatchery: a ring of nests with a pen for the babies. */
+export const NEST_POS: Vec2 = [326, -231];
+export const NEST_RADIUS = 5;
+export const NEST_ENTRY: Vec2 = [326, -224.4];
+/** Steaming pools that throw up water every few seconds: [x, z, pool radius]. */
+export const GEYSERS: [number, number, number][] = [
+  [302, -331, 1.9],
+  [308.5, -334, 1.4],
+  [304.5, -338, 1.1],
+];
+/** A giant rib cage you walk through, across the lane north of base camp. It runs along the lane. */
+export const BONE_GATE: { pos: Vec2; length: number } = { pos: [312.7, -266], length: 11 };
+
+/** Kept free of trees, rocks and lamps: [x, z, radius]. */
+export const DINO_CLEARINGS: [number, number, number][] = [
+  [NEST_POS[0], NEST_POS[1], NEST_RADIUS + 2],
+  [NEST_ENTRY[0], NEST_ENTRY[1], 5],
+  [304.5, -334, 7],
+  [BONE_GATE.pos[0], BONE_GATE.pos[1], 8],
 ];
 
 /** Push walkers out of the volcano cone, deep lagoon water, and base camp table on Dinosaur Island. */
@@ -314,6 +471,8 @@ export function dinoCollision(x: number, z: number, r = 0.5): Vec2 {
     [VOLCANO_POS[0], VOLCANO_POS[1], VOLCANO_RADIUS],
     [LAGOON_POS[0], LAGOON_POS[1], LAGOON_RADIUS - 1.4],
     [DINO_CAMP_POS[0], DINO_CAMP_POS[1], 2.4],
+    [NEST_POS[0], NEST_POS[1], NEST_RADIUS],
+    ...GEYSERS,
   ];
   for (const [cx, cz, cr] of circles) {
     const dx = x - cx;

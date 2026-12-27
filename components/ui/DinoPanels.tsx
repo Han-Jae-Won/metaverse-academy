@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { rideToDino } from "@/components/scene/Trip";
 import { teleportRequest } from "@/components/scene/Player";
-import { paidDigsToday, useDino } from "@/lib/dinoPlay";
+import { BABIES, TRACKS_A_DAY, tracksOf } from "@/lib/dinoNest";
+import { paidDigsToday, tracksToday, useDino } from "@/lib/dinoPlay";
 import {
   DIG_COLS,
   DINOSAURS,
@@ -13,6 +14,7 @@ import {
   FOSSIL_COMPLETE_REWARD,
   FOSSIL_FIRST_BONUS,
   FOSSIL_REWARD,
+  NEST_ENTRY,
   PAID_FOSSIL_DIGS,
   applyDigTool,
   createDigBoard,
@@ -25,7 +27,7 @@ import {
 } from "@/lib/dinosaurs";
 import { myPos } from "@/lib/multiplayer";
 import { speakEn } from "@/lib/speech";
-import { useStore } from "@/lib/store";
+import { today, useStore } from "@/lib/store";
 import { zoneAt } from "@/lib/world/map";
 import { English, ListenBar, PhraseList } from "./Listen";
 import { Button, Modal, ProgressBar } from "./Modal";
@@ -138,11 +140,13 @@ export function DinoPanel({ id }: { id: string }) {
   );
 }
 
-/** Complete Dinosaur Island Field Guide (8 species + quick visit). */
+/** Complete Dinosaur Island Field Guide (every species + quick visit). */
 export function DinoBookPanel() {
   const met = useDino((s) => s.met);
   const quizzed = useDino((s) => s.quizzed);
   const fossils = useDino((s) => s.fossils);
+  const babies = useDino((s) => s.babies);
+  const tracks = useDino((s) => tracksToday(s));
   const setPanel = useStore((s) => s.setPanel);
   const [selected, setSelected] = useState<string | null>(() => DINOSAURS.find((d) => met.includes(d.id))?.en ?? null);
   const onDinoIsland = zoneAt(myPos.x, myPos.z).id === "dino";
@@ -156,10 +160,17 @@ export function DinoBookPanel() {
     }
   };
 
+  const go = (spot: [number, number]) => {
+    setPanel(null);
+    if (onDinoIsland) teleportRequest.current = [...spot];
+    else rideToDino();
+  };
+  const nextTrack = tracksOf(today()).find((_, i) => !tracks.includes(i));
+
   return (
     <Modal title="🦕 공룡섬 탐사 도감">
       <p className="mb-3 text-sm text-slate-600">
-        공룡섬 전망대에서 살아 움직이는 공룡 8종을 관찰하고 영어 이름을 들어 봐요. 8종을 모두 기록하면 보너스 코인{" "}
+        공룡섬 전망대에서 살아 움직이는 공룡 {DINOSAURS.length}종을 관찰하고 영어 이름을 들어 봐요. 모두 기록하면 보너스 코인{" "}
         <b>{DINO_COMPLETE_REWARD}개</b>!
       </p>
       <div className="mb-4 rounded-2xl bg-slate-50 p-3.5">
@@ -174,6 +185,31 @@ export function DinoBookPanel() {
           <span>🔬 퀴즈 통과 {quizzed.length} / {DINOSAURS.length}</span>
           <span>🦴 발굴한 화석 {fossils.length} / {FOSSILS.length}</span>
         </div>
+      </div>
+
+      <div className="mb-4 grid gap-2 sm:grid-cols-2">
+        <button onClick={() => go(NEST_ENTRY)} className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-left hover:bg-slate-50">
+          <span className="text-2xl">🥚</span>
+          <span className="text-sm font-bold text-ink">
+            알 부화장으로 가기
+            <span className="block text-xs font-medium text-slate-600">
+              아기 공룡 {babies.length} / {BABIES.length} · 하루에 알 하나
+            </span>
+          </span>
+        </button>
+        <button
+          disabled={!nextTrack}
+          onClick={() => nextTrack && go(nextTrack.at)}
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-left enabled:hover:bg-slate-50"
+        >
+          <span className="text-2xl">🐾</span>
+          <span className="text-sm font-bold text-ink">
+            {nextTrack ? "발자국 찾으러 가기" : "오늘 발자국을 다 찾았어요"}
+            <span className="block text-xs font-medium text-slate-600">
+              오늘 {tracks.length} / {TRACKS_A_DAY}
+            </span>
+          </span>
+        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

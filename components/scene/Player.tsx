@@ -37,7 +37,10 @@ import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
 import { useStory } from "@/lib/story";
 import { VILLAGERS, isAshore } from "@/lib/storyChapters";
-import { DINOBOOK_ENTRY, DINOSAURS, FOSSIL_ENTRY } from "@/lib/dinosaurs";
+import { DINOBOOK_ENTRY, DINOSAURS, FOSSIL_ENTRY, NEST_ENTRY } from "@/lib/dinosaurs";
+import { tracksOf } from "@/lib/dinoNest";
+import { today } from "@/lib/store-parts/days";
+import { tracksToday, useDino } from "@/lib/dinoPlay";
 import { windowLock } from "@/lib/windowLock";
 
 /** Shared between the ground (click-to-move) and the player. */
@@ -627,9 +630,15 @@ export function Player() {
     if (!near && zoneAt(pos.current[0], pos.current[1]).id === "dino") {
       if (Math.hypot(FOSSIL_ENTRY[0] - pos.current[0], FOSSIL_ENTRY[1] - pos.current[1]) < 2.4) near = "fossil";
       else if (Math.hypot(DINOBOOK_ENTRY[0] - pos.current[0], DINOBOOK_ENTRY[1] - pos.current[1]) < 2.4) near = "dinobook";
+      else if (Math.hypot(NEST_ENTRY[0] - pos.current[0], NEST_ENTRY[1] - pos.current[1]) < 2.4) near = "eggs";
       else {
         const dino = DINOSAURS.find((d) => Math.hypot(d.view[0] - pos.current[0], d.view[1] - pos.current[1]) < 2.6);
         if (dino) near = `dino:${dino.id}`;
+        else {
+          const done = tracksToday(useDino.getState());
+          const i = tracksOf(today()).findIndex((t, n) => !done.includes(n) && Math.hypot(t.at[0] - pos.current[0], t.at[1] - pos.current[1]) < 2.4);
+          if (i >= 0) near = `track:${i}`;
+        }
       }
     }
 

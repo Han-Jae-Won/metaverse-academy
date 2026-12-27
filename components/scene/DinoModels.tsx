@@ -1105,8 +1105,355 @@ function buildDino(kind: DinoId): BuiltDino {
         scale: 1.15,
       };
     }
+
+    case "parasauro": {
+      const pal: Palette = {
+        dorsal: "#3f6156",
+        flank: "#7f9a6c",
+        belly: "#e3d9b4",
+        stripe: "#24413f",
+        stripeFreq: 6.5,
+        stripeAmt: 0.42,
+        ridge: 0.09,
+      };
+      // High hips, deep belly, and an S-curved neck carried forward
+      const torso = loftOrganic(
+        [
+          [-1.2, 1.72, 0.46, 0.54, 0.5],
+          [-0.4, 1.86, 0.7, 0.78, 0.78],
+          [0.45, 1.72, 0.64, 0.7, 0.7],
+          [1.02, 1.62, 0.4, 0.46, 0.44],
+          [1.42, 1.94, 0.26, 0.31, 0.28],
+          [1.7, 2.34, 0.21, 0.25, 0.21],
+        ],
+        pal,
+        28,
+        18,
+      );
+      const tail = loftOrganic(
+        [
+          [0, 0, 0.44, 0.52, 0.46],
+          [-0.95, -0.04, 0.26, 0.42, 0.34],
+          [-2.05, -0.06, 0.14, 0.32, 0.24],
+          [-3.2, -0.04, 0.05, 0.1, 0.08],
+        ],
+        pal,
+        22,
+        14,
+      );
+      const skull = mergeGeos([
+        // Long face widening into a duck bill
+        loftOrganic(
+          [
+            [-0.22, 0.02, 0.21, 0.22, 0.17],
+            [0.2, 0, 0.18, 0.2, 0.13],
+            [0.62, -0.09, 0.12, 0.12, 0.08],
+            [0.88, -0.14, 0.19, 0.07, 0.05],
+            [1.02, -0.17, 0.15, 0.045, 0.04],
+          ],
+          pal,
+          18,
+          14,
+        ),
+        // Hollow tube crest sweeping up and back
+        loftOrganic(
+          [
+            [0.34, 0.16, 0.06, 0.07, 0.07],
+            [-0.05, 0.3, 0.085, 0.13, 0.12],
+            [-0.6, 0.56, 0.08, 0.13, 0.12],
+            [-1.15, 0.72, 0.07, 0.11, 0.1],
+            [-1.38, 0.74, 0.045, 0.06, 0.06],
+          ],
+          { dorsal: "#c2512f", flank: "#e08a45", belly: "#e8b36a", stripe: "#7c2d18", stripeFreq: 9, stripeAmt: 0.4, ridge: 0 },
+          20,
+          12,
+        ),
+      ]);
+      const jaw = loftOrganic(
+        [
+          [-0.1, 0, 0.16, 0.05, 0.08],
+          [0.55, -0.05, 0.1, 0.04, 0.06],
+          [0.9, -0.09, 0.15, 0.03, 0.04],
+        ],
+        { dorsal: GUM, flank: pal.flank, belly: pal.belly, stripeAmt: 0 },
+        12,
+        10,
+      );
+      return {
+        torso,
+        tail,
+        tailPivot: [0, 1.72, -1.15],
+        headUpper: skull,
+        eyes: addEyes(0.17, 0.1, 0.12, 0.05),
+        jaw,
+        jawPivot: [0, -0.13, 0.02],
+        headPivot: [0, 2.42, 1.72],
+        quad: {
+          frontLeg: buildQuadLeg(1.42, 0.14, pal),
+          hindLeg: buildQuadLeg(1.72, 0.27, pal),
+          frontHip: [0.42, 1.4, 0.82],
+          hindHip: [0.46, 1.7, -0.66],
+        },
+        scale: 1.14,
+      };
+    }
+
+    case "pachy": {
+      const pal: Palette = {
+        dorsal: "#5b4a5e",
+        flank: "#a08a78",
+        belly: "#e4d6bf",
+        stripe: "#3a2c40",
+        stripeFreq: 8,
+        stripeAmt: 0.4,
+        ridge: 0.05,
+      };
+      const torsoGeos: BufferGeometry[] = [
+        loftOrganic(
+          [
+            [-0.75, 1.1, 0.28, 0.33, 0.29],
+            [-0.15, 1.18, 0.44, 0.46, 0.46],
+            [0.42, 1.2, 0.35, 0.39, 0.37],
+            [0.76, 1.38, 0.22, 0.25, 0.22],
+            [0.98, 1.6, 0.18, 0.2, 0.18],
+          ],
+          pal,
+          24,
+          16,
+        ),
+      ];
+      for (const e of [-1, 1]) torsoGeos.push(curvedHorn(0.42, 0.06, -0.1, pal.flank, 0.75, e * 0.12, 0, [e * 0.28, 1.05, 0.55]));
+      const tail = loftOrganic(
+        [
+          [0, 0, 0.3, 0.32, 0.28],
+          [-0.8, -0.02, 0.2, 0.21, 0.19],
+          [-1.65, 0, 0.11, 0.12, 0.1],
+          [-2.35, 0.03, 0.035, 0.04, 0.035],
+        ],
+        pal,
+        18,
+        12,
+      );
+      const skullGeos: BufferGeometry[] = [
+        loftOrganic(
+          [
+            [-0.18, 0.02, 0.21, 0.18, 0.15],
+            [0.16, 0, 0.19, 0.17, 0.14],
+            [0.44, -0.07, 0.12, 0.11, 0.09],
+            [0.6, -0.11, 0.07, 0.07, 0.06],
+          ],
+          pal,
+          14,
+          14,
+        ),
+        // The thick bony dome
+        tinted(new SphereGeometry(0.23, 18, 14).scale(0.95, 1.1, 1.18).translate(0, 0.2, 0.05), "#c8873f"),
+      ];
+      // Knobs around the back of the dome, small bumps on the snout
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI + (i / 8) * Math.PI;
+        skullGeos.push(tinted(new ConeGeometry(0.04, 0.12, 6).rotateX(-1.1).rotateY(Math.PI / 2 - a + Math.PI).translate(Math.cos(a) * 0.22, 0.1, Math.sin(a) * 0.22), IVORY));
+      }
+      for (const z of [0.34, 0.44, 0.53]) skullGeos.push(tinted(new ConeGeometry(0.03, 0.07, 6).translate(0, 0.27 - z * 0.42, z), IVORY));
+      return {
+        torso: mergeGeos(torsoGeos),
+        tail,
+        tailPivot: [0, 1.1, -0.7],
+        headUpper: mergeGeos(skullGeos),
+        eyes: addEyes(0.18, 0.05, 0.22, 0.045),
+        headPivot: [0, 1.66, 0.98],
+        biped: { leg: buildTheropodLeg(0.88, pal), hipX: 0.3, hipY: 1.12, hipZ: -0.16 },
+        scale: 1.2,
+      };
+    }
+
+    case "gallimimus": {
+      const pal: Palette = {
+        dorsal: "#8a5a34",
+        flank: "#c79a63",
+        belly: "#f1e4c8",
+        stripe: "#4d3120",
+        stripeFreq: 7.5,
+        stripeAmt: 0.34,
+        ridge: 0.04,
+      };
+      const torsoGeos: BufferGeometry[] = [
+        loftOrganic(
+          [
+            [-0.62, 1.48, 0.23, 0.27, 0.24],
+            [0, 1.56, 0.34, 0.36, 0.37],
+            [0.48, 1.6, 0.25, 0.28, 0.28],
+            [0.74, 1.86, 0.14, 0.17, 0.14],
+            [0.92, 2.28, 0.1, 0.11, 0.1],
+            [1.08, 2.72, 0.09, 0.1, 0.09],
+          ],
+          pal,
+          28,
+          16,
+        ),
+      ];
+      // Slim arms with a fringe of feathers
+      for (const e of [-1, 1]) {
+        torsoGeos.push(curvedHorn(0.62, 0.055, -0.1, pal.flank, 0.8, e * 0.12, 0, [e * 0.22, 1.46, 0.46]));
+        for (let f = 0; f < 6; f++) {
+          torsoGeos.push(
+            tinted(
+              new ConeGeometry(0.05, 0.42 - f * 0.03, 5)
+                .scale(0.3, 1, 1)
+                .rotateX(-Math.PI * 0.68)
+                .translate(e * (0.25 + f * 0.012), 1.3 - f * 0.05, 0.42 + f * 0.05),
+              f % 2 ? "#6b4226" : "#efe0c2",
+            ),
+          );
+        }
+      }
+      const tail = loftOrganic(
+        [
+          [0, 0, 0.21, 0.24, 0.21],
+          [-0.8, 0.04, 0.12, 0.14, 0.12],
+          [-1.7, 0.08, 0.07, 0.08, 0.07],
+          [-2.6, 0.1, 0.025, 0.03, 0.025],
+        ],
+        pal,
+        20,
+        12,
+      );
+      const skull = mergeGeos([
+        loftOrganic(
+          [
+            [-0.14, 0.02, 0.1, 0.11, 0.08],
+            [0.1, 0.02, 0.1, 0.11, 0.07],
+            [0.34, -0.03, 0.055, 0.055, 0.04],
+          ],
+          pal,
+          12,
+          12,
+        ),
+        loftOrganic(
+          [
+            [0.28, -0.02, 0.06, 0.055, 0.045],
+            [0.5, -0.05, 0.04, 0.035, 0.03],
+            [0.64, -0.075, 0.016, 0.014, 0.014],
+          ],
+          { dorsal: "#5b4a3a", flank: "#8b7355", belly: "#a08a68", stripeAmt: 0, ridge: 0 },
+          10,
+          10,
+        ),
+      ]);
+      return {
+        torso: mergeGeos(torsoGeos),
+        tail,
+        tailPivot: [0, 1.48, -0.58],
+        headUpper: skull,
+        eyes: addEyes(0.085, 0.06, 0.1, 0.045),
+        headPivot: [0, 2.78, 1.08],
+        biped: { leg: buildTheropodLeg(1.13, { ...pal, dorsal: pal.flank }), hipX: 0.24, hipY: 1.45, hipZ: -0.12 },
+        scale: 1.1,
+      };
+    }
+
+    case "therizino": {
+      const pal: Palette = {
+        dorsal: "#4a3b2c",
+        flank: "#8d7450",
+        belly: "#d9c79c",
+        stripe: "#2a2119",
+        stripeFreq: 5,
+        stripeAmt: 0.3,
+        ridge: 0.04,
+      };
+      // Upright, pot-bellied body under a tall slender neck
+      const torsoGeos: BufferGeometry[] = [
+        loftOrganic(
+          [
+            [-0.85, 1.66, 0.42, 0.48, 0.46],
+            [-0.25, 1.88, 0.72, 0.74, 0.88],
+            [0.32, 2.2, 0.66, 0.68, 0.84],
+            [0.72, 2.72, 0.38, 0.42, 0.44],
+            [0.96, 3.3, 0.22, 0.25, 0.22],
+            [1.16, 3.95, 0.16, 0.18, 0.16],
+            [1.34, 4.45, 0.14, 0.16, 0.14],
+          ],
+          pal,
+          34,
+          20,
+        ),
+      ];
+      // Shaggy plumage along the back and flanks
+      for (let i = 0; i < 46; i++) {
+        const u = hash3(i, 3, 1);
+        const side = (hash3(i, 7, 2) - 0.5) * 2;
+        const a = side * 1.25;
+        const z = -0.85 + u * 1.45;
+        const cy = 1.66 + (z + 0.85) * 0.42;
+        const r = 0.5 + Math.sin(u * Math.PI) * 0.22;
+        torsoGeos.push(
+          tinted(
+            new ConeGeometry(0.075, 0.42, 5)
+              .scale(1, 1, 0.4)
+              .rotateX(-2.1)
+              .rotateZ(-a * 0.7)
+              .translate(Math.sin(a) * r, cy + Math.cos(a) * r * 0.98, z),
+            i % 3 ? pal.dorsal : "#6d5638",
+          ),
+        );
+      }
+      for (const e of [-1, 1]) {
+        torsoGeos.push(curvedHorn(0.98, 0.15, -0.1, pal.flank, 0.62, e * 0.2, 0, [e * 0.5, 2.44, 0.62]));
+        for (let f = 0; f < 7; f++) {
+          torsoGeos.push(
+            tinted(
+              new ConeGeometry(0.075, 0.6 - f * 0.04, 5)
+                .scale(0.32, 1, 1)
+                .rotateX(-Math.PI * 0.78)
+                .translate(e * (0.6 + f * 0.018), 2.12 - f * 0.07, 0.6 + f * 0.1),
+              f % 2 ? pal.dorsal : "#b69a68",
+            ),
+          );
+        }
+        // Three enormous, gently curved claws on each hand
+        for (const f of [-1, 0, 1]) {
+          torsoGeos.push(curvedHorn(0.95 - Math.abs(f) * 0.1, 0.055, -0.2, "#3a332b", 0.5, e * 0.1 + f * 0.16, 0, [e * 0.68 + f * 0.08, 1.8, 1.36]));
+        }
+      }
+      const tail = loftOrganic(
+        [
+          [0, 0, 0.38, 0.42, 0.4],
+          [-0.65, -0.08, 0.24, 0.26, 0.24],
+          [-1.3, -0.12, 0.12, 0.13, 0.12],
+          [-1.85, -0.12, 0.04, 0.04, 0.04],
+        ],
+        pal,
+        16,
+        12,
+      );
+      const skull = loftOrganic(
+        [
+          [-0.16, 0.02, 0.15, 0.15, 0.11],
+          [0.12, 0.02, 0.13, 0.13, 0.1],
+          [0.42, -0.04, 0.075, 0.075, 0.06],
+          [0.58, -0.07, 0.045, 0.04, 0.04],
+        ],
+        { ...pal, dorsal: "#6d5638", stripeAmt: 0.15 },
+        14,
+        12,
+      );
+      return {
+        torso: mergeGeos(torsoGeos),
+        tail,
+        tailPivot: [0, 1.64, -0.8],
+        headUpper: skull,
+        eyes: addEyes(0.115, 0.05, 0.12, 0.036),
+        headPivot: [0, 4.5, 1.34],
+        biped: { leg: buildTheropodLeg(1.22, pal), hipX: 0.46, hipY: 1.57, hipZ: -0.3 },
+        scale: 1.2,
+      };
+    }
   }
 }
+
+/** Steps a second, for those that do not amble at the usual pace. */
+const PACE: Partial<Record<DinoId, number>> = { raptor: 7.2, gallimimus: 8.4, pachy: 6, brachio: 2.6, therizino: 3 };
 
 const modelCache = new Map<DinoId, BuiltDino>();
 export function getDinoModel(kind: DinoId): BuiltDino {
@@ -1151,7 +1498,7 @@ export function RealisticDino({
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + seed * 3.7;
     const mv = movingRef ? movingRef.current : 0.6;
-    const rate = kind === "raptor" ? 7.2 : kind === "brachio" ? 2.6 : 4.1;
+    const rate = PACE[kind] ?? 4.1;
     const phase = t * rate;
 
     // Subtle ribcage breathing + stride hip bob
