@@ -6,7 +6,7 @@ import { spatial } from "@/lib/wasmSpatial";
 import { SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
 import { dinoCollision } from "@/lib/dinosaurs";
-import { POND, POND_R } from "@/lib/mindGarden";
+import { POND, POND_ENTRY, POND_R } from "@/lib/mindGarden";
 import { today } from "@/lib/store";
 
 export type BuildingDef = {
@@ -40,11 +40,13 @@ export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const ROBOT_ENTRY: [number, number] = [-4.7, -15.4];
 /** Lemonade cart of the economy hall, west of the walk to its north building. */
 export const LEMON_CART: [number, number] = [-5, -15.5];
-/** Its screen with AI news, west of the playground. */
+export const CART_ENTRY: [number, number] = [-5, -12.6];
+/** The screen with live news of the AI and economy halls, west of the round yard. */
 export const NEWS_POS: [number, number] = [-9.6, 22.6];
 export const NEWS_ENTRY: [number, number] = [-9.6, 25.2];
-/** Halls with something round south of the plaza (a pond, a playground), which the lane goes round. */
-export const hasYard = (hall: Hall) => hall.kind === "meditation" || hall.kind === "ai";
+/** Halls with something round south of the plaza (a pond, a playground, a harbour), which the lane goes round. */
+export const hasYard = (hall: Hall) => hall.kind === "meditation" || hasScreen(hall);
+export const hasScreen = (hall: Hall) => hall.kind === "ai" || hall.kind === "economy";
 export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
@@ -86,6 +88,8 @@ export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(
 export const BUILDINGS: BuildingDef[] = [];
 /** Round obstacles of the current hall (animal pens). */
 export const PENS: { id: string; pos: [number, number]; r: number }[] = [];
+/** Rings of the current hall that open a window, by panel id. */
+export const SPOTS: { id: string; pos: [number, number] }[] = [];
 
 function syncSpatialEngine() {
   const boxes = BUILDINGS.map((b) => {
@@ -123,12 +127,20 @@ export function setHallLayout(hall: Hall) {
     BUILDINGS.push({ id: b.panel, label: b.label, emoji: b.emoji, color: b.color, roof: b.roof, lot: b.lot, ...LOTS[b.lot] });
   }
   PENS.length = 0;
+  SPOTS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
-  if (hall.kind === "economy") for (const dx of [-0.9, 0.9]) PENS.push({ id: "cart", pos: [LEMON_CART[0] + dx, LEMON_CART[1]], r: 0.9 });
+  if (hall.kind === "economy") {
+    for (const dx of [-2.1, -0.9, 0.9]) PENS.push({ id: "cart", pos: [LEMON_CART[0] + dx, LEMON_CART[1]], r: 0.9 });
+    SPOTS.push({ id: "econ:port", pos: POND_ENTRY }, { id: "econ:shop", pos: CART_ENTRY }, { id: "econ:now", pos: NEWS_ENTRY });
+  }
   if (hall.kind === "ai") {
-    PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 }, { id: "yard", pos: POND, r: POND_R });
+    PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 });
+    SPOTS.push({ id: "ai:play", pos: POND_ENTRY }, { id: "ai:robot", pos: ROBOT_ENTRY }, { id: "ai:now", pos: NEWS_ENTRY });
+  }
+  if (hasScreen(hall)) {
+    PENS.push({ id: "yard", pos: POND, r: POND_R });
     for (const dx of [-1.6, 0, 1.6]) PENS.push({ id: "screen", pos: [NEWS_POS[0] + dx, NEWS_POS[1]], r: 0.8 });
   }
   syncSpatialEngine();

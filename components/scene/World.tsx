@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, LEMON_CART, NEWS_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, LEMON_CART, NEWS_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, hasScreen, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -24,6 +24,7 @@ import { ECONOMY_LABEL_LIFT, EconomyYard } from "./EconomyYard";
 import { TourSigns } from "./TourSigns";
 import { RobotGuide } from "./RobotGuide";
 import { RobotYard } from "./RobotYard";
+import { TradeHarbor } from "./TradeHarbor";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -151,15 +152,20 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
-      {hall.kind === "economy" && <EconomyYard />}
+      {hall.kind === "economy" && (
+        <>
+          <EconomyYard />
+          <TradeHarbor />
+        </>
+      )}
       {hall.kind === "tour" && <TourSigns />}
       {hall.kind === "ai" && (
         <>
           <RobotGuide />
           <RobotYard />
-          <LiveBoard hall={hall} />
         </>
       )}
+      {hasScreen(hall) && <LiveBoard hall={hall} />}
     </>
   );
 }
@@ -242,8 +248,9 @@ function openLawn(hall: Hall) {
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hasYard(hall) && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
-    !(hall.kind === "economy" && Math.hypot(x - LEMON_CART[0], z - LEMON_CART[1]) < 3) &&
-    !(hall.kind === "ai" && [ROBOT_POS, NEWS_POS].some((p) => distToSegment(x, z, p, [p[0], p[1] + 6]) < 3)) &&
+    !(hall.kind === "economy" && distToSegment(x, z, LEMON_CART, [LEMON_CART[0], LEMON_CART[1] + 6]) < 3.4) &&
+    !(hall.kind === "ai" && distToSegment(x, z, ROBOT_POS, [ROBOT_POS[0], ROBOT_POS[1] + 6]) < 3) &&
+    !(hasScreen(hall) && distToSegment(x, z, NEWS_POS, [NEWS_POS[0], NEWS_POS[1] + 6]) < 3) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);

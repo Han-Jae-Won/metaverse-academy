@@ -2,23 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
-import { AI_WORDS, BLANK, WORD_ROUNDS, wordRounds, type WordRound } from "@/lib/aiWords";
+import { AI_WORDS } from "@/lib/aiWords";
 import { josa } from "@/lib/cookRecipes";
 import { fetchFeed } from "@/lib/feed-client";
-import { FEED_TABS } from "@/lib/feedTabs";
+import { FEED_TABS, type FeedId } from "@/lib/feedTabs";
+import { BLANK, WORD_ROUNDS, newsRounds, type NewsWord, type WordRound } from "@/lib/newsRounds";
 import { speakEn } from "@/lib/speech";
 import { CHOICE, Count, HEADING, Note, bad, click, good, type ActivityProps } from "./AiParts";
 import { LiveFeed } from "./FeedPanel";
 import { Button } from "./Modal";
 
 /** Live AI news under the day's word game. */
-export function AiNow() {
-  const [tab, setTab] = useState<string>("news-ai-life");
+export const AiNow = () => <LiveNews feed="news-ai-life" words={AI_WORDS} name="AI 낱말" />;
+
+/** Live news in tabs, with the words it keeps using. The tabs are those of `feed`. */
+export function LiveNews({ feed, words, name }: { feed: FeedId; words: NewsWord[]; name: string }) {
+  const [tab, setTab] = useState<string>(feed);
   return (
     <div className="mt-5 space-y-3">
       <p className="break-keep text-sm text-slate-600">인터넷에서 바로 받아 온 소식이에요. 제목을 누르면 기사로 가고, 책갈피를 누르면 뉴스관 스크랩에 담겨요.</p>
       <div role="tablist" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {FEED_TABS["news-ai-life"]!.map((t) => (
+        {FEED_TABS[feed]!.map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -32,9 +36,9 @@ export function AiNow() {
       </div>
       <LiveFeed key={tab} id={tab} onTitle={quiet} />
       <details className="rounded-2xl bg-slate-100 px-4 py-3">
-        <summary className="min-h-8 cursor-pointer font-bold text-ink">AI 낱말 풀이 {AI_WORDS.length}개</summary>
+        <summary className="min-h-8 cursor-pointer font-bold text-ink">{name} 풀이 {words.length}개</summary>
         <dl className="mt-2 space-y-2 text-sm">
-          {AI_WORDS.map((w) => (
+          {words.map((w) => (
             <div key={w.ko} className="break-keep">
               <dt className="inline font-bold text-ink">{w.ko}</dt> <dd className="inline text-slate-700">{w.mean}</dd>
             </div>
@@ -47,20 +51,25 @@ export function AiNow() {
 const quiet = () => {};
 
 /** Fill the blank in headlines that came in today. */
-export function NewsLesson({ onDone }: ActivityProps) {
+export const NewsLesson = ({ onDone }: ActivityProps) => <HeadlineGame feeds={AI_FEEDS} words={AI_WORDS} name="AI" onDone={() => onDone()} />;
+const AI_FEEDS: FeedId[] = ["news-ai-words", "news-ai-life"];
+
+/** `feeds` and `words` stay the same while it is open. `onDone` gets the misses of each round. */
+export function HeadlineGame({ feeds, words, name, onDone }: { feeds: FeedId[]; words: NewsWord[]; name: string; onDone: (misses: number[]) => void }) {
   const [rounds, setRounds] = useState<WordRound[] | null>(null);
   const [at, setAt] = useState(0);
   const [wrong, setWrong] = useState<string[]>([]);
   const [right, setRight] = useState(false);
+  const [misses, setMisses] = useState<number[]>([]);
   useEffect(() => {
     let alive = true;
     // one of them is enough, and without any the meanings are asked
-    Promise.all(["news-ai-words", "news-ai-life"].map((id) => fetchFeed(id).then((f) => f.items, () => []))).then(([a, b]) => alive && setRounds(wordRounds([...a, ...b])));
+    Promise.all(feeds.map((id) => fetchFeed(id).then((f) => f.items, () => []))).then((got) => alive && setRounds(newsRounds(got.flat(), words)));
     return () => {
       alive = false;
     };
-  }, []);
-  if (!rounds) return <p className="py-14 text-center text-lg font-semibold text-slate-600">오늘의 AI 소식을 가져오는 중이에요</p>;
+  }, [feeds, words]);
+  if (!rounds) return <p className="py-14 text-center text-lg font-semibold text-slate-600">오늘의 {name} 소식을 가져오는 중이에요</p>;
   const { word, choices, news } = rounds[at];
   return (
     <div>
@@ -96,7 +105,7 @@ export function NewsLesson({ onDone }: ActivityProps) {
           </button>
         ))}
       </div>
-      {!right && wrong.length > 0 && <Note ok={false}>{josa(wrong.at(-1)!, "은", "는")} &lsquo;{AI_WORDS.find((w) => w.ko === wrong.at(-1))!.mean}&rsquo;이라는 뜻이에요.</Note>}
+      {!right && wrong.length > 0 && <Note ok={false}>{josa(wrong.at(-1)!, "은", "는")} &lsquo;{words.find((w) => w.ko === wrong.at(-1))!.mean}&rsquo;이라는 뜻이에요.</Note>}
       {right && (
         <>
           <Note ok>
@@ -112,7 +121,9 @@ export function NewsLesson({ onDone }: ActivityProps) {
           <Button
             onClick={() => {
               click();
-              if (at + 1 === rounds.length) return onDone();
+              const all = [...misses, wrong.length];
+              if (at + 1 === rounds.length) return onDone(all);
+              setMisses(all);
               setAt(at + 1);
               setWrong([]);
               setRight(false);

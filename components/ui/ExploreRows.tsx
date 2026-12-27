@@ -42,7 +42,6 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         },
         { emoji: "📖", title: "영어 그림책", sub: "듣고 · 고르고 · 말하기", color: "from-indigo-500 to-violet-600", go: () => openPanel("books") },
         { emoji: "🍕", title: "피자 가게", sub: "영어 주문 + 분수", color: "from-orange-500 to-amber-600", go: () => openPanel("pizza") },
-        { emoji: "🍋", title: "레모네이드 가게", sub: "값 정하고 이익 내기", color: "from-yellow-500 to-emerald-700", go: () => openPanel("stall") },
         { emoji: "🍳", title: "요리 교실", sub: "영어 레시피 · 세계 요리 12가지", color: "from-red-500 to-orange-600", go: () => openPanel("cook") },
         { emoji: "🐾", title: "동물 돌보기", sub: "영어 듣고 먹이 주기", color: "from-emerald-500 to-teal-600", go: () => (hallId === "zoo" ? openPanel("plaza") : goToHall("zoo", { kind: "landmark", id: "namsan" })) },
       ],
@@ -59,6 +58,16 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         },
         { emoji: "🚆", title: "기차 명령 놀이", sub: "코드로 기차 운전", color: "from-slate-600 to-slate-800", go: () => openPanel("train") },
         { emoji: "🧪", title: "과학 실험실", sub: "화산 · 공 굴리기 · 화분", color: "from-teal-500 to-emerald-600", go: () => openPanel("lab") },
+      ],
+    },
+    {
+      label: "경제",
+      cards: [
+        { emoji: "🍋", title: "레모네이드 가게", sub: "값 정하고 이익 내기", color: "from-yellow-500 to-emerald-700", go: () => openPanel("stall") },
+        { emoji: "⛵", title: "무역항", sub: "환율 보고 사고팔기", color: "from-sky-600 to-cyan-800", go: () => openPanel("econ:port") },
+        { emoji: "🌱", title: "살림·모으기", sub: "한 달 살림 · 10년 모으기", color: "from-emerald-600 to-teal-800", go: () => openPanel("decade") },
+        { emoji: "📈", title: "경제 소식실", sub: "오늘 뉴스로 낱말 배우기", color: "from-slate-600 to-slate-800", go: () => openPanel("econ:now") },
+        { emoji: "🐷", title: "경제 수첩", sub: "낱말 24개 · 돈 지키기", color: "from-rose-500 to-rose-800", go: () => openPanel("econnote") },
       ],
     },
     {

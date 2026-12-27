@@ -2,23 +2,50 @@
 
 import { Minus, Plus } from "lucide-react";
 import { COINS_PER_STAR, roundsLeft, useEcon, type EconResult } from "@/lib/econ";
+import { useStore } from "@/lib/store";
 import { Stars, tock } from "./cookParts";
 
 /** Pieces shared by the windows of the economy hall. */
 export function EconScore({ result, best }: { result: EconResult; best: number }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <div className="text-3xl font-bold tabular-nums text-ink">{result.score}점</div>
-        <div className="text-sm text-slate-600">최고 {best}점</div>
-      </div>
-      <div className="text-right">
-        <Stars n={result.stars} size={30} className="justify-end" />
-        <div className="mt-1 text-sm font-semibold text-amber-800">
-          {result.coins > 0 ? `코인 +${result.coins}${result.all ? " (낱말 24개 완성 보너스)" : result.first ? " (첫 도전 보너스)" : ""}` : "오늘 코인은 다 받았어요"}
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-3xl font-bold tabular-nums text-ink">{result.score}점</div>
+          <div className="text-sm text-slate-600">최고 {best}점</div>
+        </div>
+        <div className="text-right">
+          <Stars n={result.stars} size={30} className="justify-end" />
+          <div className="mt-1 text-sm font-semibold text-amber-800">
+            {result.coins > 0 ? `코인 +${result.coins}${result.all ? " (낱말 24개 완성 보너스)" : result.first ? " (첫 도전 보너스)" : ""}` : "오늘 코인은 다 받았어요"}
+          </div>
         </div>
       </div>
-    </div>
+      {result.opened.length > 0 && (
+        <button onClick={() => useStore.getState().setPanel("econ:shop")} className="mt-3 min-h-11 w-full break-keep rounded-xl bg-yellow-50 px-3.5 py-2 text-left text-[15px] font-semibold text-yellow-900 hover:bg-yellow-100">
+          내 가게에 새 꾸미기가 열렸어요: {result.opened.join(", ")}. 눌러서 꾸며요.
+        </button>
+      )}
+    </>
+  );
+}
+
+/** How a score came about, with what to try next time where points were lost. */
+export function Habits({ list }: { list: { ko: string; points: number; max: number; tip: string }[] }) {
+  return (
+    <ul className="mt-4 space-y-2">
+      {list.map((h) => (
+        <li key={h.ko} className="rounded-2xl bg-slate-100 px-4 py-2.5">
+          <span className="flex justify-between font-bold text-ink">
+            {h.ko}
+            <span className="tabular-nums">
+              {h.points}/{h.max}
+            </span>
+          </span>
+          {h.points < h.max && <span className="block break-keep text-[15px] text-slate-700">{h.tip}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

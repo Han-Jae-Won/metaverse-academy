@@ -9,7 +9,7 @@ import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penCamera, penViewPoint } from "@/lib/animals";
-import { PENS, NEWS_ENTRY, ROBOT_ENTRY } from "./layout";
+import { PENS, SPOTS } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { useGardenWalk } from "@/lib/gardenWalk";
@@ -58,8 +58,6 @@ export const teleportRequest: { current: [number, number] | null } = { current: 
 /** While set, a player standing still turns to look at this point (an animal saying hello). */
 export const faceRequest: { current: [number, number] | null } = { current: null };
 
-/** Rings of the AI hall. */
-const AI_SPOTS: [string, [number, number]][] = [["ai:play", POND_ENTRY], ["ai:robot", ROBOT_ENTRY], ["ai:now", NEWS_ENTRY]];
 export const NOTICE_BOARD: [number, number] = [3.5, 8];
 export const SPAWN: [number, number] = [0, 13];
 
@@ -540,8 +538,8 @@ export function Player() {
       // close enough to be past the roof of the building to the south
       farOffset.set(-1.2, 6.6, 11);
       lookAt.set(-1.2, 1.9, -3);
-    } else if (st.nearby === "lotus" || st.nearby === "ai:play") {
-      // the pond or playground is between you and the camera, so step back and look down at it
+    } else if (st.nearby === "lotus" || st.nearby === "ai:play" || st.nearby === "econ:port") {
+      // the pond, playground or harbour is between you and the camera, so step back and look down at it
       farOffset.set(0, tall ? 15 : 12, tall ? 26 : 22);
       lookAt.set(0, 0, tall ? 6 : 6.5);
     } else {
@@ -593,9 +591,7 @@ export function Player() {
       }
     }
     if (!near && PENS.some((p) => p.id === "pond") && !useGardenWalk.getState().on && Math.hypot(POND_ENTRY[0] - pos.current[0], POND_ENTRY[1] - pos.current[1]) < 2) near = "lotus";
-    if (!near && PENS.some((p) => p.id === "yard")) {
-      for (const [id, [x, z]] of AI_SPOTS) if (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.8) near = id;
-    }
+    if (!near) for (const { id, pos: [x, z] } of SPOTS) if (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.8) near = id;
     const dNotice = Math.hypot(NOTICE_BOARD[0] - pos.current[0], NOTICE_BOARD[1] + 1.0 - pos.current[1]);
     if (!near && dNotice < 2.4) near = "plaza";
 

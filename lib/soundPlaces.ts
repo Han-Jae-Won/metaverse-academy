@@ -101,7 +101,7 @@ const COMMON: Circle[] = [
 export function circlesOf(kind: Hall["kind"]): Circle[] {
   if (kind === "zoo") return [...COMMON, ...ANIMALS.map((a): Circle => ({ id: a.id === "lion" ? "lion" : "zoo", at: a.pen, r: 8 }))];
   if (kind === "meditation") return [...COMMON, { id: "garden", at: [0, 26], r: 10 }];
-  if (kind === "economy") return [...COMMON, { id: "stall", at: [-12, -10], r: 7 }];
+  if (kind === "economy") return [...COMMON, { id: "stall", at: [-12, -10], r: 7 }, { id: "pond", at: [0, 26], r: 10 }];
   if (kind === "cooking") return [...COMMON, { id: "kitchen", at: [-12, -10], r: 7 }];
   return COMMON;
 }
