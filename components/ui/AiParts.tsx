@@ -53,7 +53,10 @@ export function Note({ ok, children }: { ok: boolean; children: React.ReactNode 
 export function Count({ now, all }: { now: number; all: number }) {
   const line = useRef<HTMLParagraphElement>(null);
   // on a low screen the last answer was read further down
-  useEffect(() => line.current?.scrollIntoView({ block: "nearest" }), [now]);
+  useEffect(() => {
+    // braces matter: newer browsers return a promise here, which React would take for a clean-up
+    line.current?.scrollIntoView({ block: "nearest" });
+  }, [now]);
   return (
     <p ref={line} className="mb-1 scroll-mt-4 text-sm font-semibold tabular-nums text-slate-600">
       {now} / {all}
