@@ -1,7 +1,7 @@
 /** Every live feed. `/api/feed/<id>` serves these, and lib/feeds.ts says where each one comes from. */
 export const FEED_IDS = [
   "weather", "money", "onthisday",
-  "trend-kr", "trend-us", "trend-gb", "trend-jp", "trend-fr", "trend-br", "trend-tech",
+  "trend-kr", "trend-us", "trend-gb", "trend-jp", "trend-fr", "trend-br", "trend-tech", "trend-hn",
   "news-top", "news-science", "news-tech", "news-health", "news-sports", "news-culture", "news-money", "news-world",
   "news-en", "news-en-kids", "news-en-science", "news-en-tech", "news-en-culture",
 ] as const;
@@ -20,7 +20,8 @@ export const FEED_TABS: Partial<Record<FeedId, FeedTab[]>> = {
     { id: "trend-br", label: "🇧🇷 브라질" },
   ],
   "trend-tech": [
-    { id: "trend-tech", label: "세계 개발자" },
+    { id: "trend-tech", label: "개발자 소식" },
+    { id: "trend-hn", label: "세계 개발자" },
     { id: "news-tech", label: "한국 기술 뉴스" },
   ],
   "news-top": [
