@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, inGarden, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, inGarden, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -21,6 +21,7 @@ import { LotusPond } from "./LotusPond";
 import { Zoo } from "./Zoo";
 import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
 import { TourSigns } from "./TourSigns";
+import { RobotGuide } from "./RobotGuide";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -149,6 +150,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
       {hall.kind === "tour" && <TourSigns />}
+      {hall.kind === "ai" && <RobotGuide />}
     </>
   );
 }
@@ -231,6 +233,7 @@ function openLawn(hall: Hall) {
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hall.kind === "meditation" && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
+    !(hall.kind === "ai" && distToSegment(x, z, ROBOT_POS, [ROBOT_POS[0], ROBOT_POS[1] + 6]) < 2.6) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);

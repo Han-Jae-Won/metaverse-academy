@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -249,6 +249,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "안내원 세나", color: "#f97316", hat: "cap", line: "떠나기 전에 그 나라 날씨부터 봐요 🌦️" },
       { name: "Oliver", color: "#3b82f6", hat: "none", line: "Where do you want to go?" },
       { name: "은우", color: "#22c55e", hat: "beanie", line: "내 여행 계획은 파리, 로마, 카이로야!" },
+    ],
+  },
+  ai: {
+    id: "ai",
+    name: "AI관",
+    emoji: "🤖",
+    tagline: "AI를 직접 가르쳐 보고, 똑똑하게 쓰는 법을 배워요",
+    kind: "ai",
+    accent: "#2b6f8f",
+    card: "from-sky-500 to-slate-700",
+    buildings: [
+      { panel: "ai:teach", label: "AI 가르치기 교실", emoji: "🧠", color: "#d5e8f0", roof: "#2b6f8f", lot: "west" },
+      { panel: "ai:words", label: "말 잇기 AI 연구실", emoji: "💬", color: "#fde9c8", roof: "#b45309", lot: "east" },
+      { panel: "ai:use", label: "AI 사용 연습실", emoji: "🔍", color: "#dcefe0", roof: "#2f7a55", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a3d3bd", sky: "#cfe6f5", plaza: "#e5e9ec", leaves: [0.34, 0.48], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "연구원 다온", color: "#2b6f8f", hat: "grad", line: "AI도 배운 만큼만 알아요" },
+      { name: "Kai", color: "#f59e0b", hat: "cap", line: "I trained an AI today!" },
+      { name: "소율", color: "#34a37a", hat: "beanie", line: "AI가 틀린 말을 해서 찾아냈어!" },
     ],
   },
 };

@@ -51,6 +51,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "cook1", emoji: "🍳", name: "꼬마 요리사", desc: "요리관에서 요리 1번 만들기", reward: 15, goal: 1, value: (x) => x.r.counters.cook ?? 0 },
   { id: "cook24", emoji: "🍽️", name: "세계의 맛", desc: "요리관에서 요리 24번 만들기", reward: 80, goal: 24, value: (x) => x.r.counters.cook ?? 0 },
   { id: "lab1", emoji: "🧪", name: "첫 실험", desc: "과학 실험실에서 궁금증 1개 풀기", reward: 15, goal: 1, value: (x) => x.r.counters.lab ?? 0 },
+  { id: "ai1", emoji: "🤖", name: "AI 선생님", desc: "AI관에서 활동 1개 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.ai ?? 0 },
   { id: "water20", emoji: "🪴", name: "초록 손", desc: "화분에 물 20번 주기", reward: 80, goal: 20, value: (x) => x.r.counters.water ?? 0 },
   { id: "golf1", emoji: "⛳", name: "첫 홀", desc: "파크 골프 1홀 마치기", reward: 15, goal: 1, value: (x) => x.r.counters.golf ?? 0 },
   { id: "golf45", emoji: "🏌️", name: "필드의 단골", desc: "파크 골프 45홀 마치기", reward: 100, goal: 45, value: (x) => x.r.counters.golf ?? 0 },

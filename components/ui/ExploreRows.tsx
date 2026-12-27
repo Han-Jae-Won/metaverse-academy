@@ -17,7 +17,7 @@ type Row = {
   cards: Card[];
 };
 
-/** Netflix-style horizontal card rows grouped into 영어 · 파이썬 · 놀기 · 꾸미기. */
+/** Netflix-style horizontal card rows grouped into 영어 · 파이썬 · AI · 놀기 · 꾸미기. */
 export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
   const setPanel = useStore((s) => s.setPanel);
   const hallId = useStore((s) => s.hallId);
@@ -26,6 +26,8 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
     onClose();
     setPanel(p);
   };
+
+  const openAi = (p: string) => (hallId === "ai" ? openPanel(p) : goToHall("ai", null));
 
   const rows: Row[] = [
     {
@@ -56,6 +58,14 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         },
         { emoji: "🚆", title: "기차 명령 놀이", sub: "코드로 기차 운전", color: "from-slate-600 to-slate-800", go: () => openPanel("train") },
         { emoji: "🧪", title: "과학 실험실", sub: "화산 · 공 굴리기 · 화분", color: "from-teal-500 to-emerald-600", go: () => openPanel("lab") },
+      ],
+    },
+    {
+      label: "AI",
+      cards: [
+        { emoji: "🧠", title: "AI 가르치기", sub: "그림 · 과일 알아맞히기", color: "from-sky-700 to-slate-800", go: () => openAi("ai:teach") },
+        { emoji: "💬", title: "말 잇기 AI", sub: "AI가 글을 쓰는 방법", color: "from-amber-600 to-orange-800", go: () => openAi("ai:words") },
+        { emoji: "🔍", title: "AI 잘 쓰기", sub: "부탁 · 확인 · 내 정보", color: "from-emerald-700 to-teal-800", go: () => openAi("ai:use") },
       ],
     },
     {

@@ -35,6 +35,8 @@ export const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
 export const GUESTBOOK_POS: [number, number] = [-3.5, 8];
 export const STUDY_ZONE_POS: [number, number] = [-8.5, 16];
 export const CAMPFIRE_POS: [number, number] = [8.5, 16];
+/** The big robot of the AI hall, beside the north door. */
+export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
@@ -116,6 +118,7 @@ export function setHallLayout(hall: Hall) {
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
+  if (hall.kind === "ai") PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 });
   syncSpatialEngine();
 }
 

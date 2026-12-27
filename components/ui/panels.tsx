@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { BUILDINGS, CAMPFIRE_POS } from "@/components/scene/layout";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
 import { teleportRequest } from "@/components/scene/Player";
+import type { AiRoom } from "@/lib/aiLessons";
+import { AI_STATUS } from "@/lib/aiNotes";
 import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
@@ -47,6 +49,7 @@ const JournalPanel = dynamic(() => import("./JournalPanel").then((m) => m.Journa
 const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel), { ssr: false });
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
+const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
@@ -123,6 +126,7 @@ const PANELS: Record<string, PanelEntry> = {
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },
+  "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
 
   countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
   "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },
