@@ -8,7 +8,7 @@ import {
   REGIONS,
 } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
-import { rideHome, rideToPark, rideToLandmark, useTrip } from "@/components/scene/Trip";
+import { rideHome, rideToDino, rideToPark, rideToLandmark, useTrip } from "@/components/scene/Trip";
 import { takePhoto } from "@/components/scene/PhotoBooth";
 import { useAdventure } from "@/lib/adventure";
 import { LandmarkQuiz } from "./LandmarkQuiz";
@@ -46,6 +46,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
   const [open, setOpen] = useState<string | null>(regions[0].id);
   const query = q.trim();
   const homeMode = modeWith(craft, here, "village");
+  const dinoMode = RIDES[modeWith(craft, here, "dino")];
   const match = (l: (typeof LANDMARKS)[number]) =>
     !query || `${l.name} ${l.city}`.includes(query);
   const leave = (ride: () => void) => {
@@ -90,6 +91,17 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
           <span>🏡 마을로 돌아가기</span>
           <span className="text-sm font-medium">
             {homeMode === "car" ? "다리 건너 바로" : `${zoneOf(here).name}에서 ${RIDES[homeMode].name}로`}
+          </span>
+        </button>
+      )}
+      {here !== "dino" && !query && (
+        <button
+          onClick={() => leave(rideToDino)}
+          className="mb-3 flex min-h-12 w-full items-center justify-between rounded-2xl bg-amber-100/90 px-4 py-3 text-left font-bold text-amber-950 hover:bg-amber-200/90"
+        >
+          <span>🦖 공룡섬 가기</span>
+          <span className="text-sm font-medium text-amber-900">
+            공룡 8종 관찰 · 화석 발굴 · {dinoMode.emoji} {dinoMode.name}
           </span>
         </button>
       )}

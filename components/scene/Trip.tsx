@@ -129,6 +129,8 @@ function start(to: ZoneId, dest: Vec2, name: string, { face, land = dest }: { fa
 export const rideToLandmark = (l: Landmark) => start(l.region, viewPoint(l), l.name, { face: [-viewDir(l)[0], -viewDir(l)[1]] });
 /** To the play island. From another continent you travel by way of the village. */
 export const rideToPark = () => start("park", [0, 101], zoneOf("park").name);
+/** To Dinosaur Island across the northeastern sea. */
+export const rideToDino = () => start("dino", [308, -250], zoneOf("dino").name);
 export function rideHome() {
   const from = zoneAt(myPos.x, myPos.z).id;
   if (from === "park") return start("village", [0, 62], zoneOf("village").name);

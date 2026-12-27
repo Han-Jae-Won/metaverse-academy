@@ -6,7 +6,7 @@ import type { Region } from "../landmarks";
  * Asia and Europe are linked to the village (and to each other) by sea railways; everywhere else you fly.
  * Coordinates are [x, z] with north at -z. Nothing here depends on three.js.
  */
-export type ZoneId = "village" | "park" | Region;
+export type ZoneId = "village" | "park" | "dino" | Region;
 export type Vec2 = [number, number];
 export type Zone = { id: ZoneId; name: string; emoji: string; pos: Vec2; r: number; grass: string; sand: string };
 
@@ -19,6 +19,7 @@ export const ZONES: Zone[] = [
   { id: "oceania", name: "오세아니아", emoji: "🐨", pos: [150, 640], r: 74, grass: "#c08d5a", sand: "#f3e8c8" },
   { id: "samerica", name: "남아메리카", emoji: "🦜", pos: [820, 470], r: 74, grass: "#5f9147", sand: "#e8dcb4" },
   { id: "namerica", name: "북아메리카", emoji: "🌎", pos: [800, -330], r: 74, grass: "#91a35c", sand: "#e2d3ab" },
+  { id: "dino", name: "공룡섬", emoji: "🦖", pos: [340, -280], r: 88, grass: "#5c7d3c", sand: "#d9c8a1" },
 ];
 const BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z])) as Record<ZoneId, Zone>;
 export const zoneOf = (id: ZoneId) => BY_ID[id];
@@ -202,8 +203,8 @@ function pushToOpenSea(x: number, z: number, sideHint: number): Vec2 {
       cz: zone.pos[1],
       minR: (ang: number) => coastR(zone, ang) + 22,
     })),
-    { cx: 0, cz: 82, minR: () => 86 },
-    { cx: 0, cz: -78, minR: () => 15 },
+    { cx: 0, cz: 82, minR: () => 88 },
+    { cx: 0, cz: -82, minR: () => 24 },
   ];
   for (let pass = 0; pass < 4; pass++) {
     for (const b of blockers) {
@@ -247,18 +248,34 @@ export function shipRoute(from: ZoneId, to: ZoneId): { path: Vec2[]; drop: Vec2;
   const end = portOf(b, a);
   const sideHint = start.berth[0] + end.berth[0] >= 0 ? 1 : -1;
   const N = 60;
-  const midCenter: Vec2 = [0, 72];
-  const needsDetour =
-    distToSegment(0, 0, start.berth, end.berth) < 105 ||
-    distToSegment(0, 160, start.berth, end.berth) < 100 ||
-    distToSegment(midCenter[0], midCenter[1], start.berth, end.berth) < 100;
-  const eastWest = Math.abs(end.berth[0] - start.berth[0]) > Math.abs(end.berth[1] - start.berth[1]);
-  const avgZ = (start.berth[1] + end.berth[1]) / 2;
-  const ctrl: Vec2 = !needsDetour
-    ? [(start.berth[0] + end.berth[0]) / 2, avgZ]
-    : eastWest
-      ? [0, avgZ < 72 ? -175 : 310]
-      : [sideHint * 155, 72];
+  const clearCentral = (p: Vec2, q: Vec2) =>
+    distToSegment(0, 0, p, q) > 104 && distToSegment(0, 82, p, q) > 92 && distToSegment(0, 160, p, q) > 98;
+  let mid: Vec2 = [(start.berth[0] + end.berth[0]) / 2, (start.berth[1] + end.berth[1]) / 2];
+  if (!clearCentral(start.berth, end.berth)) {
+    const gates: Vec2[] = [
+      [0, -185],
+      [0, 325],
+      [-185, 72],
+      [185, 72],
+      [-180, -175],
+      [180, -175],
+      [-180, 315],
+      [180, 315],
+    ];
+    let bestCost = Infinity;
+    for (const g of gates) {
+      if (!clearCentral(start.berth, g) || !clearCentral(g, end.berth)) continue;
+      const cost = Math.hypot(g[0] - start.berth[0], g[1] - start.berth[1]) + Math.hypot(end.berth[0] - g[0], end.berth[1] - g[1]);
+      if (cost < bestCost) {
+        bestCost = cost;
+        mid = g;
+      }
+    }
+  }
+  const ctrl: Vec2 = [
+    2 * mid[0] - 0.5 * (start.berth[0] + end.berth[0]),
+    2 * mid[1] - 0.5 * (start.berth[1] + end.berth[1]),
+  ];
   const pts: Vec2[] = Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N;
     const inv = 1 - t;
@@ -274,11 +291,18 @@ export function shipRoute(from: ZoneId, to: ZoneId): { path: Vec2[]; drop: Vec2;
       pts[i] = pushToOpenSea(mx, mz, sideHint);
     }
   }
-  // subdivide once more and push any chord midpoint that dips near a cape
+  // subdivide once more and relax so every chord stays well out at sea
   const fine: Vec2[] = [pts[0]];
   for (let i = 0; i < pts.length - 1; i++) {
     const mid = pushToOpenSea((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, sideHint);
     fine.push(mid, pts[i + 1]);
+  }
+  for (let iter = 0; iter < 4; iter++) {
+    for (let i = 1; i < fine.length - 1; i++) {
+      const mx = fine[i][0] * 0.5 + (fine[i - 1][0] + fine[i + 1][0]) * 0.25;
+      const mz = fine[i][1] * 0.5 + (fine[i - 1][1] + fine[i + 1][1]) * 0.25;
+      fine[i] = pushToOpenSea(mx, mz, sideHint);
+    }
   }
   let length = 0;
   for (let i = 1; i < fine.length; i++) length += Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]);

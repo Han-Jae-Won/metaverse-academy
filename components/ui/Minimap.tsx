@@ -20,6 +20,7 @@ import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY, bottlesOf,
 import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
+import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, LAGOON_POS, LAGOON_RADIUS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
 
 const SIZE = 164; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
@@ -116,6 +117,20 @@ export function Minimap({ children }: { children?: ReactNode }) {
         line([[0, JETTY.from], [0, JETTY.to]], "#c79a6b", 3);
         drawPark(line);
         drawCampus();
+      } else if (zone.id === "dino") {
+        for (const lane of DINO_LANES) line(lane, "#e9e3d6", 2.4);
+        g.fillStyle = "#2d8a86";
+        g.beginPath();
+        g.arc(X(LAGOON_POS[0]), Z(LAGOON_POS[1]), LAGOON_RADIUS * s, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#44403c";
+        g.beginPath();
+        g.arc(X(VOLCANO_POS[0]), Z(VOLCANO_POS[1]), VOLCANO_RADIUS * s, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#f97316";
+        g.beginPath();
+        g.arc(X(VOLCANO_POS[0]), Z(VOLCANO_POS[1]), 3.5 * s, 0, Math.PI * 2);
+        g.fill();
       } else {
         for (const r of ringRoads(zone.id)) ring(r);
         for (const h of hubs) line([zone.pos, h.spot], "#e9e3d6", 2.4);
@@ -125,6 +140,12 @@ export function Minimap({ children }: { children?: ReactNode }) {
       g.font = "14px sans-serif";
       g.fillStyle = "#0f172a";
       for (const h of hubs) g.fillText(h.kind === "station" ? "🚆" : "✈️", X(h.building[0]), Z(h.building[1]));
+      if (zone.id === "dino") {
+        g.font = "12px sans-serif";
+        g.fillText("⛺", X(DINO_CAMP_POS[0]), Z(DINO_CAMP_POS[1]));
+        g.fillText("🦴", X(FOSSIL_ENTRY[0]), Z(FOSSIL_ENTRY[1]));
+        for (const d of DINOSAURS) g.fillText(d.emoji, X(d.home[0]), Z(d.home[1]));
+      }
       // landmarks
       g.font = "11px sans-serif";
       for (const l of LANDMARKS) {

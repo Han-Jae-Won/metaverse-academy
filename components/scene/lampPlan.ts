@@ -141,13 +141,49 @@ function continentLamps(region: Region): Lamp[] {
   return [...placed, ...lanes];
 }
 
+function dinoLamps(): Lamp[] {
+  const zone = zoneOf("dino");
+  return alongLanes(
+    [
+      [
+        [293, -241],
+        [314, -256],
+        [348, -255],
+        [378.5, -282],
+        [373.5, -306.5],
+      ],
+      [
+        [314, -256],
+        [311.5, -275],
+        [319, -303],
+        [327.5, -315.5],
+      ],
+    ],
+    16,
+    (x, z) =>
+      clearOfTransit(x, z, 2) &&
+      Math.hypot(x - zone.pos[0], z - zone.pos[1]) < coastR(zone, Math.atan2(z - zone.pos[1], x - zone.pos[0])) - 9,
+  );
+}
+
 const cache = new Map<string, Lamp[]>();
 /** Lamps of an island. The village differs per hall, because its buildings and lanes do. */
 export function lampsOf(zone: ZoneId, hall?: Hall): Lamp[] {
   const key = zone === "village" ? `village:${hall?.id}` : zone;
   let list = cache.get(key);
   if (!list) {
-    list = zone === "village" ? (hall ? villageLamps(hall) : []) : zone === "park" ? parkLamps() : REGIONS.some((r) => r.id === zone) ? continentLamps(zone) : [];
+    list =
+      zone === "village"
+        ? hall
+          ? villageLamps(hall)
+          : []
+        : zone === "park"
+          ? parkLamps()
+          : zone === "dino"
+            ? dinoLamps()
+            : REGIONS.some((r) => r.id === zone)
+              ? continentLamps(zone)
+              : [];
     cache.set(key, list);
   }
   return list;

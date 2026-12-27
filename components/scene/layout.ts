@@ -5,6 +5,7 @@ import { HUBS, clampToLand } from "@/lib/world/map";
 import { spatial } from "@/lib/wasmSpatial";
 import { SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
+import { dinoCollision } from "@/lib/dinosaurs";
 import { today } from "@/lib/store";
 
 export type BuildingDef = {
@@ -124,7 +125,8 @@ export const INTERACT_DISTANCE = 3.2;
 /** Push a point (x, z) out of buildings and obstacles using the WASM spatial engine; also keep it out of the sea. */
 export function resolveCollision(x: number, z: number, r = 0.5): [number, number] {
   const [px, pz] = spatial.resolve(x, z, r, 1e6);
-  return clampToLand(...(pz > 80 ? parkCollision(px, pz, r, today()) : ([px, pz] as [number, number])));
+  const [nx, nz] = pz > 80 ? parkCollision(px, pz, r, today()) : dinoCollision(px, pz, r);
+  return clampToLand(nx, nz);
 }
 
 /** Deterministic pseudo-random so trees land in the same place every visit. */
