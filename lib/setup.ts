@@ -11,6 +11,7 @@ const VALUES = {
   NEXT_PUBLIC_SUPABASE_URL: () => process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: () => process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_METAMOA_VERIFICATION: () => process.env.NEXT_PUBLIC_METAMOA_VERIFICATION,
+  AI_FRIEND_ENABLED: () => (process.env.AI_FRIEND_ENABLED === "1" ? "1" : undefined),
 };
 export type SetupName = keyof typeof VALUES;
 
@@ -44,6 +45,11 @@ export const FEATURES = {
     name: "메타모아 소유자 인증 (선택)",
     needs: ["NEXT_PUBLIC_METAMOA_VERIFICATION"],
     without: "메타모아에서 사이트 주인 확인을 할 수 없어요. 학원 기능에는 영향이 없어요.",
+  },
+  aiFriend: {
+    name: "회화관 AI 영어 대화 친구 (선택)",
+    needs: ["AI_FRIEND_ENABLED"],
+    without: "기본은 꺼짐이라 버튼이 숨고 API는 404예요. 켜기 전에 Vercel AI Gateway 월 예산을 먼저 정해 주세요.",
   },
 } as const satisfies Record<string, { name: string; needs: readonly SetupName[]; without: string }>;
 export type FeatureId = keyof typeof FEATURES;

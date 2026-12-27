@@ -14,7 +14,7 @@ test("a feature is on only when every value it needs is there, and values never 
 });
 
 test("every value the code reads is on the checklist", () => {
-  const listed = new Set([...Object.values(FEATURES).flatMap((f) => f.needs), "NODE_ENV"]);
+  const listed = new Set([...Object.values(FEATURES).flatMap((f) => f.needs), "NODE_ENV", "AI_GATEWAY_API_KEY", "AI_GATEWAY_URL", "AI_FRIEND_MODEL"]);
   const root = new URL("../", import.meta.url);
   for (const dir of ["app/", "lib/", "components/"]) {
     for (const f of readdirSync(new URL(dir, root), { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {

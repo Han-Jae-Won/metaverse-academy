@@ -5,6 +5,7 @@ import { usePhoto } from "@/components/scene/PhotoBooth";
 import { HALLS } from "@/lib/halls";
 import { useStore } from "@/lib/store";
 import { useZone } from "@/lib/zone";
+import { AiFriend } from "./AiFriend";
 import { ArrivalGuide } from "./ArrivalGuide";
 import { ChatBox } from "./ChatBox";
 import { RetentionLayer } from "./DailyPanel";
@@ -72,6 +73,7 @@ export function Hud() {
       <Toast />
 
       {panel && renderPanel(panel, hall)}
+      <AiFriend />
       <RetentionLayer />
     </>
   );
