@@ -1,5 +1,6 @@
 import type { CourseId } from "../courses";
 import type { HallId } from "../halls";
+import type { Moods } from "../moods";
 import type { RoomLayout, RoomStyle } from "../room";
 import type { HatId, Look } from "../shop";
 
@@ -23,6 +24,8 @@ export type Learning = {
   /** Days (YYYY-MM-DD) with a finished meditation, and total minutes. */
   meditation: { days: string[]; minutes: number };
   journal: JournalEntry[];
+  /** The weather in your heart by day. Never leaves the device. */
+  moods: Moods;
   studyMinutes: number;
   studySessions: number;
   oxWins: number;
@@ -60,6 +63,7 @@ export const NEW_LEARNING: Learning = {
   animals: [],
   meditation: { days: [], minutes: 0 },
   journal: [],
+  moods: {},
   studyMinutes: 0,
   studySessions: 0,
   oxWins: 0,

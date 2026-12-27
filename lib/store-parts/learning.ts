@@ -1,6 +1,8 @@
 import type { CourseId } from "../courses";
 import { useContent } from "../content-client";
 import type { HallId } from "../halls";
+import { VISITORS, VISITOR_REWARD } from "../mindGarden";
+import { withMood, type MoodId } from "../moods";
 import { today } from "./days";
 import type { Learning } from "./saved";
 
@@ -15,6 +17,8 @@ export type LearningActions = {
   collectAnimal: (id: string, reward: number, total: number, bonus: number) => boolean;
   logMeditation: (minutes: number) => void;
   addJournal: (items: string[]) => void;
+  removeJournal: (index: number) => void;
+  setMood: (id: MoodId) => void;
   completeStudy: (minutes: number, reward: number) => void;
   recordOxWin: (reward: number) => void;
   rewardGuestbook: () => boolean;
@@ -63,8 +67,13 @@ export const learningActions = (set: (change: Partial<Learning>) => void, get: G
     const s = get();
     const t = today();
     const first = !s.meditation.days.includes(t);
-    set({ meditation: { days: first ? [...s.meditation.days, t] : s.meditation.days, minutes: s.meditation.minutes + minutes } });
-    if (first) s.addCoins(10, "오늘의 명상 완료 🧘");
+    const days = first ? [...s.meditation.days, t] : s.meditation.days;
+    set({ meditation: { days, minutes: s.meditation.minutes + minutes } });
+    if (first) {
+      s.addCoins(10, "오늘의 명상 완료, 연못에 연꽃이 피었어요 🪷");
+      const visitor = VISITORS.find((v) => v.days === days.length);
+      if (visitor) setTimeout(() => get().addCoins(VISITOR_REWARD, `${visitor.line} ${visitor.emoji}`), 2600);
+    }
     else s.showToast("🧘 잘했어요. 마음이 편안해졌나요?");
   },
   addJournal: (items) => {
@@ -75,6 +84,15 @@ export const learningActions = (set: (change: Partial<Learning>) => void, get: G
     if (first) s.addCoins(5, "감사 일기 작성 📝");
     else s.showToast("📝 일기를 저장했어요");
   },
+  removeJournal: (index) => {
+    const { journal } = get();
+    const gone = journal[index];
+    if (!gone) return;
+    // today's stays as an empty page, so writing again is not a second "first of the day"
+    const last = gone.date === today() && journal.filter((j) => j.date === gone.date).length === 1;
+    set({ journal: last ? journal.map((j, i) => (i === index ? { ...j, items: [] } : j)) : journal.filter((_, i) => i !== index) });
+  },
+  setMood: (id) => set({ moods: withMood(get().moods, today(), id) }),
   completeStudy: (minutes, reward) => {
     const s = get();
     set({ studyMinutes: s.studyMinutes + minutes, studySessions: s.studySessions + 1 });

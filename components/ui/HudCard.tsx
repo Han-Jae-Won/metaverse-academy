@@ -6,7 +6,8 @@ import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
 import { HALLS, hallCourseIds } from "@/lib/halls";
-import { progressOf, streak, useStore } from "@/lib/store";
+import { blooms } from "@/lib/mindGarden";
+import { progressOf, useStore } from "@/lib/store";
 import { AccountButton } from "./AccountPanel";
 import { LevelBadge } from "./DailyPanel";
 import { FestivalLine } from "./FestivalLine";
@@ -109,7 +110,7 @@ export function HudCard() {
             )}
             {hall.kind === "meditation" && (
               <div className="text-xs font-semibold text-slate-600">
-                명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
+                연못에 연꽃 {blooms(meditation.days)}송이 · 모두 {meditation.minutes}분
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}

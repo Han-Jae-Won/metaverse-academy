@@ -11,6 +11,7 @@ import { ChatBox } from "./ChatBox";
 import { RetentionLayer } from "./DailyPanel";
 import { EmoteBar } from "./EmoteBar";
 import { FocusBanner, OxBanner, PerfBadge, PhotoCountdown, TripBanner } from "./HudBanners";
+import { GardenWalkBanner } from "./GardenWalkBanner";
 import { HudCard } from "./HudCard";
 import { HomeButton, HudMenu } from "./HudMenu";
 import { Joystick } from "./Joystick";
@@ -55,6 +56,7 @@ export function Hud() {
       <StoryReturn />
       <ArrivalGuide />
       <FocusBanner />
+      <GardenWalkBanner />
       <OxBanner />
       <PerfBadge />
       <Joystick />

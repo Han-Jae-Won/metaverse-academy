@@ -91,8 +91,8 @@ type AnyStore = {
 };
 const entries = Object.entries(STORES) as unknown as [Section, AnyStore][];
 
-/** On this device only: the journal is private, and the last hall is just a shortcut. */
-const LOCAL_ONLY = new Set(["main.journal", "main.lastHall"]);
+/** On this device only: the journal and the moods are private, and the last hall is just a shortcut. */
+const LOCAL_ONLY = new Set(["main.journal", "main.moods", "main.lastHall"]);
 
 /** The part of a store's state that it keeps in localStorage. */
 function persisted(store: AnyStore, state: object): object {

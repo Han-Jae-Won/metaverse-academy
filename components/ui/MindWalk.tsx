@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Lock } from "lucide-react";
-import { MIND_CARDS, mindToday } from "@/lib/mindCards";
+import { deckOf, mindToday } from "@/lib/mindCards";
 import { MIND_BONUS, useMindWalk } from "@/lib/mindWalk";
 import { today } from "@/lib/store";
 import { Button } from "./Modal";
@@ -14,16 +14,17 @@ export function MindWalk() {
   const finish = useMindWalk((s) => s.finish);
   const again = useMindWalk((s) => s.again);
   const now = mindToday(days, today());
+  const cards = deckOf(rounds, now.finished);
   const [shown, setShown] = useState<number | null>(null);
   const [line, setLine] = useState("");
   const at = shown ?? now.open;
-  const card = MIND_CARDS[at];
+  const card = cards[at];
   const writing = at === now.done && !now.doneToday;
 
   return (
     <section>
       <ol className="mb-3 flex gap-1.5" aria-label="7일 마음 산책">
-        {MIND_CARDS.map((c, i) => {
+        {cards.map((c, i) => {
           const done = i < now.done;
           const open = done || (i === now.done && !now.doneToday);
           return (
@@ -87,7 +88,7 @@ export function MindWalk() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 flex-1 basis-52 break-keep text-slate-700">일곱 날을 모두 걸었어요. {rounds > 1 ? `벌써 ${rounds}번째예요.` : "참 잘했어요."}</span>
           {now.doneToday ? (
-            <span className="text-sm text-slate-600">내일부터 다시 걸을 수 있어요</span>
+            <span className="text-sm text-slate-600">내일부터 새 산책을 걸을 수 있어요</span>
           ) : (
             <Button
               onClick={() => {
@@ -95,7 +96,7 @@ export function MindWalk() {
                 setShown(null);
               }}
             >
-              처음부터 다시 걷기
+              다음 산책 시작하기
             </Button>
           )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { bell, stopAmbient } from "./ambient";
+import { bell } from "./ambient";
 import { useStore } from "./store";
 
 /**
@@ -42,7 +42,6 @@ export const useStudy = create<StudyState>((set, get) => ({
 
   startStudy: (seatId, durationMin, subject) => {
     const now = Date.now();
-    stopAmbient();
     set({
       mode: "study",
       seatId,

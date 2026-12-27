@@ -141,8 +141,8 @@ export function heardNow(s: { x: number; z: number; kind: Hall["kind"]; ride: Tr
 const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, landmark: 0.4, dino: 0.55 };
 
 /** How much of the place may be heard, 0 to 1: it makes way for anything you listen to on purpose. */
-export function roomFor(s: { hidden: boolean; speaking: boolean; ambient: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {
-  if (s.hidden || s.speaking || s.ambient || s.studying) return 0;
+export function roomFor(s: { hidden: boolean; speaking: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {
+  if (s.hidden || s.speaking || s.studying) return 0;
   if (s.notes) return 0.12;
   const open = s.panel ? (OUTDOORS[s.panel.split(":")[0]] ?? 0) : 1;
   return s.fireworks ? open * 0.35 : open;
