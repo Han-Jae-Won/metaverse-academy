@@ -22,6 +22,8 @@ import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
 import { FishingPond } from "./FishingPond";
+import { FestivalGround } from "./Festival";
+import { shownFestival } from "@/lib/festivalNotes";
 import { RetroCorner } from "./RetroCorner";
 import { ReadingTree } from "./ReadingTree";
 import { VILLAGERS } from "@/lib/storyChapters";
@@ -94,13 +96,20 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
 /** The village island with the campus in its middle. */
 function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
   const free = useMemo(() => openLawn(hall), [hall]);
-  const trees = useMemo(() => villageTrees(hall, free), [hall, free]);
+  const festival = useMemo(shownFestival, []);
+  const trees = useMemo(() => {
+    const list = villageTrees(hall, free);
+    // the wood joins in: blossom in spring, autumn leaves for Halloween
+    const kind: Tree["kind"] | null = festival?.id === "blossom" ? "blossom" : festival?.id === "halloween" ? "autumn" : null;
+    return kind ? list.map((t) => (t.kind === "broad" || t.kind === "blossom" || t.kind === "autumn" ? { ...t, kind } : t)) : list;
+  }, [hall, free, festival]);
+  const snowy = festival?.id === "snow";
   return (
     <>
-      <Land zone={zoneOf("village")} grass={useMemo(() => natural(hall.theme.ground, "#789a45", 0.78), [hall])} />
+      <Land zone={zoneOf("village")} grass={useMemo(() => (snowy ? natural(hall.theme.ground, "#e9f1f7", 0.93) : natural(hall.theme.ground, "#789a45", 0.78)), [hall, snowy])} />
       <PlazaFloor accent={hall.accent} />
       <PlazaGarden accent={hall.accent} />
-      <Meadow accent={hall.accent} free={free} />
+      <Meadow accent={hall.accent} free={free} snowy={snowy} />
       <Walks />
       <Village hall={hall} lampsOn={lampsOn} />
       <VillageTraffic lampsOn={lampsOn} />
@@ -119,7 +128,8 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <PizzaShop lampsOn={lampsOn} />
       <BandStage lampsOn={lampsOn} />
       <ScienceLab lampsOn={lampsOn} />
-      <Trees items={trees} leaves={hall.theme.leaves} />
+      <Trees items={trees} leaves={hall.theme.leaves} snowy={snowy} />
+      <FestivalGround free={free} lampsOn={lampsOn} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />
       <Villagers zone="village" />

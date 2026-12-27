@@ -1,15 +1,21 @@
-export type HatId = "none" | "grad" | "santa" | "crown" | "cap" | "beanie" | "pirate" | "wizard" | "flower" | "headphones" | "bunny" | "cowboy";
+import type { FestivalId } from "./festival";
+
+export type HatId = "none" | "grad" | "santa" | "crown" | "cap" | "beanie" | "pirate" | "wizard" | "flower" | "headphones" | "bunny" | "cowboy" | "blossom" | "pumpkin" | "antlers" | "snowman";
 
 /** Extra slots beyond hat and colour. Empty string = nothing worn. */
 export type LookSlot = "outfit" | "acc" | "pet" | "ride";
 export type Look = Partial<Record<LookSlot, string>>;
 export type EmoteId = "wave" | "jump" | "spin" | "clap" | "dance" | "heart" | "sit" | "cheer" | "bow";
 
-export type ShopItem =
-  | { id: string; kind: "hat"; hat: HatId; name: string; price: number; emoji: string }
-  | { id: string; kind: "color"; color: string; name: string; price: number; emoji: string }
-  | { id: string; kind: LookSlot; value: string; name: string; price: number; emoji: string; desc?: string }
-  | { id: string; kind: "emote"; emote: EmoteId; name: string; price: number; emoji: string };
+/** `festival`: sold only while that festival is on, and worn all year. `gift`: not for sale, given for festival stamps. */
+type Limited = { festival?: FestivalId; gift?: true };
+export type ShopItem = Limited &
+  (
+    | { id: string; kind: "hat"; hat: HatId; name: string; price: number; emoji: string }
+    | { id: string; kind: "color"; color: string; name: string; price: number; emoji: string }
+    | { id: string; kind: LookSlot; value: string; name: string; price: number; emoji: string; desc?: string }
+    | { id: string; kind: "emote"; emote: EmoteId; name: string; price: number; emoji: string }
+  );
 
 export const SHOP_TABS: { id: ShopItem["kind"] | "room"; name: string; emoji: string }[] = [
   { id: "hat", name: "모자", emoji: "🎩" },
@@ -80,6 +86,16 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "emote-bow", kind: "emote", emote: "bow", name: "꾸벅 인사", price: 30, emoji: "🙇" },
   { id: "emote-sit", kind: "emote", emote: "sit", name: "앉기", price: 30, emoji: "🪑" },
   { id: "emote-cheer", kind: "emote", emote: "cheer", name: "응원하기", price: 50, emoji: "📣" },
+  // seasonal festivals (lib/festival.ts)
+  { id: "hat-blossom", kind: "hat", hat: "blossom", name: "벚꽃 머리핀", price: 60, emoji: "🌸", festival: "blossom" },
+  { id: "acc-petalwings", kind: "acc", value: "petalwings", name: "꽃잎 날개", price: 110, emoji: "🦋", festival: "blossom" },
+  { id: "acc-parasol", kind: "acc", value: "parasol", name: "벚꽃 양산", price: 0, emoji: "⛱️", festival: "blossom", gift: true },
+  { id: "hat-pumpkin", kind: "hat", hat: "pumpkin", name: "호박 모자", price: 70, emoji: "🎃", festival: "halloween" },
+  { id: "acc-batwings", kind: "acc", value: "batwings", name: "박쥐 날개", price: 110, emoji: "🦇", festival: "halloween" },
+  { id: "acc-candybucket", kind: "acc", value: "candybucket", name: "사탕 바구니", price: 0, emoji: "🍬", festival: "halloween", gift: true },
+  { id: "hat-antlers", kind: "hat", hat: "antlers", name: "사슴뿔 머리띠", price: 70, emoji: "🦌", festival: "snow" },
+  { id: "outfit-snowscarf", kind: "outfit", value: "snowscarf", name: "눈꽃 목도리", price: 60, emoji: "🧣", festival: "snow" },
+  { id: "hat-snowman", kind: "hat", hat: "snowman", name: "눈사람 모자", price: 0, emoji: "⛄", festival: "snow", gift: true },
 ];
 
 export const EMOTE_ICONS: Record<EmoteId, string> = {

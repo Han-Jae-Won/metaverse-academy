@@ -2,7 +2,7 @@
 
 import { forwardRef, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Quaternion, Vector3, type Group } from "three";
+import { DoubleSide, Quaternion, Shape, Vector3, type Group } from "three";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
 import { REST, newIdle, stepIdle, type IdlePace, type IdleState } from "@/lib/idle";
@@ -296,6 +296,15 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
   );
 });
 
+/** The right wing of a bat, growing from the origin toward +x. */
+const BAT_WING = new Shape();
+BAT_WING.moveTo(0, 0.15);
+BAT_WING.quadraticCurveTo(0.35, 0.25, 0.5, 0.55);
+BAT_WING.quadraticCurveTo(0.85, 0.4, 1.05, -0.15);
+BAT_WING.quadraticCurveTo(0.85, 0.02, 0.7, -0.2);
+BAT_WING.quadraticCurveTo(0.52, 0, 0.36, -0.28);
+BAT_WING.quadraticCurveTo(0.2, -0.05, 0, -0.2);
+
 /** Tip of the fishing rod, seen from the avatar (it faces +z). */
 export const ROD_TIP: [number, number, number] = [0.42, 2.9, 2.55];
 const ROD_HAND = new Vector3(0.45, 1.16, 0.5);
@@ -531,9 +540,125 @@ function Hat({ hat }: { hat: HatId }) {
           </mesh>
         </group>
       );
+    case "blossom":
+      return (
+        <>
+          <Hair />
+          <group position={[0.27, y + 0.01, 0.17]} rotation={[0.3, 0.7, -0.5]}>
+            <Blossom r={0.13} />
+            <group position={[-0.17, 0.1, -0.05]}>
+              <Blossom r={0.085} color="#fff1f6" />
+            </group>
+          </group>
+        </>
+      );
+    case "pumpkin":
+      return (
+        <group position={[0, y + 0.02, 0]}>
+          {Array.from({ length: 8 }).map((_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <mesh key={i} position={[Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17]} scale={[1, 1.05, 1]}>
+                <sphereGeometry args={[0.235, 12, 10]} />
+                <meshStandardMaterial color={i % 2 ? "#ea7a1c" : "#f08c2e"} roughness={0.6} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0.02, 0.38, 0]} rotation={[0, 0, -0.25]}>
+            <cylinderGeometry args={[0.04, 0.07, 0.2, 6]} />
+            <meshStandardMaterial color="#4f7a34" />
+          </mesh>
+          <mesh position={[0.13, 0.35, 0.03]} rotation={[0.5, 0, 0.3]} scale={[1, 0.25, 0.65]}>
+            <sphereGeometry args={[0.13, 10, 8]} />
+            <meshStandardMaterial color="#6b9a45" />
+          </mesh>
+        </group>
+      );
+    case "antlers":
+      return (
+        <>
+          <Hair />
+          <mesh position={[0, 1.99, -0.03]}>
+            <torusGeometry args={[0.41, 0.03, 8, 24, Math.PI]} />
+            <meshStandardMaterial color="#b3262e" />
+          </mesh>
+          {[-1, 1].map((sx) => (
+            <group key={sx} position={[sx * 0.2, y + 0.1, -0.03]} rotation={[0, 0, -sx * 0.35]}>
+              <mesh position={[0, 0.2, 0]}>
+                <capsuleGeometry args={[0.04, 0.42, 4, 8]} />
+                <meshStandardMaterial color="#8a5a35" />
+              </mesh>
+              <mesh position={[sx * 0.1, 0.22, 0]} rotation={[0, 0, -sx * 0.9]}>
+                <capsuleGeometry args={[0.032, 0.18, 4, 8]} />
+                <meshStandardMaterial color="#8a5a35" />
+              </mesh>
+              <mesh position={[-sx * 0.07, 0.34, 0]} rotation={[0, 0, sx * 0.8]}>
+                <capsuleGeometry args={[0.028, 0.13, 4, 8]} />
+                <meshStandardMaterial color="#8a5a35" />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 1.9, 0.4]}>
+            <sphereGeometry args={[0.075, 12, 10]} />
+            <meshStandardMaterial color="#e0322f" emissive="#c81e1e" emissiveIntensity={0.5} />
+          </mesh>
+        </>
+      );
+    case "snowman":
+      return (
+        <group position={[0, y + 0.02, 0]}>
+          <mesh position={[0, 0.17, 0]}>
+            <sphereGeometry args={[0.32, 16, 12]} />
+            <meshStandardMaterial color="#f8fbff" roughness={0.85} />
+          </mesh>
+          {[-1, 1].map((sx) => (
+            <mesh key={sx} position={[sx * 0.1, 0.24, 0.29]}>
+              <sphereGeometry args={[0.032, 8, 6]} />
+              <meshStandardMaterial color="#1e293b" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.17, 0.38]} rotation={[Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[0.045, 0.2, 8]} />
+            <meshStandardMaterial color="#f08c2e" />
+          </mesh>
+          <mesh position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.27, 0.27, 0.035, 18]} />
+            <meshStandardMaterial color="#27313a" />
+          </mesh>
+          <mesh position={[0, 0.58, 0]}>
+            <cylinderGeometry args={[0.17, 0.17, 0.24, 18]} />
+            <meshStandardMaterial color="#27313a" />
+          </mesh>
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[0.176, 0.176, 0.06, 18]} />
+            <meshStandardMaterial color="#c23b3b" />
+          </mesh>
+        </group>
+      );
     default:
       return null;
   }
+}
+
+/** Five petals round a yellow heart, facing +z. */
+function Blossom({ r, color = "#f9a8c5" }: { r: number; color?: string }) {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => {
+        const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, 0]} rotation={[0, 0, a]} scale={[1, 0.8, 0.35]}>
+            <sphereGeometry args={[r * 0.62, 10, 8]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        );
+      })}
+      <mesh position={[0, 0, r * 0.18]}>
+        <sphereGeometry args={[r * 0.3, 8, 6]} />
+        <meshStandardMaterial color="#f6c445" />
+      </mesh>
+    </>
+  );
 }
 
 function Outfit({ kind }: { kind?: string }) {
@@ -577,6 +702,29 @@ function Outfit({ kind }: { kind?: string }) {
             <boxGeometry args={[0.16, 0.4, 0.06]} />
             <meshStandardMaterial color="#dc2626" />
           </mesh>
+        </group>
+      );
+    case "snowscarf":
+      return (
+        <group>
+          <mesh position={[0, 1.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.34, 0.1, 8, 20]} />
+            <meshStandardMaterial color="#3f7fb5" roughness={0.9} />
+          </mesh>
+          {[0, 1, 2, 3].map((i) => (
+            <mesh key={i} position={[-0.18, 1.5 - i * 0.12, 0.42 + i * 0.012]} rotation={[0.1, 0, -0.08]}>
+              <boxGeometry args={[0.18, 0.121, 0.06]} />
+              <meshStandardMaterial color={i % 2 ? "#f4f8fc" : "#3f7fb5"} roughness={0.9} />
+            </mesh>
+          ))}
+          <group position={[0.14, 1.62, 0.44]}>
+            {[0, 1, 2].map((i) => (
+              <mesh key={i} rotation={[0, 0, (i * Math.PI) / 3]}>
+                <boxGeometry args={[0.19, 0.03, 0.03]} />
+                <meshStandardMaterial color="#ffffff" />
+              </mesh>
+            ))}
+          </group>
         </group>
       );
     case "lei":
@@ -684,6 +832,89 @@ function Accessory({ kind, flap, balloon }: { kind?: string; flap: React.RefObje
           <boxGeometry args={[0.85, 1.15, 0.04]} />
           <meshStandardMaterial color="#dc2626" />
         </mesh>
+      );
+    case "parasol":
+      return (
+        <group ref={balloon} position={[0.62, 0.95, 0.1]}>
+          <mesh position={[0, 0.75, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 1.7, 6]} />
+            <meshStandardMaterial color="#8a5a35" />
+          </mesh>
+          <mesh position={[0, 1.65, 0]}>
+            <coneGeometry args={[0.85, 0.36, 10, 1, true]} />
+            <meshStandardMaterial color="#f9b6cd" side={DoubleSide} flatShading />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((i) => {
+            const a = (i / 5) * Math.PI * 2 + 0.3;
+            return (
+              <group key={i} position={[Math.cos(a) * 0.5, 1.64, Math.sin(a) * 0.5]} rotation={[0, Math.PI / 2 - a, 0]}>
+                <group rotation={[-1.15, 0, 0]}>
+                  <Blossom r={0.11} color="#ffffff" />
+                </group>
+              </group>
+            );
+          })}
+        </group>
+      );
+    case "candybucket":
+      return (
+        <group ref={balloon} position={[0.68, 0.98, 0.14]}>
+          <mesh position={[0, -0.2, 0]} scale={[1, 0.85, 1]}>
+            <sphereGeometry args={[0.24, 16, 12, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.7]} />
+            <meshStandardMaterial color="#ee8424" side={DoubleSide} />
+          </mesh>
+          <mesh position={[0, -0.08, 0]}>
+            <torusGeometry args={[0.2, 0.016, 6, 20, Math.PI]} />
+            <meshStandardMaterial color="#27313a" />
+          </mesh>
+          {[-1, 1].map((sx) => (
+            <mesh key={sx} position={[sx * 0.08, -0.18, 0.225]} rotation={[0, 0, Math.PI / 6]}>
+              <circleGeometry args={[0.045, 3]} />
+              <meshStandardMaterial color="#27313a" />
+            </mesh>
+          ))}
+          <mesh position={[0, -0.25, 0.232]} rotation={[0, 0, Math.PI]}>
+            <circleGeometry args={[0.08, 12, 0, Math.PI]} />
+            <meshStandardMaterial color="#27313a" />
+          </mesh>
+          {["#e2555a", "#f6c445", "#6aa84f", "#8e62c4"].map((c, i) => (
+            <mesh key={c} position={[Math.cos(i * 1.6) * 0.1, -0.06, Math.sin(i * 1.6) * 0.1]}>
+              <sphereGeometry args={[0.065, 8, 6]} />
+              <meshStandardMaterial color={c} />
+            </mesh>
+          ))}
+        </group>
+      );
+    case "petalwings":
+      return (
+        <group ref={flap} position={[0, 1.35, -0.38]}>
+          {[-1, 1].map((sx) => (
+            <group key={sx} rotation={[0, sx * 0.5, 0]}>
+              {[
+                [0.46, 0.24, 0.5, 0.27, 0.5, "#f9a8c5"],
+                [0.38, -0.16, 0.38, 0.21, -0.45, "#fcd0df"],
+              ].map(([x, py, a, b, turn, c]) => (
+                <mesh key={c} position={[sx * Number(x), Number(py), -0.05]} rotation={[0, 0, sx * Number(turn)]} scale={[Number(a), Number(b), 0.05]}>
+                  <sphereGeometry args={[1, 14, 10]} />
+                  <meshStandardMaterial color={c as string} emissive="#f472a6" emissiveIntensity={0.15} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+      );
+    case "batwings":
+      return (
+        <group ref={flap} position={[0, 1.35, -0.38]}>
+          {[-1, 1].map((sx) => (
+            <group key={sx} rotation={[0, sx * 0.5, 0]}>
+              <mesh scale={[sx, 1, 1]} position={[0, 0.05, -0.05]}>
+                <shapeGeometry args={[BAT_WING]} />
+                <meshStandardMaterial color="#4a3565" side={DoubleSide} />
+              </mesh>
+            </group>
+          ))}
+        </group>
       );
     case "wings":
       return (

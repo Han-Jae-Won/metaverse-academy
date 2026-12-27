@@ -7,6 +7,7 @@ import { useAdventure } from "../adventure";
 import { useRetention } from "../retention";
 import { FRIEND_REWARD, useShare } from "../share";
 import { useReview } from "../review";
+import { useFestival } from "../festivalNotes";
 import { useFishing } from "../fishing";
 import { useRetro } from "../retro";
 import { useBooks } from "../books";
@@ -77,6 +78,7 @@ const STORES = {
   zoo: useZooNotes,
   mind: useMindWalk,
   train: useTrainNotes,
+  festival: useFestival,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

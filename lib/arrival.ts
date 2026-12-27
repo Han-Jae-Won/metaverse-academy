@@ -31,6 +31,7 @@ export type Arrival =
   | { kind: "exam"; courseId: CourseId }
   | { kind: "monster" }
   | { kind: "plant" }
+  | { kind: "festival" }
   | { kind: "treasure" }
   | { kind: "landmark"; id: string };
 

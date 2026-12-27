@@ -4,6 +4,8 @@ import { useState } from "react";
 import { FREE_COLORS, SHOP_ITEMS, SHOP_TABS, type ShopItem } from "@/lib/shop";
 import { ROOM_ITEMS, ROOM_TOTAL, SURFACES, roomCollection } from "@/lib/room";
 import { INSTRUMENTS, itemId as instItemId } from "@/lib/bandNotes";
+import { festivalOf, periodKo } from "@/lib/festival";
+import { onSale } from "@/lib/festivalNotes";
 import { useStore } from "@/lib/store";
 import { BuyConfirm } from "./BuyConfirm";
 import { Button, Modal } from "./Modal";
@@ -53,6 +55,11 @@ export function ShopPanel() {
 
   const act = (item: ShopItem) => {
     if (!owned.includes(item.id)) {
+      if (!onSale(item)) {
+        const f = festivalOf(item.festival!);
+        showToast(item.gift ? `${f.emoji} ${f.name}(${periodKo(f)}) 도장을 모으면 받는 선물이에요` : `${f.emoji} ${f.name}(${periodKo(f)}) 때만 살 수 있어요`);
+        return;
+      }
       setConfirmItem(item);
       return;
     }
@@ -72,7 +79,7 @@ export function ShopPanel() {
     wearOrApply(item);
   };
 
-  const items = tab === "dex" ? [] : SHOP_ITEMS.filter((i) => i.kind === tab);
+  const items = tab === "dex" ? [] : SHOP_ITEMS.filter((i) => i.kind === tab && (onSale(i) || owned.includes(i.id)));
   const ownedCount = SHOP_ITEMS.filter((i) => owned.includes(i.id)).length;
 
   return (
@@ -135,6 +142,7 @@ export function ShopPanel() {
                 {swatch ? <span className="h-6 w-6 shrink-0 rounded-full shadow-inner" style={{ background: swatch }} /> : <span className="text-2xl">{item.emoji}</span>}
                 <span className="font-semibold text-slate-800">{item.name}</span>
               </div>
+              {item.festival && <div className="mt-1 text-xs font-semibold text-accent">{festivalOf(item.festival).name} 한정</div>}
               {"desc" in item && item.desc && <div className="mt-1 text-xs text-slate-500">{item.desc}</div>}
               <div className="mt-2 text-sm">
                 {item.kind === "emote" && has ? (
@@ -173,7 +181,7 @@ export function ShopPanel() {
                   >
                     <span className={`text-2xl ${has ? "" : "grayscale"}`}>{item.emoji}</span>
                     <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{item.name}</span>
-                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : `🪙 ${item.price}`}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : item.gift ? "축제 선물" : onSale(item) ? `🪙 ${item.price}` : `${festivalOf(item.festival!).name} 때`}</span>
                   </button>
                 );
               })}
