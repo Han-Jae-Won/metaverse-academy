@@ -5,6 +5,8 @@
 import { english } from "./courses/english";
 import { python } from "./courses/python";
 import { englishTalk } from "./courses/english-talk";
+import { englishGrammar } from "./courses/english-grammar";
+import { englishToeic } from "./courses/english-toeic";
 import { pythonPlay } from "./courses/python-play";
 import type { Course, CourseId, QuizQuestion } from "./courses/types";
 
@@ -26,14 +28,14 @@ export type Content = {
   courses: Record<CourseId, Course>;
 };
 
-export const COURSE_IDS: CourseId[] = ["english", "english-talk", "python", "python-play"];
+export const COURSE_IDS: CourseId[] = ["english", "english-talk", "english-grammar", "english-toeic", "python", "python-play"];
 export const isCourseId = (v: unknown): v is CourseId => COURSE_IDS.includes(v as CourseId);
 
 export const DEFAULT_CONTENT: Content = {
   version: 1,
   updatedAt: null,
   settings: { lessonPassCount: 3, finalPassRatio: 0.7, finalQuestionCount: 10, lessonReward: 20, courseReward: 100 },
-  courses: { english, python, "english-talk": englishTalk, "python-play": pythonPlay },
+  courses: { english, python, "english-talk": englishTalk, "english-grammar": englishGrammar, "english-toeic": englishToeic, "python-play": pythonPlay },
 };
 
 function checkQuestions(where: string, qs: unknown, errors: string[]) {
@@ -44,6 +46,7 @@ function checkQuestions(where: string, qs: unknown, errors: string[]) {
     if (!Array.isArray(q?.choices) || q.choices.length < 2) errors.push(`${w}: 보기가 2개 이상 필요해요.`);
     else if (q.choices.some((c) => typeof c !== "string" || !c.trim())) errors.push(`${w}: 빈 보기가 있어요.`);
     if (typeof q?.answer !== "number" || q.answer < 0 || q.answer >= (q?.choices?.length ?? 0)) errors.push(`${w}: 정답을 골라 주세요.`);
+    if ([q?.listen, q?.passage].some((t) => t !== undefined && typeof t !== "string")) errors.push(`${w}: 듣기나 지문 형식이 올바르지 않아요.`);
   });
 }
 

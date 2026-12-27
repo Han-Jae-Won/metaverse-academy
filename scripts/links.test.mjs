@@ -17,10 +17,10 @@ const { CHAPTERS, VILLAGERS } = await import("../lib/storyChapters.ts");
 const doubles = (ids) => ids.filter((id, i) => ids.indexOf(id) !== i);
 const lessonIds = new Map(COURSE_LIST.map((c) => [c.id, new Set(c.lessons.map((l) => l.id))]));
 
-test("8 halls, 28 lessons and 114 landmarks are all there", () => {
+test("10 halls, 47 lessons and 114 landmarks are all there", () => {
   // Added or removed one on purpose? Change the number here, and in README.md.
   assert.equal(HALL_IDS.length, 10);
-  assert.equal(COURSE_LIST.flatMap((c) => c.lessons).length, 28);
+  assert.equal(COURSE_LIST.flatMap((c) => c.lessons).length, 47);
   assert.equal(LANDMARKS.length, 114);
 });
 
