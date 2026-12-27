@@ -78,6 +78,14 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
       ],
     },
     {
+      label: "상식",
+      cards: [
+        { emoji: "💡", title: "상식 퀴즈", sub: "세상 · 몸 · 자연 · 소문 확인", color: "from-yellow-600 to-amber-800", go: () => openPanel("trivia") },
+        { emoji: "🎯", title: "어림 연구실", sub: "수 짐작하기 · 줄 세우기", color: "from-teal-600 to-cyan-800", go: () => openPanel("guess") },
+        { emoji: "📒", title: "상식 수첩", sub: "모은 카드 96장", color: "from-violet-600 to-indigo-800", go: () => openPanel("trivianote") },
+      ],
+    },
+    {
       label: "AI",
       cards: [
         { emoji: "🧠", title: "AI 가르치기", sub: "그림 · 과일 알아맞히기", color: "from-sky-700 to-slate-800", go: () => openAi("ai:teach") },

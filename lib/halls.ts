@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math", "history", "economy"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy" | "trivia";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math", "history", "economy", "trivia"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy" | "trivia";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -364,6 +364,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "가게 주인 보람", color: "#eab308", hat: "cap", line: "비 오는 날에는 조금만 만들어요" },
       { name: "Henry", color: "#2f7a55", hat: "none", line: "I save a little every week." },
       { name: "채원", color: "#a8485a", hat: "beanie", line: "이자에도 이자가 붙는대!" },
+    ],
+  },
+  trivia: {
+    id: "trivia",
+    name: "상식관",
+    emoji: "💡",
+    tagline: "세상, 몸, 자연, 우리말까지 알아 두면 좋은 상식 카드 96장을 모아요",
+    kind: "trivia",
+    accent: "#8a5a00",
+    card: "from-yellow-500 to-amber-700",
+    buildings: [
+      { panel: "trivia", label: "상식 퀴즈방", emoji: "❓", color: "#fdf0c4", roof: "#a16207", lot: "west" },
+      { panel: "guess", label: "어림 연구실", emoji: "⚖️", color: "#d9ecea", roof: "#1f6f6b", lot: "east" },
+      { panel: "trivianote", label: "상식 수첩", emoji: "💡", color: "#e8e3f3", roof: "#5b4a91", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b3d68a", sky: "#fdf1cf", plaza: "#ece5d6", leaves: [0.22, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "박사 이든", color: "#a16207", hat: "grad", line: "박쥐도 눈으로 볼 수 있어요. 소문은 확인해 봐야죠" },
+      { name: "Zoe", color: "#1f6f6b", hat: "cap", line: "Did you know? A banana is a berry!" },
+      { name: "채원", color: "#5b4a91", hat: "beanie", line: "사흘은 4일이 아니라 3일이래!" },
     ],
   },
 };

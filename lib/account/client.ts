@@ -25,6 +25,7 @@ import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
 import { useLibrary } from "../library";
 import { useEcon } from "../econ";
+import { useTrivia } from "../trivia";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useHistory } from "../history";
@@ -91,6 +92,7 @@ const STORES = {
   festival: useFestival,
   dino: useDino,
   cook: useCook,
+  trivia: useTrivia,
   newsroom: useNewsroom,
   tour: useTour,
   history: useHistory,

@@ -31,6 +31,7 @@ import { DINO_STATUS, FOSSIL_STATUS, NEST_STATUS, TRACK_STATUS } from "@/lib/din
 import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
+import { TRIVIA_STATUS } from "@/lib/trivia";
 import { useStudy } from "@/lib/study";
 import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
@@ -97,6 +98,9 @@ const MyBooksPanel = dynamic(() => import("./MyBooksPanel").then((m) => m.MyBook
 const StallPanel = dynamic(() => import("./StallPanel").then((m) => m.StallPanel), { ssr: false });
 const DecadePanel = dynamic(() => import("./DecadePanel").then((m) => m.DecadePanel), { ssr: false });
 const EconNotePanel = dynamic(() => import("./EconNotePanel").then((m) => m.EconNotePanel), { ssr: false });
+const TriviaPanel = dynamic(() => import("./TriviaPanel").then((m) => m.TriviaPanel), { ssr: false });
+const GuessPanel = dynamic(() => import("./GuessPanel").then((m) => m.GuessPanel), { ssr: false });
+const TriviaNotePanel = dynamic(() => import("./TriviaNotePanel").then((m) => m.TriviaNotePanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
 const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
@@ -154,6 +158,10 @@ const PANELS: Record<string, PanelEntry> = {
   timetrip: { open: () => <TimeTripPanel />, status: HISTORY_STATUS },
   relic: { open: () => <RelicPanel />, status: HISTORY_STATUS },
   timeline: { open: () => <TimelinePanel />, status: HISTORY_STATUS },
+  trivia: { open: () => <TriviaPanel key="trivia" />, status: TRIVIA_STATUS },
+  "trivia:": { open: (panel, _h, id) => <TriviaPanel key={panel} start={id} />, status: TRIVIA_STATUS },
+  guess: { open: () => <GuessPanel />, status: TRIVIA_STATUS },
+  trivianote: { open: () => <TriviaNotePanel /> },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   stall: { open: () => <StallPanel />, status: ECON_STATUS },
   decade: { open: () => <DecadePanel />, status: ECON_STATUS },
