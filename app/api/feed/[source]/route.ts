@@ -16,7 +16,7 @@ const kept = unstable_cache(
     if (!good(feed)) throw new Error(`${id}: nothing new`);
     return feed;
   },
-  ["feed-v2"],
+  ["feed-v3"],
   { revalidate: REFRESH_S },
 );
 

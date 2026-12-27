@@ -116,7 +116,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
       for (const h of hubs) if (h.kind === "airport") line(runwayEnds(h), "#565d63", 8);
       if (zone.id === "village" || zone.id === "park") {
         ring(PROMENADE_R, PROMENADE_GAP[1], 360 + PROMENADE_GAP[0]);
-        for (const lane of villageLanes(PENS.some((p) => p.id === "pond"))) line(lane, "#e9e3d6", 2.4);
+        for (const lane of villageLanes(PENS.some((p) => p.id === "pond" || p.id === "yard"))) line(lane, "#e9e3d6", 2.4);
         line([[0, JETTY.from], [0, JETTY.to]], "#c79a6b", 3);
         drawPark(line);
         drawCampus();
@@ -340,14 +340,14 @@ export function Minimap({ children }: { children?: ReactNode }) {
       }
       // pens and pond
       for (const p of PENS) {
-        g.fillStyle = p.id === "pond" ? "#60a5fa" : "#d9b26f";
+        g.fillStyle = p.id === "pond" ? "#60a5fa" : p.id === "yard" ? "#dbe4e8" : "#d9b26f";
         g.beginPath();
         g.arc(X(p.pos[0]), Z(p.pos[1]), p.r * s, 0, Math.PI * 2);
         g.fill();
-        if (p.id === "pond") {
+        if (p.id === "pond" || p.id === "yard") {
           g.font = "11px sans-serif";
           g.fillStyle = "#0f172a";
-          g.fillText("🪷", X(p.pos[0]), Z(p.pos[1]));
+          g.fillText(p.id === "pond" ? "🪷" : "🐕", X(p.pos[0]), Z(p.pos[1]));
         }
         const a = ANIMALS.find((x) => x.id === p.id);
         if (a) {

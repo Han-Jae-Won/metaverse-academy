@@ -5,7 +5,9 @@ import { BoxGeometry, CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, Pl
 import { isHeavy } from "@/lib/calmNews";
 import { fetchFeed } from "@/lib/feed-client";
 import type { Hall } from "@/lib/halls";
-import { LOTS } from "./layout";
+import { useStore } from "@/lib/store";
+import { LOTS, NEWS_ENTRY, NEWS_POS } from "./layout";
+import { SpotRing } from "./Plaza";
 
 /** How long one line of news stays up. */
 const TURN_MS = 7000;
@@ -25,11 +27,12 @@ async function slidesFor(hall: Hall): Promise<Slide[]> {
     ];
   }
   const top = hall.id === "trend";
-  const f = await fetchFeed(top ? "trend-kr" : "news-science");
+  const ai = hall.id === "ai";
+  const f = await fetchFeed(top ? "trend-kr" : ai ? "news-ai-life" : "news-science");
   return f.items
     .filter((i) => !isHeavy(i.title, i.sub))
     .slice(0, 8)
-    .map((i) => ({ head: top ? "지금 인기 검색어" : "과학 뉴스", big: i.title, small: top ? i.meta : i.sub }));
+    .map((i) => ({ head: top ? "지금 인기 검색어" : ai ? "요즘 AI 소식" : "과학 뉴스", big: i.title, small: top ? i.meta : i.sub }));
 }
 
 function draw(g: CanvasRenderingContext2D, s: Slide, accent: string) {
@@ -84,7 +87,7 @@ const metal = new MeshStandardMaterial({ color: "#2a333b", roughness: 0.5, metal
 const BOARD_Y = 7.15;
 export const BOARD_LABEL_Y = 9.1;
 
-/** The lit board on the roof of the north building, with live weather, searches or headlines. */
+/** The lit board with live weather, searches or headlines: on the roof of the north building, or on posts beside the playground of the AI hall. */
 export function LiveBoard({ hall }: { hall: Hall }) {
   const [screen, g] = useMemo(() => {
     const cv = document.createElement("canvas");
@@ -125,6 +128,20 @@ export function LiveBoard({ hall }: { hall: Hall }) {
     },
     [screen],
   );
+  const near = useStore((s) => s.nearby === "ai:now");
+  if (hall.kind === "ai")
+    return (
+      <>
+        <group position={[NEWS_POS[0], 2.35, NEWS_POS[1]]} scale={0.6}>
+          <mesh geometry={frame} material={metal} castShadow />
+          <mesh geometry={face} material={screen} position={[0, 0, 0.13]} />
+          {[-3, 3].map((x) => (
+            <mesh key={x} geometry={leg} material={metal} position={[x, -2.55, 0]} scale={[1.4, 4, 1.4]} castShadow />
+          ))}
+        </group>
+        <SpotRing at={NEWS_ENTRY} near={near} />
+      </>
+    );
   const { pos, size } = LOTS.north;
   return (
     <group position={[pos[0], BOARD_Y, pos[1] + size[2] / 2 - 0.3]}>

@@ -10,6 +10,8 @@ const { trendRounds } = await import("../lib/trendGame.ts");
 const { weatherTalk } = await import("../lib/weatherTalk.ts");
 const { FEED_IDS, FEED_TABS } = await import("../lib/feedTabs.ts");
 const { loadFeed } = await import("../lib/feeds.ts");
+const { FOREIGN, textsOf, withKorean } = await import("../lib/koreanize.ts");
+const { aboutIt, koreanNames, pageNames } = await import("../lib/koreanNames.ts");
 
 test("heavy headlines are folded, everyday ones are not", () => {
   for (const t of ["성탄절 구호품 받으려다…나이지리아서 최소 19명 압사", "DR Congo floods kill at least 115 in Kinshasa", "A suicide bomber attacked a procession", "Police say she had been stabbed.", "Incineraron a un hombre como responsable de un asesinato"])
@@ -82,6 +84,9 @@ globalThis.fetch = async (url) => {
     );
   }
   if (host === "feeds.bbci.co.uk") return new Response(rss([`<item><title>It&#x27;s ${pathname}</title><link>javascript:alert(1)</link><description>&lt;b&gt;Hi&lt;/b&gt;</description></item>`]));
+  if (host === "fr.wikipedia.org") return json({ query: { pages: { 1: { title: "B", langlinks: [{ "*": "비행기" }] } } } });
+  if (host === "news.google.com" && pathname === "/rss/search")
+    return new Response(rss(["비행기 사고로 3명 사망", "축구 소식 모음", "비행기 새 노선 열려"].map((t) => `<item><title>${t} - 신문</title><link>https://n.example/${encodeURI(t)}</link><source url="x">신문</source></item>`)));
   throw new Error(`unexpected ${host}`);
 };
 console.error = () => {};
@@ -97,6 +102,12 @@ test("searches come with the most searched first, and other articles", async () 
   const { items } = await loadFeed("trend-kr");
   assert.deepEqual(items.map((i) => [i.badge, i.title, i.traffic]), [["1", "b", 1000], ["2", "a", 200]]);
   assert.deepEqual(items[1].more.map((m) => m.title), ["둘", "셋"]);
+});
+
+test("foreign searches get a Korean name and an everyday Korean article about them", async () => {
+  const { items } = await loadFeed("trend-fr");
+  assert.deepEqual(items.map((i) => [i.title, i.ko?.title, i.korean?.title]), [["b", "비행기", "비행기 새 노선 열려"], ["a", undefined, undefined]]);
+  assert.ok((await loadFeed("trend-jp")).items.length, "still there when Wikipedia does not answer");
 });
 
 test("rates keep a month of history and use the newest day", async () => {
@@ -129,7 +140,45 @@ test("when a source is down, the last copy is shown with its own time", async ()
   const after = await loadFeed("trend-kr");
   assert.equal(after.old, true);
   assert.equal(after.updatedAt, before.updatedAt);
-  const never = await loadFeed("trend-jp");
+  const never = await loadFeed("trend-br");
   assert.deepEqual([never.items, never.old], [[], undefined]);
   assert.ok(never.note);
+});
+
+/* ---------- Korean for the trend hall ---------- */
+
+test("Korean names follow redirects, and pages with several meanings are skipped", () => {
+  assert.deepEqual(pageNames("carlos alberto de nóbrega"), ["Carlos Alberto de Nóbrega", "Carlos alberto de nóbrega"]);
+  const names = koreanNames(["man u", "john", "paris"], {
+    query: {
+      redirects: [{ from: "Man U", to: "Manchester United F.C." }],
+      pages: { 1: { title: "Manchester United F.C.", langlinks: [{ "*": "맨체스터 유나이티드 FC" }] }, 2: { title: "John", langlinks: [{ "*": "존" }], pageprops: { disambiguation: "" } }, 3: { title: "Paris", langlinks: [{ "*": "파리 (프랑스)" }] } },
+    },
+  });
+  assert.deepEqual([...names], [["man u", "맨체스터 유나이티드"], ["paris", "파리"]]);
+  assert.equal(koreanNames(["x"], {}).size, 0);
+});
+
+test("only Korean headlines that name the thing count", () => {
+  const list = ["Survive with Roblox 게임 코드", "손흥민 골 소식", "로블록스, 텍사스와 합의"].map((title) => ({ title }));
+  assert.equal(aboutIt(list, "roblox", "로블록스")?.title, "로블록스, 텍사스와 합의");
+  assert.equal(aboutIt(list, "diomande"), undefined);
+  assert.equal(aboutIt([{ title: "밸브가 John Smedley를 증인으로" }], "john"), undefined);
+  assert.ok(aboutIt([{ title: "래시퍼드, 새 팀 찾나" }], "rashford", "마커스 래시퍼드"));
+});
+
+test("the browser translator gets search words first, and only texts in its language", () => {
+  const items = [
+    { title: "天気予報", sub: "Cơ hội bằng vàng", more: [{ title: "明日は雪", link: "l" }] },
+    { title: "三浦翔平", ko: { title: "미우라 쇼헤이" }, sub: "ドラマ" },
+  ];
+  assert.deepEqual(textsOf(items, "ja"), ["天気予報", "ドラマ", "明日は雪"]);
+  assert.deepEqual(textsOf([{ title: "Show HN: a clock", sub: "example.co.uk" }, { title: "2026" }], "en"), ["Show HN: a clock"]);
+  const [a, b] = withKorean(items, new Map([["天気予報", "일기 예보"], ["三浦翔平", "다른 이름"]]));
+  assert.deepEqual([a.ko.title, a.ko.sub, a.more[0].ko, b.ko.title], ["일기 예보", undefined, undefined, "미우라 쇼헤이"]);
+});
+
+test("every foreign list has a language, and it is a real feed", () => {
+  for (const id of Object.keys(FOREIGN)) assert.ok(FEED_IDS.includes(id));
+  for (const id of FEED_IDS.filter((i) => i.startsWith("trend-") && !["trend-kr", "trend-tech"].includes(i))) assert.ok(FOREIGN[id], id);
 });

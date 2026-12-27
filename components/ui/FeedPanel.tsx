@@ -6,6 +6,8 @@ import { isHeavy } from "@/lib/calmNews";
 import { cachedFeed, fetchFeed } from "@/lib/feed-client";
 import { FEED_TABS } from "@/lib/feedTabs";
 import type { Feed, FeedItem } from "@/lib/feeds";
+import { FOREIGN, type Lang } from "@/lib/koreanize";
+import { useKorean } from "@/lib/translator";
 import { wordsIn } from "@/lib/newsWords";
 import { SCRAP_MAX, useNewsroom } from "@/lib/newsroom";
 import { speakEn } from "@/lib/speech";
@@ -57,7 +59,7 @@ export function FeedPanel({ id, fallbackTitle }: { id: string; fallbackTitle: st
   );
 }
 
-function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
+export function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
   const [feed, setFeed] = useState<Feed | null>(() => cachedFeed(id));
   const [error, setError] = useState(false);
 
@@ -92,7 +94,7 @@ function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void })
     <>
       {feed.old && <p className="break-keep rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">지금은 새 정보를 받지 못해서 앞서 받은 정보를 보여 줘요. 아래 시각을 확인해 주세요.</p>}
       {feed.note && <p className="break-keep rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">{feed.note}</p>}
-      {id === "weather" ? <WeatherView items={feed.items} /> : id === "money" ? <MoneyView items={feed.items} /> : <ItemList items={feed.items} scrap={isNews(id)} />}
+      {id === "weather" ? <WeatherView items={feed.items} /> : id === "money" ? <MoneyView items={feed.items} /> : <ItemList items={feed.items} scrap={isNews(id)} lang={(FOREIGN as Record<string, Lang>)[id]} />}
       <p className="text-right text-xs text-slate-500">
         출처:{" "}
         <a href={feed.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
@@ -104,9 +106,10 @@ function LiveFeed({ id, onTitle }: { id: string; onTitle: (t: string) => void })
   );
 }
 
-function ItemList({ items, scrap }: { items: FeedItem[]; scrap: boolean }) {
+function ItemList({ items: given, scrap, lang }: { items: FeedItem[]; scrap: boolean; lang?: Lang }) {
+  const { items, ...korean } = useKorean(given, lang);
   const showHeavy = useNewsroom((s) => s.showHeavy);
-  const heavy = items.filter((i) => isHeavy(i.title, i.sub));
+  const heavy = items.filter((i) => isHeavy(i.title, i.sub, i.ko?.title, i.ko?.sub));
   const shown = showHeavy ? items : items.filter((i) => !heavy.includes(i));
   const [heard, setHeard] = useState<string>();
   const last = heard ?? shown.find((i) => i.speak)?.speak;
@@ -116,6 +119,7 @@ function ItemList({ items, scrap }: { items: FeedItem[]; scrap: boolean }) {
   };
   return (
     <>
+      {lang && <KoreanBar {...korean} />}
       {heavy.length > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-1.5 text-sm text-slate-700">
           <span className="break-keep">{showHeavy ? "사건·사고 소식까지 모두 보여 줘요." : `사건·사고 같은 무거운 소식 ${heavy.length}개를 접어 뒀어요.`}</span>
@@ -135,6 +139,31 @@ function ItemList({ items, scrap }: { items: FeedItem[]; scrap: boolean }) {
   );
 }
 
+/** Offers the browser's own translator, and says where the Korean comes from. */
+function KoreanBar({ state, progress, start }: Omit<ReturnType<typeof useKorean>, "items">) {
+  if (state === "checking") return null;
+  if (state === "ask" || state === "failed")
+    return (
+      <div className="space-y-1.5">
+        <Button onClick={start} className="w-full">
+          한글로 바꾸기
+        </Button>
+        <p className="break-keep text-center text-xs text-slate-500">{state === "failed" ? "번역 도구를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요." : "처음 한 번은 크롬이 번역 도구를 내려받아서 조금 걸려요."}</p>
+      </div>
+    );
+  return (
+    <p aria-live="polite" className="break-keep rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
+      {state === "none"
+        ? "이 브라우저에는 자동 번역이 없어요. 컴퓨터 크롬으로 열면 한글로 바꿀 수 있어요."
+        : state === "loading"
+        ? `번역 도구를 내려받는 중이에요. ${Math.round(progress * 100)}%`
+        : state === "working"
+          ? "한글로 바꾸는 중이에요."
+          : "크롬이 자동으로 옮긴 한글이라 어색하거나 틀릴 수 있어요. 작은 글씨가 원래 말이에요."}
+    </p>
+  );
+}
+
 const ICON = "flex h-9 w-9 items-center justify-center rounded-full text-accent hover:bg-slate-100 pointer-coarse:h-11 pointer-coarse:w-11";
 
 function Item({ it, scrap, say }: { it: FeedItem; scrap: boolean; say: (text: string) => void }) {
@@ -151,23 +180,29 @@ function Item({ it, scrap, say }: { it: FeedItem; scrap: boolean; say: (text: st
       <div className="min-w-0 flex-1">
         {it.link ? (
           <a href={it.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-accent hover:underline">
-            {text(it.title)}
+            {it.ko?.title ?? text(it.title)}
           </a>
         ) : (
-          <div className="font-semibold text-ink">{text(it.title)}</div>
+          <div className="font-semibold text-ink">{it.ko?.title ?? text(it.title)}</div>
         )}
-        {it.sub && <div className="mt-0.5 line-clamp-2 text-sm text-slate-600">{text(it.sub)}</div>}
+        {it.ko?.title && <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{text(it.title)}</div>}
+        {it.sub && <div className="mt-0.5 line-clamp-2 text-sm text-slate-600">{it.ko?.sub ?? text(it.sub)}</div>}
         {it.meta && <div className="mt-0.5 text-xs text-slate-500">{it.meta}</div>}
         {!!it.more?.length && (
           <ul className="mt-1 space-y-0.5 text-sm">
             {it.more.map((m) => (
               <li key={m.link} className="truncate">
                 <a href={m.link} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-accent hover:underline">
-                  · {m.title}
+                  · {m.ko ?? m.title}
                 </a>
               </li>
             ))}
           </ul>
+        )}
+        {it.korean && (
+          <a href={it.korean.link} target="_blank" rel="noopener noreferrer" className="mt-1.5 block break-keep rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200">
+            🇰🇷 {it.korean.title}
+          </a>
         )}
         {words.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -188,7 +223,7 @@ function Item({ it, scrap, say }: { it: FeedItem; scrap: boolean; say: (text: st
             <Volume2 size={19} />
           </button>
         )}
-        {it.foreign && (
+        {it.foreign && !(it.ko?.title && it.ko.sub) && (
           <a href={`https://translate.google.com/?sl=auto&tl=ko&op=translate&text=${encodeURIComponent([it.title, it.sub].filter(Boolean).join("\n"))}`} target="_blank" rel="noopener noreferrer" className={ICON} aria-label="한국어로 번역해 보기" title="한국어로 번역해 보기">
             <Languages size={18} />
           </a>

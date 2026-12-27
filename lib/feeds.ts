@@ -1,5 +1,7 @@
 import "server-only";
 import type { FeedId } from "./feedTabs";
+import { isHeavy } from "./calmNews";
+import { aboutIt, koreanNames, pageNames, type WikiAnswer } from "./koreanNames";
 import type { CityWeather, Rate, Sky } from "./lifeQuestions";
 
 export type FeedItem = {
@@ -15,10 +17,14 @@ export type FeedItem = {
   speak?: string;
   /** Not in Korean: offer a translation. */
   foreign?: boolean;
+  /** The same in Korean: the name from Wikipedia, the rest from the translator in the reader's browser (lib/koreanize.ts). */
+  ko?: { title?: string; sub?: string };
   /** Searches, "at least this many" (Google rounds down to 100, 200, 500...). */
   traffic?: number;
   /** Other articles about the same thing. */
-  more?: { title: string; link: string; source?: string }[];
+  more?: { title: string; link: string; source?: string; ko?: string }[];
+  /** A Korean article about a foreign search. */
+  korean?: { title: string; link: string };
   /** The numbers behind the text, for the daily questions (lib/lifeQuestions.ts). */
   weather?: CityWeather;
   forecast?: Forecast;
@@ -56,6 +62,7 @@ export type Feed = {
 
 const UA = "MetaverseAcademy/1.0 (educational demo; https://metaverse-academy.vercel.app)";
 const FEED_TIMEOUT_MS = 8000;
+const WIKI_WAIT_MS = 1500;
 
 /** Always asks the source. The route keeps the answer, where its age is known. */
 async function get(url: string): Promise<Response> {
@@ -114,6 +121,26 @@ async function googleNews(url: string): Promise<FeedItem[]> {
       const title = source && raw.endsWith(` - ${source}`) ? raw.slice(0, -(source.length + 3)) : raw;
       return { title, sub: source, link: web(tag(it, "link")), meta: ago(tag(it, "pubDate")) };
     });
+}
+
+/** Korean names and a Korean article for foreign searches, where there are any. The list is fine without them. */
+async function inKorean(list: FeedItem[], wiki: string): Promise<FeedItem[]> {
+  const words = list.map((i) => i.title);
+  const titles = words.flatMap(pageNames).slice(0, 50).join("|"); // the most one question may hold
+  const page = `https://${wiki}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=langlinks%7Cpageprops&ppprop=disambiguation&lllang=ko&lllimit=max&titles=${encodeURIComponent(titles)}`;
+  const names = await get(page)
+    .catch(() => new Promise((r) => setTimeout(r, WIKI_WAIT_MS)).then(() => get(page))) // it turns busy addresses away for a second
+    .then((r) => r.json() as Promise<WikiAnswer>)
+    .then((a) => koreanNames(words, a))
+    .catch(() => new Map<string, string>());
+  return Promise.all(
+    list.map(async (it) => {
+      const name = names.get(it.title);
+      const found = await googleNews(`https://news.google.com/rss/search?q=${encodeURIComponent(`${name ?? it.title} when:3d`)}&${GN}`).catch(() => []);
+      const about = aboutIt(found.filter((n) => n.link && !isHeavy(n.title)), it.title, name);
+      return { ...it, ko: name ? { title: name } : undefined, korean: about && { title: about.title, link: about.link! } };
+    }),
+  );
 }
 
 async function googleTrends(geo: string): Promise<FeedItem[]> {
@@ -342,6 +369,13 @@ const korean = (title: string, topic?: string): Source => ({
   sourceUrl: `https://news.google.com/?${GN}`,
   load: () => googleNews(`https://news.google.com/rss${topic ? `/headlines/section/topic/${topic}` : ""}?${GN}`),
 });
+/** Korean news of the last days with these words in it. */
+const search = (title: string, words: string): Source => ({
+  title,
+  source: "Google 뉴스",
+  sourceUrl: `https://news.google.com/search?q=${encodeURIComponent(words)}&${GN}`,
+  load: () => googleNews(`https://news.google.com/rss/search?q=${encodeURIComponent(words)}&${GN}`),
+});
 const english = (title: string, section: string, page: string): Source => ({
   title,
   source: "BBC",
@@ -349,12 +383,12 @@ const english = (title: string, section: string, page: string): Source => ({
   note: "🔊를 누르면 제목과 요약을 영어로 읽어 줘요. 아래 낱말도 눌러 보세요.",
   load: () => bbc(section),
 });
-const trends = (title: string, geo: string, note?: string): Source => ({
+const trends = (title: string, geo: string, wiki?: string, note?: string): Source => ({
   title,
-  source: "Google 트렌드",
+  source: wiki ? "Google 트렌드, 위키백과, Google 뉴스" : "Google 트렌드",
   sourceUrl: `https://trends.google.com/trending?geo=${geo}`,
   note,
-  load: () => googleTrends(geo),
+  load: async () => (wiki ? inKorean(await googleTrends(geo), wiki) : googleTrends(geo)),
 });
 
 const SOURCES: Record<FeedId, Source> = {
@@ -368,12 +402,19 @@ const SOURCES: Record<FeedId, Source> = {
     load: onThisDay,
   },
   "trend-kr": trends("🇰🇷 한국 인기 검색어", "KR"),
-  "trend-us": trends("🌎 세계 인기 검색어", "US", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
-  "trend-gb": trends("🌎 세계 인기 검색어", "GB", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
-  "trend-jp": trends("🌎 세계 인기 검색어", "JP"),
-  "trend-fr": trends("🌎 세계 인기 검색어", "FR"),
-  "trend-br": trends("🌎 세계 인기 검색어", "BR"),
-  "trend-tech": { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요.", load: hackerNews },
+  "trend-us": trends("🌎 세계 인기 검색어", "US", "en", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
+  "trend-gb": trends("🌎 세계 인기 검색어", "GB", "en", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
+  "trend-jp": trends("🌎 세계 인기 검색어", "JP", "ja"),
+  "trend-fr": trends("🌎 세계 인기 검색어", "FR", "fr"),
+  "trend-br": trends("🌎 세계 인기 검색어", "BR", "pt"),
+  "trend-tech": {
+    title: "💡 테크 트렌드",
+    source: "GeekNews (Google 뉴스)",
+    sourceUrl: "https://news.hada.io",
+    note: "개발자들이 요즘 눈여겨보는 소식을 한글로 모았어요.",
+    load: () => googleNews(`https://news.google.com/rss/search?q=${encodeURIComponent("site:news.hada.io when:3d")}&${GN}`),
+  },
+  "trend-hn": { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요.", load: hackerNews },
   "news-top": korean("📰 주요 뉴스"),
   "news-science": korean("📰 과학 뉴스", "SCIENCE"),
   "news-tech": korean("💻 기술 뉴스", "TECHNOLOGY"),
@@ -382,6 +423,9 @@ const SOURCES: Record<FeedId, Source> = {
   "news-culture": korean("📰 문화 뉴스", "ENTERTAINMENT"),
   "news-money": korean("📰 경제 뉴스", "BUSINESS"),
   "news-world": korean("🌍 세계 뉴스", "WORLD"),
+  "news-ai": search("🤖 요즘 AI 소식", '"AI" when:1d'),
+  "news-ai-life": search("🤖 요즘 AI 소식", '"AI" (학교 OR 학생 OR 과학 OR 병원 OR 로봇 OR 환경) when:3d'),
+  "news-ai-words": search("🤖 요즘 AI 소식", '"AI 에이전트" OR "피지컬 AI" OR "생성형 AI" OR 챗봇 OR 딥페이크 OR 자율주행 OR 휴머노이드 OR "AI 반도체" when:3d'),
   "news-en": english("🇬🇧 영어 뉴스", "news/world", "news/world"),
   "news-en-kids": english("🇬🇧 어린이 영어 뉴스", "newsround", "newsround"),
   "news-en-science": english("🇬🇧 과학 영어 뉴스", "news/science_and_environment", "news/science_and_environment"),

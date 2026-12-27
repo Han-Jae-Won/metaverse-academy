@@ -255,7 +255,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "ai",
     name: "AI관",
     emoji: "🤖",
-    tagline: "AI를 직접 가르쳐 보고, 똑똑하게 쓰는 법을 배워요",
+    tagline: "AI를 직접 가르치고, 오늘의 AI 소식을 읽고, 똑똑하게 쓰는 법을 배워요",
     kind: "ai",
     accent: "#2b6f8f",
     card: "from-sky-500 to-slate-700",
