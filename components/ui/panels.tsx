@@ -19,6 +19,8 @@ import { LAB_STATUS } from "@/lib/lab";
 import { LANDMARKS } from "@/lib/landmarks";
 import { LIBRARY_STATUS } from "@/lib/library";
 import { GOLF_STATUS } from "@/lib/leisure";
+import type { MathRoom } from "@/lib/mathGames";
+import { MATH_STATUS } from "@/lib/mathNotes";
 import { PIZZA_STATUS } from "@/lib/pizza";
 import { RETRO_STATUS } from "@/lib/retro";
 import { CLEANUP_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
@@ -51,6 +53,7 @@ const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
 const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { ssr: false });
+const MathPanel = dynamic(() => import("./MathPanel").then((m) => m.MathPanel), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
@@ -143,6 +146,8 @@ const PANELS: Record<string, PanelEntry> = {
   "ai:now": { open: () => <AiPanel key="now" room="now" />, label: "📡 AI 소식실", action: "소식 보기", status: AI_STATUS },
   "ai:robot": { open: () => <RobotPanel />, label: "🤖 내 로봇", action: "꾸미기" },
   "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
+  "math:life": { open: () => <MathPanel key="life" room="life" />, label: "🛒 생활 수학 장터", status: MATH_STATUS },
+  "math:": { open: (panel, _h, id) => <MathPanel key={panel} room={id as MathRoom} />, status: MATH_STATUS },
 
   countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
   "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },

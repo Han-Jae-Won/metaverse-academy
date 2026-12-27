@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -295,6 +295,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "사서 가온", color: "#7a4a2b", hat: "none", line: "무엇을 찾는지 말해 주면 같이 찾아 줄게요" },
       { name: "Lucy", color: "#3c6b45", hat: "beanie", line: "I read one story every day!" },
       { name: "태오", color: "#4f4483", hat: "cap", line: "491.42가 491.5보다 앞이래!" },
+    ],
+  },
+  math: {
+    id: "math",
+    name: "수학관",
+    emoji: "🧮",
+    tagline: "장보기와 약속 시간부터 쌓기나무, 주사위까지 수학 놀이 9가지",
+    kind: "math",
+    accent: "#9b3d86",
+    card: "from-fuchsia-500 to-purple-700",
+    buildings: [
+      { panel: "math:number", label: "수 놀이 교실", emoji: "🧮", color: "#fae8ff", roof: "#9b3d86", lot: "west" },
+      { panel: "math:shape", label: "도형 놀이 교실", emoji: "📐", color: "#e0f2fe", roof: "#1f6f8b", lot: "east" },
+      { panel: "math:think", label: "규칙과 확률 연구실", emoji: "🎲", color: "#fef3c7", roof: "#a8671c", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a9d49a", sky: "#e6dcf5", plaza: "#ece6ee", leaves: [0.3, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "연구원 가온", color: "#9b3d86", hat: "grad", line: "양쪽에서 똑같이 빼면 저울은 그대로예요 ⚖️" },
+      { name: "Lucas", color: "#f59e0b", hat: "cap", line: "Seven comes up the most! 🎲" },
+      { name: "예린", color: "#38a3c0", hat: "beanie", line: "1+1이 40% 할인보다 싸더라! 🛒" },
     ],
   },
 };

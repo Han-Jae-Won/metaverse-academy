@@ -33,6 +33,7 @@ export const SECTIONS = {
   tour: { key: STORAGE_KEYS.tour, label: "관광 정보관" },
   ai: { key: STORAGE_KEYS.ai, label: "AI관" },
   library: { key: STORAGE_KEYS.library, label: "도서관·독서 기록" },
+  math: { key: STORAGE_KEYS.math, label: "수학관" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

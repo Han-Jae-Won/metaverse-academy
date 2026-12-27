@@ -27,6 +27,7 @@ import { useLibrary } from "../library";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useAiNotes } from "../aiNotes";
+import { useMath } from "../mathNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -91,6 +92,7 @@ const STORES = {
   tour: useTour,
   ai: useAiNotes,
   library: useLibrary,
+  math: useMath,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

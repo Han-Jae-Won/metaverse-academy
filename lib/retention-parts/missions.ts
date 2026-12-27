@@ -21,6 +21,7 @@ export type Counter =
   | "pizza"
   | "lab"
   | "ai"
+  | "math"
   | "water"
   | "surf"
   | "snorkel"
@@ -67,6 +68,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "library1", counter: "library", target: 1, text: "도서관에서 이야기 한 편 읽기", emoji: "📚" },
   { id: "lab1", counter: "lab", target: 1, text: "과학 실험실에서 궁금증 1개 풀기", emoji: "🧪" },
   { id: "ai1", counter: "ai", target: 1, text: "AI관에서 활동 1개 마치기", emoji: "🤖" },
+  { id: "math1", counter: "math", target: 1, text: "수학관에서 놀이 한 판 하기", emoji: "🧮" },
   { id: "water1", counter: "water", target: 1, text: "과학 실험실 화분에 물 주기", emoji: "🪴" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
