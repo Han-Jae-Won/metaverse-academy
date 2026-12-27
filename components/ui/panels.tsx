@@ -27,6 +27,7 @@ import { useStudy } from "@/lib/study";
 import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
 import { useZone } from "@/lib/zone";
+import { KEEPER_STATUS } from "@/lib/zooNotes";
 import { AccountPanel } from "./AccountPanel";
 import { DailyPanel } from "./DailyPanel";
 import { PlazaPanel } from "./PlazaPanel";
@@ -160,7 +161,7 @@ const PANELS: Record<string, PanelEntry> = {
     label: (id) => emojiName(villagerOf(id as VillagerId)),
     action: "만나기",
   },
-  "animal:": { open: (_p, _h, id) => <AnimalPanel id={id} />, label: (id) => emojiName(ANIMALS.find((a) => a.id === id)), action: "구경하기" },
+  "animal:": { open: (_p, _h, id) => <AnimalPanel id={id} />, label: (id) => emojiName(ANIMALS.find((a) => a.id === id)), action: "구경하기", status: KEEPER_STATUS },
 
   // sea, play island and dinosaur island
   boat: { act: boardBoat, label: "⛵ 배", action: "타기" },

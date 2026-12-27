@@ -99,7 +99,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "zoo",
     name: "동물원",
     emoji: "🦁",
-    tagline: "동물을 구경하며 영어 이름을 듣고 도감을 채워요",
+    tagline: "영어 주문을 듣고 먹이를 주며 동물 16종과 친해져요",
     kind: "zoo",
     accent: "#3d7f38",
     card: "from-lime-400 to-green-600",

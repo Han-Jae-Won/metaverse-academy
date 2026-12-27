@@ -9,8 +9,10 @@ import { dishesMade, useCook } from "@/lib/cook";
 import { RECIPES } from "@/lib/cookRecipes";
 import { COUNTRIES } from "@/lib/countries";
 import { HALLS, hallCourseIds } from "@/lib/halls";
-import { progressOf, streak, useStore } from "@/lib/store";
+import { progressOf, streak, today, useStore } from "@/lib/store";
 import { useTour } from "@/lib/tour";
+import { hungryOn } from "@/lib/zooKeeper";
+import { fedToday, useZooNotes } from "@/lib/zooNotes";
 import { AccountButton } from "./AccountPanel";
 import { LevelBadge } from "./DailyPanel";
 import { FestivalLine } from "./FestivalLine";
@@ -34,6 +36,7 @@ export function HudCard() {
   const dishes = useCook(dishesMade);
   const stickers = useTour((s) => s.stickers.length);
   const setPanel = useStore((s) => s.setPanel);
+  const hungry = useZooNotes((s) => hungryOn(today()).filter((id) => !fedToday(s).includes(id)).length);
   const hall = HALLS[useStore((s) => s.hallId)];
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -111,6 +114,10 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={animals.length / ANIMALS.length} color="bg-emerald-500" />
+                <button onClick={() => setPanel("zoobook")} className="mt-1.5 flex w-full justify-between text-xs font-semibold text-slate-600 hover:text-accent">
+                  <span>🪣 오늘 배고픈 동물</span>
+                  <span>{hungry ? `${hungry}마리` : "모두 배불러요"}</span>
+                </button>
               </div>
             )}
             {hall.kind === "meditation" && (
