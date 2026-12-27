@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   dino: "metaverse-academy-dino-v1",
   cook: "metaverse-academy-cook-v1",
   library: "metaverse-academy-library-v1",
+  econ: "metaverse-academy-econ-v1",
   newsroom: "metaverse-academy-newsroom-v1",
   tour: "metaverse-academy-tour-v1",
   history: "metaverse-academy-history-v1",

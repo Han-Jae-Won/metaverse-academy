@@ -36,6 +36,7 @@ export const SECTIONS = {
   library: { key: STORAGE_KEYS.library, label: "도서관·독서 기록" },
   math: { key: STORAGE_KEYS.math, label: "수학관" },
   code: { key: STORAGE_KEYS.code, label: "코딩관 그림·알고리즘" },
+  econ: { key: STORAGE_KEYS.econ, label: "경제관·저금 목표" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

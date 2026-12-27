@@ -45,6 +45,7 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         { emoji: "🍕", title: "피자 가게", sub: "영어 주문 + 분수", color: "from-orange-500 to-amber-600", go: () => openPanel("pizza") },
         { emoji: "📚", title: "이야기 열람실", sub: "우리말 · 영어로 읽는 12편", color: "from-amber-600 to-stone-700", go: () => openPanel("stories") },
         { emoji: "🗂️", title: "장르별 책 소개", sub: "고전부터 SF까지 54권", color: "from-stone-600 to-amber-900", go: () => openPanel("guide") },
+        { emoji: "🍋", title: "레모네이드 가게", sub: "값 정하고 이익 내기", color: "from-yellow-500 to-emerald-700", go: () => openPanel("stall") },
         { emoji: "🍳", title: "요리 교실", sub: "영어 레시피 · 세계 요리 12가지", color: "from-red-500 to-orange-600", go: () => openPanel("cook") },
         { emoji: "🐾", title: "동물 돌보기", sub: "영어 듣고 먹이 주기", color: "from-emerald-500 to-teal-600", go: () => (hallId === "zoo" ? openPanel("plaza") : goToHall("zoo", { kind: "landmark", id: "namsan" })) },
       ],

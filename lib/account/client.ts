@@ -24,6 +24,7 @@ import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
 import { useLibrary } from "../library";
+import { useEcon } from "../econ";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useHistory } from "../history";
@@ -97,6 +98,7 @@ const STORES = {
   library: useLibrary,
   math: useMath,
   code: useCodeNotes,
+  econ: useEcon,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

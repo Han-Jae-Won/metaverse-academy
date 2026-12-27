@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math" | "history";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math", "history"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math", "history", "economy"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math" | "history";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -341,6 +341,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "학예사 이든", color: "#8a5a1c", hat: "grad", line: "토기 조각 하나에도 이야기가 있어요 🏺" },
       { name: "Clara", color: "#0ea5e9", hat: "none", line: "I want to see the pyramids!" },
       { name: "시우", color: "#f97316", hat: "cap", line: "세종대왕 때 김치는 안 빨갰대!" },
+    ],
+  },
+  economy: {
+    id: "economy",
+    name: "경제관",
+    emoji: "🪙",
+    tagline: "가게를 열어 보고, 10년 동안 돈을 모아 보고, 속지 않는 법을 배워요",
+    kind: "economy",
+    accent: "#80620f",
+    card: "from-yellow-500 to-emerald-700",
+    buildings: [
+      { panel: "stall", label: "레모네이드 가게", emoji: "🍋", color: "#fdf0b8", roof: "#b7860b", lot: "west" },
+      { panel: "decade", label: "10년 모으기 연습실", emoji: "🌱", color: "#d9efdf", roof: "#2f7a55", lot: "east" },
+      { panel: "econnote", label: "나의 경제 수첩", emoji: "🐷", color: "#fbe0e0", roof: "#a8485a", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b3d68a", sky: "#d8ecf5", plaza: "#efe6cf", leaves: [0.23, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "가게 주인 보람", color: "#eab308", hat: "cap", line: "비 오는 날에는 조금만 만들어요" },
+      { name: "Henry", color: "#2f7a55", hat: "none", line: "I save a little every week." },
+      { name: "채원", color: "#a8485a", hat: "beanie", line: "이자에도 이자가 붙는대!" },
     ],
   },
 };

@@ -38,6 +38,8 @@ export const CAMPFIRE_POS: [number, number] = [8.5, 16];
 /** The big robot of the AI hall, or the shelf of modules in the coding hall, beside the north door. */
 export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const ROBOT_ENTRY: [number, number] = [-4.7, -15.4];
+/** Lemonade cart of the economy hall, west of the walk to its north building. */
+export const LEMON_CART: [number, number] = [-5, -15.5];
 /** Shared bookcase outside the library, west of the walk to its north building. */
 export const SHARE_SHELF: [number, number] = [-5, -15.5];
 export const SHARE_ENTRY: [number, number] = [-5, -13.1];
@@ -142,6 +144,7 @@ export function setHallLayout(hall: Hall) {
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
+  if (hall.kind === "economy") for (const dx of [-0.9, 0.9]) PENS.push({ id: "cart", pos: [LEMON_CART[0] + dx, LEMON_CART[1]], r: 0.9 });
   if (hall.kind === "library") for (const dx of [-1.1, 0, 1.1]) PENS.push({ id: "shelf", pos: [SHARE_SHELF[0] + dx, SHARE_SHELF[1]], r: 0.7 });
   if (hall.kind === "math") for (const pos of SOLID_STANDS) PENS.push({ id: "solid", pos, r: 0.65 });
   if (hall.kind === "math") for (const dx of [-1.3, 0, 1.3]) PENS.push({ id: "mart", pos: [LIFE_POS[0] + dx, LIFE_POS[1]], r: 1.1 });

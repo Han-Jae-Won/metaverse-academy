@@ -7,7 +7,7 @@ import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR
 import { SURF_ENTRY } from "@/lib/sea";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
 import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasStands, hasYard, inGarden, inRelics } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, LEMON_CART, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasStands, hasYard, inGarden, inRelics } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
@@ -90,6 +90,7 @@ function villageLamps(hall: Hall): Lamp[] {
     !(hasStands(hall) && (!far(x, z, ROBOT_POS, 3) || !far(x, z, NEWS_POS, 3.4))) &&
     !(hall.kind === "math" && !far(x, z, LIFE_POS, 3.8)) &&
     !(hasYard(hall) && !far(x, z, POND, STONE_RING + 0.9)) &&
+    !(hall.kind === "economy" && !far(x, z, LEMON_CART, 3)) &&
     !(hall.kind === "library" && (!far(x, z, SHARE_SHELF, 3) || !far(x, z, SHARE_ENTRY, 3))) &&
     !(hasGarden(hall) && inGarden(x, z, 0.8)) &&
     !(hall.kind === "history" && inRelics(x, z, 0.8)) &&
