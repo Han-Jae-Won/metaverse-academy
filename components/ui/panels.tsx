@@ -12,6 +12,7 @@ import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
 import { COOK_STATUS } from "@/lib/cook";
+import { ECON_STATUS } from "@/lib/econ";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
@@ -79,6 +80,9 @@ const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { s
 const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), { ssr: false });
 const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
 const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
+const StallPanel = dynamic(() => import("./StallPanel").then((m) => m.StallPanel), { ssr: false });
+const DecadePanel = dynamic(() => import("./DecadePanel").then((m) => m.DecadePanel), { ssr: false });
+const EconNotePanel = dynamic(() => import("./EconNotePanel").then((m) => m.EconNotePanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
 const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
@@ -124,6 +128,9 @@ const PANELS: Record<string, PanelEntry> = {
   kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
   cookbook: { open: () => <CookbookPanel /> },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
+  stall: { open: () => <StallPanel />, status: ECON_STATUS },
+  decade: { open: () => <DecadePanel />, status: ECON_STATUS },
+  econnote: { open: () => <EconNotePanel />, status: ECON_STATUS },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },

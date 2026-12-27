@@ -38,6 +38,8 @@ export const CAMPFIRE_POS: [number, number] = [8.5, 16];
 /** The big robot of the AI hall, beside the north door. */
 export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const ROBOT_ENTRY: [number, number] = [-4.7, -15.4];
+/** Lemonade cart of the economy hall, west of the walk to its north building. */
+export const LEMON_CART: [number, number] = [-5, -15.5];
 /** Its screen with AI news, west of the playground. */
 export const NEWS_POS: [number, number] = [-9.6, 22.6];
 export const NEWS_ENTRY: [number, number] = [-9.6, 25.2];
@@ -124,6 +126,7 @@ export function setHallLayout(hall: Hall) {
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
+  if (hall.kind === "economy") for (const dx of [-0.9, 0.9]) PENS.push({ id: "cart", pos: [LEMON_CART[0] + dx, LEMON_CART[1]], r: 0.9 });
   if (hall.kind === "ai") {
     PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 }, { id: "yard", pos: POND, r: POND_R });
     for (const dx of [-1.6, 0, 1.6]) PENS.push({ id: "screen", pos: [NEWS_POS[0] + dx, NEWS_POS[1]], r: 0.8 });
