@@ -23,6 +23,7 @@ import { useTrainNotes } from "../trainNotes";
 import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
+import { useLibrary } from "../library";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
 import { useAiNotes } from "../aiNotes";
@@ -89,6 +90,7 @@ const STORES = {
   newsroom: useNewsroom,
   tour: useTour,
   ai: useAiNotes,
+  library: useLibrary,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;

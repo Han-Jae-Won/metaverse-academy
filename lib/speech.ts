@@ -108,12 +108,12 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
   return true;
 }
 
-/** Reads Korean slowly, for guided meditation. Without a Korean voice it stays silent: the words are on the screen anyway. */
-export function speakKo(text: string, end: () => void, rate = 0.82) {
-  if (!supported()) return;
+/** Reads Korean slowly, for guided meditation and stories. Without a Korean voice it stays silent and returns false: the words are on the screen anyway. */
+export function speakKo(text: string, end: () => void, rate = 0.82): boolean {
+  if (!supported()) return false;
   if (!voices.length) loadVoices();
   const ko = voices.filter((v) => /^ko/i.test(v.lang ?? ""));
-  if (voices.length && !ko.length) return;
+  if (voices.length && !ko.length) return false;
   const synth = window.speechSynthesis;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "ko-KR";
@@ -130,6 +130,7 @@ export function speakKo(text: string, end: () => void, rate = 0.82) {
     synth.resume();
     synth.speak(u);
   }, 80);
+  return true;
 }
 
 export function stopSpeaking() {

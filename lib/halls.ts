@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -272,6 +272,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "연구원 다온", color: "#2b6f8f", hat: "grad", line: "AI도 배운 만큼만 알아요" },
       { name: "Kai", color: "#f59e0b", hat: "cap", line: "I trained an AI today!" },
       { name: "소율", color: "#34a37a", hat: "beanie", line: "AI가 틀린 말을 해서 찾아냈어!" },
+    ],
+  },
+  library: {
+    id: "library",
+    name: "도서관",
+    emoji: "📚",
+    tagline: "우리말과 영어로 이야기를 읽고, 사서가 되어 보고, 독서 기록을 남겨요",
+    kind: "library",
+    accent: "#7a4a2b",
+    card: "from-amber-600 to-stone-700",
+    buildings: [
+      { panel: "stories", label: "이야기 열람실", emoji: "📖", color: "#f3e3c8", roof: "#7a4a2b", lot: "west" },
+      { panel: "librarian", label: "사서 교실", emoji: "🔖", color: "#dfe8dc", roof: "#3c6b45", lot: "east" },
+      { panel: "mybooks", label: "나의 서재", emoji: "🦉", color: "#e6e0ef", roof: "#4f4483", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a9cc8c", sky: "#dfe9ef", plaza: "#ebe3d6", leaves: [0.24, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "사서 가온", color: "#7a4a2b", hat: "none", line: "무엇을 찾는지 말해 주면 같이 찾아 줄게요" },
+      { name: "Lucy", color: "#3c6b45", hat: "beanie", line: "I read one story every day!" },
+      { name: "태오", color: "#4f4483", hat: "cap", line: "491.42가 491.5보다 앞이래!" },
     ],
   },
 };
