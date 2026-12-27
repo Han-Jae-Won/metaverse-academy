@@ -5,6 +5,8 @@ import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
+import { dishesMade, useCook } from "@/lib/cook";
+import { RECIPES } from "@/lib/cookRecipes";
 import { HALLS, hallCourseIds } from "@/lib/halls";
 import { progressOf, streak, useStore } from "@/lib/store";
 import { AccountButton } from "./AccountPanel";
@@ -27,6 +29,7 @@ export function HudCard() {
   const certs = useStore((s) => s.certificates);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
+  const dishes = useCook(dishesMade);
   const setPanel = useStore((s) => s.setPanel);
   const hall = HALLS[useStore((s) => s.hallId)];
   const [editingName, setEditingName] = useState(false);
@@ -110,6 +113,17 @@ export function HudCard() {
             {hall.kind === "meditation" && (
               <div className="text-xs font-semibold text-slate-600">
                 명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
+              </div>
+            )}
+            {hall.kind === "cooking" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>나의 요리책</span>
+                  <span>
+                    {dishes} / {RECIPES.length}
+                  </span>
+                </div>
+                <ProgressBar value={dishes / RECIPES.length} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}

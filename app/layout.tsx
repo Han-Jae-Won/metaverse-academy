@@ -7,7 +7,7 @@ const SITE_URL = "https://metaverse-academy.vercel.app";
 const TITLE = "메타버스 학원 · 3D 캠퍼스에서 영어·파이썬 배우기";
 const IMAGE = { url: "/og/home.jpg", width: 1200, height: 630, alt: "메타버스 학원 3D 캠퍼스" };
 const DESCRIPTION =
-  "회원가입 없이 바로! 3D 캠퍼스를 걸어 다니며 영어 회화와 파이썬 코딩을 배우고 수료증을 받아요. 미니게임 10종, 세계 명소 114곳 여행, 동물원·명상관까지 무료 웹 메타버스 학원.";
+  "회원가입 없이 바로! 3D 캠퍼스를 걸어 다니며 영어 회화와 파이썬 코딩을 배우고 수료증을 받아요. 미니게임 10종, 세계 명소 114곳 여행, 동물원·명상관·요리관까지 무료 웹 메타버스 학원.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

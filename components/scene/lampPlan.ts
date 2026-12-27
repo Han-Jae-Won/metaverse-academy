@@ -6,7 +6,7 @@ import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR
 import { SURF_ENTRY } from "@/lib/sea";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
 import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint, inGarden } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
@@ -87,6 +87,7 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, FESTIVAL_ENTRY, 5) &&
     far(x, z, [0, JETTY.to], 1.8) &&
     !(hall.kind === "meditation" && !far(x, z, [0, 26], 6.6)) &&
+    !(hall.kind === "cooking" && inGarden(x, z, 0.8)) &&
     !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8)));
   const lanes = villageLanes(hall.kind === "meditation");
   // clear of the boards at the south side of the plaza

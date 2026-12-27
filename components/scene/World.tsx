@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, STUDY_ZONE_POS, doorPoint, inGarden, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -18,6 +18,7 @@ import { Monsters } from "./Monsters";
 import { RandomScenes } from "./RandomScenes";
 import { Fireworks } from "./Fireworks";
 import { MeditationGarden, Zoo } from "./Zoo";
+import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -141,6 +142,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <MeditationGarden />}
+      {hall.kind === "cooking" && <CookingYard />}
     </>
   );
 }
@@ -164,7 +166,7 @@ function Building({ b }: { b: BuildingDef }) {
       <group ref={model}>
         <BuildingModel b={b} />
       </group>
-      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, buildingLabelY(b), b.pos[1] + b.door[1] * 1.5]} scale={22}>
+      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? 0), b.pos[1] + b.door[1] * 1.5]} scale={22}>
         <span>{b.emoji}</span> {b.label}
       </PlaceLabel>
       <SpotRing at={[dx, dz]} near={nearby} />
@@ -222,6 +224,7 @@ function openLawn(hall: Hall) {
     !nearPond(x, z, 1.5) &&
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
+    !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);

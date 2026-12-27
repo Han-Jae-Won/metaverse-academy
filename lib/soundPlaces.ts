@@ -46,6 +46,7 @@ export const PLACES = {
   station: { bed: "station", gain: 0.55, spots: [{ clip: "s-train", gain: 0.6 }, { clip: "s-whistle", gain: 0.25 }], every: [12, 24] },
   airport: { bed: "airport", gain: 0.6, spots: [{ clip: "s-jet", gain: 0.6 }], every: [14, 30] },
   pizza: { bed: "kitchen", gain: 0.6, spots: [{ clip: "s-dishes", gain: 0.3 }], every: [7, 16] },
+  kitchen: { bed: "kitchen", gain: 0.55, spots: [{ clip: "s-dishes", gain: 0.3 }], every: [7, 16] },
   books: { bed: "village-day", night: "night", gain: 0.3, spots: CHIMES, every: [8, 18] },
   lab: { bed: "lab", gain: 0.5, spots: [{ clip: "s-bubbles", gain: 0.3 }], every: [7, 15] },
   retro: { bed: "playground", night: "night", gain: 0.5, spots: [{ clip: "s-kids", gain: 0.3, day: true }], every: [10, 20] },
@@ -99,6 +100,7 @@ const COMMON: Circle[] = [
 export function circlesOf(kind: Hall["kind"]): Circle[] {
   if (kind === "zoo") return [...COMMON, ...ANIMALS.map((a): Circle => ({ id: a.id === "lion" ? "lion" : "zoo", at: a.pen, r: 8 }))];
   if (kind === "meditation") return [...COMMON, { id: "garden", at: [0, 26], r: 10 }];
+  if (kind === "cooking") return [...COMMON, { id: "kitchen", at: [-12, -10], r: 7 }];
   return COMMON;
 }
 

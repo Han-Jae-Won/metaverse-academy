@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -203,6 +203,29 @@ export const HALLS: Record<HallId, Hall> = {
     npcs: [
       { name: "기자 현우", color: "#475569", hat: "cap", line: "속보입니다! 📢" },
       { name: "Grace", color: "#ef4444", hat: "none", line: "Did you read today's headlines?" },
+    ],
+  },
+  cooking: {
+    id: "cooking",
+    name: "요리관",
+    emoji: "🍳",
+    tagline: "영어 레시피로 만들어 보는 세계 요리 12가지",
+    kind: "cooking",
+    accent: "#b8402c",
+    card: "from-red-400 to-orange-600",
+    buildings: [
+      { panel: "cook", label: "요리 교실", emoji: "🍳", color: "#fee2e2", roof: "#c2410c", lot: "west" },
+      { panel: "kitchen", label: "부엌 상식 교실", emoji: "🧊", color: "#ecfccb", roof: "#4d7c0f", lot: "east" },
+      { panel: "cookbook", label: "나의 요리책", emoji: "📒", color: "#fef3c7", roof: "#b45309", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b4d88b", sky: "#fde8d0", plaza: "#f0e2cf", leaves: [0.27, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "요리사 도현", color: "#f8fafc", hat: "chef", line: "면은 봉지에 적힌 시간만큼 삶아요 🍝" },
+      { name: "Olivia", color: "#fb923c", hat: "none", line: "It smells so good in here!" },
+      { name: "나은", color: "#84cc16", hat: "beanie", line: "김밥 별 3개 받았어! 🍱" },
     ],
   },
 };

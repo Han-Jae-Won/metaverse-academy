@@ -66,6 +66,11 @@ export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] =
   { id: "seat-4", pos: [-7.2, 17.5], yaw: Math.PI },
 ];
 
+/** Vegetable beds of the cooking hall, west of the walk to its north building. */
+export const GARDEN_BEDS: [number, number][] = [-17.8, -15.1, -12.4].map((z) => [-4.6, z]);
+/** On the beds, or close enough to be in their way. */
+export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(([bx, bz]) => Math.abs(x - bx) < 1.65 + gap && Math.abs(z - bz) < 0.85 + gap);
+
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
 /** Round obstacles of the current hall (animal pens). */
@@ -109,6 +114,7 @@ export function setHallLayout(hall: Hall) {
   PENS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: [0, 26], r: 5.6 });
+  if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
   syncSpatialEngine();
 }
 

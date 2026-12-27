@@ -9,6 +9,7 @@ import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
+import { COOK_STATUS } from "@/lib/cook";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
@@ -69,6 +70,9 @@ const PassportPanel = dynamic(() => import("./PassportPanel").then((m) => m.Pass
 const PostcardPanel = dynamic(() => import("./PostcardPanel").then((m) => m.PostcardPanel), { ssr: false });
 const PizzaPanel = dynamic(() => import("./PizzaPanel").then((m) => m.PizzaPanel), { ssr: false });
 const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { ssr: false });
+const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), { ssr: false });
+const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
+const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
@@ -104,6 +108,9 @@ const PANELS: Record<string, PanelEntry> = {
   breath: { open: () => <BreathPanel /> },
   sound: { open: () => <SoundPanel /> },
   journal: { open: () => <JournalPanel /> },
+  cook: { open: () => <CookPanel />, status: COOK_STATUS },
+  kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
+  cookbook: { open: () => <CookbookPanel /> },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },

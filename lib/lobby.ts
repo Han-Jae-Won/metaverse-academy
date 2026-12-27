@@ -19,7 +19,7 @@ import { isSupabaseConfigured } from "./multiplayer";
 export type HallCounts = Record<HallId, number>;
 
 function emptyCounts(): HallCounts {
-  return { conversation: 0, coding: 0, zoo: 0, meditation: 0, info: 0, trend: 0, news: 0 };
+  return { conversation: 0, coding: 0, zoo: 0, meditation: 0, info: 0, trend: 0, news: 0, cooking: 0 };
 }
 
 type LobbyState = {
