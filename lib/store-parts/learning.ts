@@ -6,7 +6,7 @@ import { withMood, type MoodId } from "../moods";
 import { today } from "./days";
 import type { Learning } from "./saved";
 
-const SERIAL_CODE: Partial<Record<CourseId, string>> = { english: "EN", "english-talk": "ET", python: "PY", "python-play": "PP" };
+const SERIAL_CODE: Partial<Record<CourseId, string>> = { english: "EN", "english-talk": "ET", "english-grammar": "EG", "english-toeic": "TO", python: "PY", "python-play": "PP", algorithm: "AL", sql: "SQ" };
 
 export type LearningActions = {
   completeLesson: (lessonId: string) => void;

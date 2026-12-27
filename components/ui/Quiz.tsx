@@ -5,6 +5,7 @@ import type { QuizQuestion } from "@/lib/courses";
 import { shuffle } from "@/lib/games";
 import { REVIEW_DAYS, useReview } from "@/lib/review";
 import { Button, ProgressBar } from "./Modal";
+import { QuestionText } from "./QuestionText";
 
 /** Same question with its choices in random order, so the right answer isn't always in the same spot. */
 export function mixChoices(q: QuizQuestion): QuizQuestion {
@@ -77,7 +78,7 @@ export function Quiz({
         </span>
       </div>
       <ProgressBar value={i / questions.length} color="bg-violet-500" />
-      <p className="text-lg font-semibold text-slate-800">{q.q}</p>
+      <QuestionText key={i} q={q} answered={picked !== null} />
       <Choices
         q={q}
         picked={picked}

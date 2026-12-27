@@ -31,14 +31,20 @@ export const SECTIONS = {
   cook: { key: STORAGE_KEYS.cook, label: "요리관" },
   newsroom: { key: STORAGE_KEYS.newsroom, label: "뉴스 탐정·스크랩" },
   tour: { key: STORAGE_KEYS.tour, label: "관광 정보관" },
+  history: { key: STORAGE_KEYS.history, label: "역사관" },
   ai: { key: STORAGE_KEYS.ai, label: "AI관" },
+  library: { key: STORAGE_KEYS.library, label: "도서관·독서 기록" },
+  math: { key: STORAGE_KEYS.math, label: "수학관" },
+  code: { key: STORAGE_KEYS.code, label: "코딩관 그림·알고리즘" },
+  econ: { key: STORAGE_KEYS.econ, label: "경제관·저금 목표" },
+  trivia: { key: STORAGE_KEYS.trivia, label: "상식관" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;
 export const SECTION_IDS = Object.keys(SECTIONS) as Section[];
 
-/** Stored in the browser but not sent to the account, on purpose: the login itself, and a choice of rides for this device. */
-export const DEVICE_ONLY_KEYS = [STORAGE_KEYS.account, STORAGE_KEYS.rides];
+/** Stored in the browser but not sent to the account, on purpose: the login itself, a choice of rides for this device, and the picture hung in the plaza (its code is in the account). */
+export const DEVICE_ONLY_KEYS = [STORAGE_KEYS.account, STORAGE_KEYS.rides, STORAGE_KEYS.plazaDrawing];
 
 /** Browsers refuse background (keepalive) requests over 64 KB, so saves must stay below that. */
 export const MAX_SAVE_BYTES = 60_000;

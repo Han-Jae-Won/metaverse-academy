@@ -21,6 +21,8 @@ export type Counter =
   | "pizza"
   | "lab"
   | "ai"
+  | "math"
+  | "code"
   | "water"
   | "surf"
   | "snorkel"
@@ -31,7 +33,11 @@ export type Counter =
   | "jam"
   | "bottle"
   | "story"
-  | "cook";
+  | "econ"
+  | "cook"
+  | "library"
+  | "history"
+  | "trivia";
 
 export type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -63,8 +69,14 @@ export const MISSIONS: MissionDef[] = [
   { id: "book1", counter: "book", target: 1, text: "그림책 나무에서 영어 그림책 1권 읽기", emoji: "📖" },
   { id: "pizza1", counter: "pizza", target: 1, text: "피자 가게 한 번 열기", emoji: "🍕" },
   { id: "cook1", counter: "cook", target: 1, text: "요리관에서 요리 한 가지 만들기", emoji: "🍳" },
+  { id: "library1", counter: "library", target: 1, text: "도서관에서 이야기 한 편 읽기", emoji: "📚" },
+  { id: "econ1", counter: "econ", target: 1, text: "경제관에서 활동 1개 마치기", emoji: "🪙" },
+  { id: "trivia1", counter: "trivia", target: 1, text: "상식관에서 한 판 풀기", emoji: "💡" },
   { id: "lab1", counter: "lab", target: 1, text: "과학 실험실에서 궁금증 1개 풀기", emoji: "🧪" },
+  { id: "history1", counter: "history", target: 1, text: "역사관에서 시간 여행·유물 복원·연표 놀이 가운데 1번 하기", emoji: "🏺" },
   { id: "ai1", counter: "ai", target: 1, text: "AI관에서 활동 1개 마치기", emoji: "🤖" },
+  { id: "math1", counter: "math", target: 1, text: "수학관에서 놀이 한 판 하기", emoji: "🧮" },
+  { id: "code1", counter: "code", target: 1, text: "코딩관에서 거북이 그림이나 알고리즘 문제 1개 풀기", emoji: "🐢" },
   { id: "water1", counter: "water", target: 1, text: "과학 실험실 화분에 물 주기", emoji: "🪴" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },

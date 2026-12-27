@@ -23,9 +23,15 @@ import { useTrainNotes } from "../trainNotes";
 import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
+import { useLibrary } from "../library";
+import { useEcon } from "../econ";
+import { useTrivia } from "../trivia";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
+import { useHistory } from "../history";
 import { useAiNotes } from "../aiNotes";
+import { useMath } from "../mathNotes";
+import { useCodeNotes, usePlazaDrawing } from "../codeNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -86,9 +92,15 @@ const STORES = {
   festival: useFestival,
   dino: useDino,
   cook: useCook,
+  trivia: useTrivia,
   newsroom: useNewsroom,
   tour: useTour,
+  history: useHistory,
   ai: useAiNotes,
+  library: useLibrary,
+  math: useMath,
+  code: useCodeNotes,
+  econ: useEcon,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;
@@ -318,6 +330,7 @@ function resetStores() {
   restoring(() => {
     for (const [, store] of entries) store.setState(persisted(store, store.getInitialState()));
   });
+  usePlazaDrawing.getState().hang(null);
 }
 
 /** Saves, then clears this device so the next person on a shared computer starts fresh. */

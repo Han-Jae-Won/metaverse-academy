@@ -6,7 +6,7 @@ import { spatial } from "@/lib/wasmSpatial";
 import { SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
 import { dinoCollision } from "@/lib/dinosaurs";
-import { POND, POND_R } from "@/lib/mindGarden";
+import { POND, POND_ENTRY, POND_R } from "@/lib/mindGarden";
 import { today } from "@/lib/store";
 
 export type BuildingDef = {
@@ -35,14 +35,26 @@ export const LOTS: Record<Lot, Pick<BuildingDef, "pos" | "size" | "door">> = {
 export const GUESTBOOK_POS: [number, number] = [-3.5, 8];
 export const STUDY_ZONE_POS: [number, number] = [-8.5, 16];
 export const CAMPFIRE_POS: [number, number] = [8.5, 16];
-/** The big robot of the AI hall, beside the north door. */
+/** The big robot of the AI hall, or the shelf of modules in the coding hall, beside the north door. */
 export const ROBOT_POS: [number, number] = [-4.7, -18.5];
 export const ROBOT_ENTRY: [number, number] = [-4.7, -15.4];
-/** Its screen with AI news, west of the playground. */
+/** Lemonade cart of the economy hall, west of the walk to its north building. */
+export const LEMON_CART: [number, number] = [-5, -15.5];
+export const CART_ENTRY: [number, number] = [-5, -12.6];
+/** Shared bookcase outside the library, west of the walk to its north building. */
+export const SHARE_SHELF: [number, number] = [-5, -15.5];
+export const SHARE_ENTRY: [number, number] = [-5, -13.1];
+/** The screen with live news of the AI and economy halls, or the sorting bars of the coding hall, west of the round yard. */
 export const NEWS_POS: [number, number] = [-9.6, 22.6];
 export const NEWS_ENTRY: [number, number] = [-9.6, 25.2];
-/** Halls with something round south of the plaza (a pond, a playground), which the lane goes round. */
-export const hasYard = (hall: Hall) => hall.kind === "meditation" || hall.kind === "ai";
+/** Halls with something at ROBOT_POS. */
+export const hasStands = (hall: Hall) => hall.kind === "ai" || hall.id === "coding";
+/** Halls with a live news screen at NEWS_POS. */
+export const hasScreen = (hall: Hall) => hall.kind === "ai" || hall.kind === "economy";
+/** Halls with anything at NEWS_POS: the news screen, or the sorting bars. */
+export const hasNewsStand = (hall: Hall) => hasScreen(hall) || hasStands(hall);
+/** Halls with something round south of the plaza (a pond, a playground, a drawing floor, a harbour), which the lane goes round. */
+export const hasYard = (hall: Hall) => hall.kind === "meditation" || hasNewsStand(hall);
 export const OX_O_POS: [number, number] = [-5.2, 4.2];
 export const OX_X_POS: [number, number] = [5.2, 4.2];
 export const OX_ZONE_RADIUS = 2.7;
@@ -77,13 +89,28 @@ export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] =
 
 /** Vegetable beds of the cooking hall, west of the walk to its north building. */
 export const GARDEN_BEDS: [number, number][] = [-17.8, -15.1, -12.4].map((z) => [-4.6, z]);
+/** Regular solids of the math hall, on stands where the cooking hall has its beds. */
+export const SOLID_STANDS: [number, number][] = [[-3.7, -12.2], [-5.7, -13.7], [-3.7, -15.2], [-5.7, -16.7], [-3.7, -18.2]];
+/** The everyday-maths stall of the math hall, and where you stand in front of it. */
+export const LIFE_POS: [number, number] = NEWS_POS;
+export const LIFE_ENTRY: [number, number] = [NEWS_POS[0], NEWS_POS[1] + 2.9];
+/** Halls with something on that lawn. */
+export const hasGarden = (hall: Hall) => hall.kind === "cooking" || hall.kind === "math";
 /** On the beds, or close enough to be in their way. */
 export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(([bx, bz]) => Math.abs(x - bx) < 1.65 + gap && Math.abs(z - bz) < 0.85 + gap);
+
+/** The dolmen and the rain gauge of the history hall, west of the walk to its north building: [x, z, radius]. */
+export const DOLMEN: [number, number, number] = [-5.4, -17, 1.9];
+export const RAIN_GAUGE: [number, number, number] = [-4.6, -12.2, 0.8];
+/** On one of them, or close enough to be in its way. */
+export const inRelics = (x: number, z: number, gap: number) => [DOLMEN, RAIN_GAUGE].some(([rx, rz, r]) => Math.hypot(x - rx, z - rz) < r + gap);
 
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
 /** Round obstacles of the current hall (animal pens). */
 export const PENS: { id: string; pos: [number, number]; r: number }[] = [];
+/** Rings of the current hall that open a window, by panel id. */
+export const SPOTS: { id: string; pos: [number, number] }[] = [];
 
 function syncSpatialEngine() {
   const boxes = BUILDINGS.map((b) => {
@@ -121,11 +148,23 @@ export function setHallLayout(hall: Hall) {
     BUILDINGS.push({ id: b.panel, label: b.label, emoji: b.emoji, color: b.color, roof: b.roof, lot: b.lot, ...LOTS[b.lot] });
   }
   PENS.length = 0;
+  SPOTS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
-  if (hall.kind === "ai") {
-    PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 }, { id: "yard", pos: POND, r: POND_R });
+  if (hall.kind === "economy") {
+    for (const dx of [-2.1, -0.9, 0.9]) PENS.push({ id: "cart", pos: [LEMON_CART[0] + dx, LEMON_CART[1]], r: 0.9 });
+    SPOTS.push({ id: "econ:port", pos: POND_ENTRY }, { id: "econ:shop", pos: CART_ENTRY }, { id: "econ:now", pos: NEWS_ENTRY });
+  }
+  if (hall.kind === "library") for (const dx of [-1.1, 0, 1.1]) PENS.push({ id: "shelf", pos: [SHARE_SHELF[0] + dx, SHARE_SHELF[1]], r: 0.7 });
+  if (hall.kind === "math") for (const pos of SOLID_STANDS) PENS.push({ id: "solid", pos, r: 0.65 });
+  if (hall.kind === "math") for (const dx of [-1.3, 0, 1.3]) PENS.push({ id: "mart", pos: [LIFE_POS[0] + dx, LIFE_POS[1]], r: 1.1 });
+  if (hall.kind === "history") for (const [x, z, r] of [DOLMEN, RAIN_GAUGE]) PENS.push({ id: "relic", pos: [x, z], r });
+  if (hasStands(hall)) PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 });
+  if (hall.kind === "ai") SPOTS.push({ id: "ai:play", pos: POND_ENTRY }, { id: "ai:robot", pos: ROBOT_ENTRY }, { id: "ai:now", pos: NEWS_ENTRY });
+  if (hall.id === "coding") SPOTS.push({ id: "code:turtle", pos: POND_ENTRY }, { id: "code:modules", pos: ROBOT_ENTRY }, { id: "code:algo", pos: NEWS_ENTRY });
+  if (hasNewsStand(hall)) {
+    PENS.push({ id: "yard", pos: POND, r: POND_R });
     for (const dx of [-1.6, 0, 1.6]) PENS.push({ id: "screen", pos: [NEWS_POS[0] + dx, NEWS_POS[1]], r: 0.8 });
   }
   syncSpatialEngine();

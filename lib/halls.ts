@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy" | "trivia";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "library", "math", "history", "economy", "trivia"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "library" | "math" | "history" | "economy" | "trivia";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -47,12 +47,12 @@ export const HALLS: Record<HallId, Hall> = {
     id: "conversation",
     name: "회화관",
     emoji: "🗣️",
-    tagline: "인사부터 여행 영어까지, 말하고 듣는 영어",
+    tagline: "인사와 여행 영어부터 문법, 토익까지",
     kind: "course",
     accent: "#2f66c9",
     card: "from-sky-400 to-blue-600",
     courseId: "english",
-    moreCourses: ["english-talk"],
+    moreCourses: ["english-talk", "english-grammar", "english-toeic"],
     buildings: [
       { panel: "course", label: "영어 강의동", emoji: "🇬🇧", color: "#93c5fd", roof: "#1d4ed8", lot: "west" },
       { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
@@ -73,14 +73,14 @@ export const HALLS: Record<HallId, Hall> = {
     id: "coding",
     name: "코딩관",
     emoji: "💻",
-    tagline: "브라우저에서 바로 실행하며 배우는 파이썬",
+    tagline: "파이썬, 알고리즘, SQL을 바로 실행하며 배우고 코드로 그림도 그려요",
     kind: "course",
     accent: "#b8620e",
     card: "from-amber-400 to-orange-600",
     courseId: "python",
-    moreCourses: ["python-play"],
+    moreCourses: ["python-play", "algorithm", "sql"],
     buildings: [
-      { panel: "course", label: "파이썬 강의동", emoji: "🐍", color: "#fde68a", roof: "#ca8a04", lot: "west" },
+      { panel: "course", label: "코딩 강의동", emoji: "💻", color: "#fde68a", roof: "#ca8a04", lot: "west" },
       { panel: "games", label: "게임존", emoji: "🎮", color: "#c4b5fd", roof: "#6d28d9", lot: "east" },
       { panel: "hall", label: "수료증 홀", emoji: "🎓", color: "#bbf7d0", roof: "#15803d", lot: "north" },
       SHOP,
@@ -91,7 +91,7 @@ export const HALLS: Record<HallId, Hall> = {
     npcs: [
       { name: "도윤", color: "#60a5fa", hat: "cap", line: "print(\"Hello\") 😎" },
       { name: "서연", color: "#f472b6", hat: "beanie", line: "로봇 길찾기 5단계 깼다!" },
-      { name: "민준", color: "#fbbf24", hat: "grad", line: "파이썬 수료증 받았어 🎓" },
+      { name: "민준", color: "#fbbf24", hat: "grad", line: "거북이로 무지개 소용돌이 그렸어 🐢" },
       { name: "Ada", color: "#34d399", hat: "none", line: "버그는 친구야 🐞" },
     ],
   },
@@ -272,6 +272,121 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "연구원 다온", color: "#2b6f8f", hat: "grad", line: "AI도 배운 만큼만 알아요" },
       { name: "Kai", color: "#f59e0b", hat: "cap", line: "I trained an AI today!" },
       { name: "소율", color: "#34a37a", hat: "beanie", line: "AI가 틀린 말을 해서 찾아냈어!" },
+    ],
+  },
+  library: {
+    id: "library",
+    name: "도서관",
+    emoji: "📚",
+    tagline: "우리말과 영어로 이야기를 읽고, 사서가 되어 보고, 독서 기록을 남겨요",
+    kind: "library",
+    accent: "#7a4a2b",
+    card: "from-amber-600 to-stone-700",
+    buildings: [
+      { panel: "stories", label: "이야기 열람실", emoji: "📖", color: "#f3e3c8", roof: "#7a4a2b", lot: "west" },
+      { panel: "librarian", label: "사서 교실", emoji: "🔖", color: "#dfe8dc", roof: "#3c6b45", lot: "east" },
+      { panel: "mybooks", label: "나의 서재", emoji: "🦉", color: "#e6e0ef", roof: "#4f4483", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a9cc8c", sky: "#dfe9ef", plaza: "#ebe3d6", leaves: [0.24, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "사서 가온", color: "#7a4a2b", hat: "none", line: "무엇을 찾는지 말해 주면 같이 찾아 줄게요" },
+      { name: "Lucy", color: "#3c6b45", hat: "beanie", line: "I read one story every day!" },
+      { name: "태오", color: "#4f4483", hat: "cap", line: "491.42가 491.5보다 앞이래!" },
+    ],
+  },
+  math: {
+    id: "math",
+    name: "수학관",
+    emoji: "🧮",
+    tagline: "장보기부터 미적분까지, 초등·중등·고등 생활 수학과 수학 놀이 15가지",
+    kind: "math",
+    accent: "#9b3d86",
+    card: "from-fuchsia-500 to-purple-700",
+    buildings: [
+      { panel: "math:number", label: "수 놀이 교실", emoji: "🧮", color: "#fae8ff", roof: "#9b3d86", lot: "west" },
+      { panel: "math:shape", label: "도형 놀이 교실", emoji: "📐", color: "#e0f2fe", roof: "#1f6f8b", lot: "east" },
+      { panel: "math:think", label: "규칙과 확률 연구실", emoji: "🎲", color: "#fef3c7", roof: "#a8671c", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#a9d49a", sky: "#e6dcf5", plaza: "#ece6ee", leaves: [0.3, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "연구원 가온", color: "#9b3d86", hat: "grad", line: "양쪽에서 똑같이 빼면 저울은 그대로예요 ⚖️" },
+      { name: "Lucas", color: "#f59e0b", hat: "cap", line: "Seven comes up the most! 🎲" },
+      { name: "예린", color: "#38a3c0", hat: "beanie", line: "1+1이 40% 할인보다 싸더라! 🛒" },
+    ],
+  },
+  history: {
+    id: "history",
+    name: "역사관",
+    emoji: "🏺",
+    tagline: "옛날로 시간 여행을 떠나고, 조각난 유물을 되살려요",
+    kind: "history",
+    accent: "#8a5a1c",
+    card: "from-amber-500 to-stone-700",
+    buildings: [
+      { panel: "timetrip", label: "시간 여행", emoji: "⏳", color: "#fdecc8", roof: "#92600f", lot: "west" },
+      { panel: "relic", label: "유물 복원실", emoji: "🏺", color: "#f3ddd0", roof: "#9a4a2b", lot: "east" },
+      { panel: "timeline", label: "연표 놀이", emoji: "📜", color: "#dcebe4", roof: "#2f6f62", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b9cf8f", sky: "#f3e3c3", plaza: "#eadfc9", leaves: [0.24, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "학예사 이든", color: "#8a5a1c", hat: "grad", line: "토기 조각 하나에도 이야기가 있어요 🏺" },
+      { name: "Clara", color: "#0ea5e9", hat: "none", line: "I want to see the pyramids!" },
+      { name: "시우", color: "#f97316", hat: "cap", line: "세종대왕 때 김치는 안 빨갰대!" },
+    ],
+  },
+  economy: {
+    id: "economy",
+    name: "경제관",
+    emoji: "🪙",
+    tagline: "가게와 무역항에서 사고팔고, 한 달 살림과 10년 모으기를 연습해요",
+    kind: "economy",
+    accent: "#80620f",
+    card: "from-yellow-500 to-emerald-700",
+    buildings: [
+      { panel: "stall", label: "레모네이드 가게", emoji: "🍋", color: "#fdf0b8", roof: "#b7860b", lot: "west" },
+      { panel: "decade", label: "살림·모으기 연습실", emoji: "🌱", color: "#d9efdf", roof: "#2f7a55", lot: "east" },
+      { panel: "econnote", label: "나의 경제 수첩", emoji: "🐷", color: "#fbe0e0", roof: "#a8485a", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b3d68a", sky: "#d8ecf5", plaza: "#efe6cf", leaves: [0.23, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "가게 주인 보람", color: "#eab308", hat: "cap", line: "비 오는 날에는 조금만 만들어요" },
+      { name: "Henry", color: "#2f7a55", hat: "none", line: "I save a little every week." },
+      { name: "채원", color: "#a8485a", hat: "beanie", line: "이자에도 이자가 붙는대!" },
+    ],
+  },
+  trivia: {
+    id: "trivia",
+    name: "상식관",
+    emoji: "💡",
+    tagline: "세상, 몸, 자연, 우리말까지 알아 두면 좋은 상식 카드 96장을 모아요",
+    kind: "trivia",
+    accent: "#8a5a00",
+    card: "from-yellow-500 to-amber-700",
+    buildings: [
+      { panel: "trivia", label: "상식 퀴즈방", emoji: "❓", color: "#fdf0c4", roof: "#a16207", lot: "west" },
+      { panel: "guess", label: "어림 연구실", emoji: "⚖️", color: "#d9ecea", roof: "#1f6f6b", lot: "east" },
+      { panel: "trivianote", label: "상식 수첩", emoji: "💡", color: "#e8e3f3", roof: "#5b4a91", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b3d68a", sky: "#fdf1cf", plaza: "#ece5d6", leaves: [0.22, 0.55], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "박사 이든", color: "#a16207", hat: "grad", line: "박쥐도 눈으로 볼 수 있어요. 소문은 확인해 봐야죠" },
+      { name: "Zoe", color: "#1f6f6b", hat: "cap", line: "Did you know? A banana is a berry!" },
+      { name: "채원", color: "#5b4a91", hat: "beanie", line: "사흘은 4일이 아니라 3일이래!" },
     ],
   },
 };

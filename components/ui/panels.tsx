@@ -11,13 +11,19 @@ import { ANIMALS } from "@/lib/animals";
 import { heldInstrument, useBand } from "@/lib/band";
 import { bandStatus } from "@/lib/bandNotes";
 import { BOOK_STATUS } from "@/lib/books";
+import { CODE_STATUS } from "@/lib/codeNotes";
 import { COOK_STATUS } from "@/lib/cook";
+import { ECON_STATUS } from "@/lib/econ";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
+import { HISTORY_STATUS } from "@/lib/history";
 import { LAB_STATUS } from "@/lib/lab";
 import { LANDMARKS } from "@/lib/landmarks";
+import { LIBRARY_STATUS } from "@/lib/library";
 import { GOLF_STATUS } from "@/lib/leisure";
+import type { MathRoom } from "@/lib/mathGames";
+import { MATH_STATUS } from "@/lib/mathNotes";
 import { PIZZA_STATUS } from "@/lib/pizza";
 import { RETRO_STATUS } from "@/lib/retro";
 import { CLEANUP_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
@@ -25,6 +31,7 @@ import { DINO_STATUS, FOSSIL_STATUS, NEST_STATUS, TRACK_STATUS } from "@/lib/din
 import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
+import { TRIVIA_STATUS } from "@/lib/trivia";
 import { useStudy } from "@/lib/study";
 import { TOUR_STATUS } from "@/lib/tour";
 import { zoneOf } from "@/lib/world/map";
@@ -50,6 +57,11 @@ const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
 const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { ssr: false });
+const MathPanel = dynamic(() => import("./MathPanel").then((m) => m.MathPanel), { ssr: false });
+const TurtlePanel = dynamic(() => import("./TurtlePanel").then((m) => m.TurtlePanel), { ssr: false });
+const AlgoPanel = dynamic(() => import("./AlgoPanel").then((m) => m.AlgoPanel), { ssr: false });
+const ModulesPanel = dynamic(() => import("./ModulesPanel").then((m) => m.ModulesPanel), { ssr: false });
+const TrainPlay = dynamic(() => import("./TrainPlay").then((m) => m.TrainPlay), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
 const GuestbookPanel = dynamic(() => import("./GuestbookPanel").then((m) => m.GuestbookPanel), { ssr: false });
 const StudyPanel = dynamic(() => import("./StudyPanel").then((m) => m.StudyPanel), { ssr: false });
@@ -79,10 +91,26 @@ const LabPanel = dynamic(() => import("./LabPanel").then((m) => m.LabPanel), { s
 const CookPanel = dynamic(() => import("./CookPanel").then((m) => m.CookPanel), { ssr: false });
 const KitchenSensePanel = dynamic(() => import("./KitchenSensePanel").then((m) => m.KitchenSensePanel), { ssr: false });
 const CookbookPanel = dynamic(() => import("./CookbookPanel").then((m) => m.CookbookPanel), { ssr: false });
+const StoriesPanel = dynamic(() => import("./StoriesPanel").then((m) => m.StoriesPanel), { ssr: false });
+const GuidePanel = dynamic(() => import("./GuidePanel").then((m) => m.GuidePanel), { ssr: false });
+const LibrarianPanel = dynamic(() => import("./LibrarianPanel").then((m) => m.LibrarianPanel), { ssr: false });
+const MyBooksPanel = dynamic(() => import("./MyBooksPanel").then((m) => m.MyBooksPanel), { ssr: false });
+const StallPanel = dynamic(() => import("./StallPanel").then((m) => m.StallPanel), { ssr: false });
+const SavingPanel = dynamic(() => import("./SavingPanel").then((m) => m.SavingPanel), { ssr: false });
+const PortPanel = dynamic(() => import("./PortPanel").then((m) => m.PortPanel), { ssr: false });
+const EconNewsPanel = dynamic(() => import("./EconNewsPanel").then((m) => m.EconNewsPanel), { ssr: false });
+const MyShopPanel = dynamic(() => import("./MyShopPanel").then((m) => m.MyShopPanel), { ssr: false });
+const EconNotePanel = dynamic(() => import("./EconNotePanel").then((m) => m.EconNotePanel), { ssr: false });
+const TriviaPanel = dynamic(() => import("./TriviaPanel").then((m) => m.TriviaPanel), { ssr: false });
+const GuessPanel = dynamic(() => import("./GuessPanel").then((m) => m.GuessPanel), { ssr: false });
+const TriviaNotePanel = dynamic(() => import("./TriviaNotePanel").then((m) => m.TriviaNotePanel), { ssr: false });
 const FestivalPanel = dynamic(() => import("./FestivalPanel").then((m) => m.FestivalPanel), { ssr: false });
 const CountriesPanel = dynamic(() => import("./TourPanels").then((m) => m.CountriesPanel), { ssr: false });
 const MyTripPanel = dynamic(() => import("./TourPanels").then((m) => m.MyTripPanel), { ssr: false });
 const PackingPanel = dynamic(() => import("./PackingPanel").then((m) => m.PackingPanel), { ssr: false });
+const TimeTripPanel = dynamic(() => import("./TimeTripPanel").then((m) => m.TimeTripPanel), { ssr: false });
+const RelicPanel = dynamic(() => import("./RelicPanel").then((m) => m.RelicPanel), { ssr: false });
+const TimelinePanel = dynamic(() => import("./TimelinePanel").then((m) => m.TimelinePanel), { ssr: false });
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const RobotPanel = dynamic(() => import("./RobotPanel").then((m) => m.RobotPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
@@ -123,7 +151,27 @@ const PANELS: Record<string, PanelEntry> = {
   cook: { open: () => <CookPanel />, status: COOK_STATUS },
   kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
   cookbook: { open: () => <CookbookPanel /> },
+  stories: { open: () => <StoriesPanel key="stories" />, status: LIBRARY_STATUS },
+  "stories:": { open: (panel, _h, id) => <StoriesPanel key={panel} id={id} />, status: LIBRARY_STATUS },
+  librarian: { open: () => <LibrarianPanel />, status: LIBRARY_STATUS },
+  mybooks: { open: () => <MyBooksPanel key="mybooks" /> },
+  "mybooks:": { open: (panel, _h, id) => <MyBooksPanel key={panel} id={id} /> },
+  guide: { open: () => <GuidePanel key="guide" />, label: "📚 책 소개 책장", action: "둘러보기", status: LIBRARY_STATUS },
+  "guide:": { open: (panel, _h, id) => <GuidePanel key={panel} id={id} />, status: LIBRARY_STATUS },
+  timetrip: { open: () => <TimeTripPanel />, status: HISTORY_STATUS },
+  relic: { open: () => <RelicPanel />, status: HISTORY_STATUS },
+  timeline: { open: () => <TimelinePanel />, status: HISTORY_STATUS },
+  trivia: { open: () => <TriviaPanel key="trivia" />, status: TRIVIA_STATUS },
+  "trivia:": { open: (panel, _h, id) => <TriviaPanel key={panel} start={id} />, status: TRIVIA_STATUS },
+  guess: { open: () => <GuessPanel />, status: TRIVIA_STATUS },
+  trivianote: { open: () => <TriviaNotePanel /> },
   lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
+  stall: { open: () => <StallPanel />, status: ECON_STATUS },
+  decade: { open: () => <SavingPanel />, status: ECON_STATUS },
+  "econ:port": { open: () => <PortPanel />, label: "⛵ 무역항", action: "항해하기", status: ECON_STATUS },
+  "econ:now": { open: () => <EconNewsPanel />, label: "📈 경제 소식실", action: "소식 보기", status: ECON_STATUS },
+  "econ:shop": { open: () => <MyShopPanel />, label: "🍋 내 가게", action: "꾸미기", status: ECON_STATUS },
+  econnote: { open: () => <EconNotePanel />, status: ECON_STATUS },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },
@@ -131,6 +179,13 @@ const PANELS: Record<string, PanelEntry> = {
   "ai:now": { open: () => <AiPanel key="now" room="now" />, label: "📡 AI 소식실", action: "소식 보기", status: AI_STATUS },
   "ai:robot": { open: () => <RobotPanel />, label: "🤖 내 로봇", action: "꾸미기" },
   "ai:": { open: (panel, _h, id) => <AiPanel key={panel} room={id as AiRoom} />, status: AI_STATUS },
+  "math:life": { open: () => <MathPanel key="life" room="life" />, label: "🛒 생활 수학 장터", status: MATH_STATUS },
+  "math:": { open: (panel, _h, id) => <MathPanel key={panel} room={id as MathRoom} />, status: MATH_STATUS },
+
+  "code:turtle": { open: () => <TurtlePanel />, label: "🐢 거북이 그림 공방", action: "그리기", status: CODE_STATUS },
+  "code:algo": { open: () => <AlgoPanel />, label: "📊 눈으로 보는 알고리즘", action: "보기", status: CODE_STATUS },
+  "code:modules": { open: () => <ModulesPanel />, label: "📦 파이썬 모듈 책장", action: "둘러보기", status: CODE_STATUS },
+  train: { open: () => <TrainPlay onBack={() => useStore.getState().setPanel(null)} />, status: CODE_STATUS },
 
   countries: { open: () => <CountriesPanel key="countries" />, status: TOUR_STATUS },
   "country:": { open: (panel, _h, id) => <CountriesPanel key={panel} id={id} />, status: TOUR_STATUS },

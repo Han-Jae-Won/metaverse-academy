@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, NEWS_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, LEMON_CART, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasStands, hasNewsStand, hasScreen, hasYard, inGarden, inRelics, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -20,9 +20,16 @@ import { Fireworks } from "./Fireworks";
 import { LotusPond } from "./LotusPond";
 import { Zoo } from "./Zoo";
 import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
+import { LIBRARY_LABEL_LIFT, LibraryYard } from "./LibraryYard";
+import { MATH_LABEL_LIFT, MathYard } from "./MathYard";
+import { ECONOMY_LABEL_LIFT, EconomyYard } from "./EconomyYard";
+import { TRIVIA_LABEL_LIFT, TriviaYard } from "./TriviaYard";
 import { TourSigns } from "./TourSigns";
 import { RobotGuide } from "./RobotGuide";
 import { RobotYard } from "./RobotYard";
+import { HISTORY_LABEL_LIFT, HistoryYard } from "./HistoryYard";
+import { CodeYard } from "./CodeYard";
+import { TradeHarbor } from "./TradeHarbor";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -127,7 +134,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (
-        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? 0)} />
+        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? LIBRARY_LABEL_LIFT[b.id] ?? MATH_LABEL_LIFT[b.id] ?? HISTORY_LABEL_LIFT[b.id] ?? ECONOMY_LABEL_LIFT[b.id] ?? TRIVIA_LABEL_LIFT[b.id] ?? 0)} />
       ))}
       {hall.kind === "feed" && <LiveBoard hall={hall} />}
       <NoticeBoard />
@@ -150,14 +157,25 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "zoo" && <Zoo />}
       {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
+      {hall.kind === "library" && <LibraryYard />}
+      {hall.kind === "history" && <HistoryYard />}
+      {hall.kind === "economy" && (
+        <>
+          <EconomyYard />
+          <TradeHarbor />
+        </>
+      )}
+      {hall.kind === "trivia" && <TriviaYard />}
       {hall.kind === "tour" && <TourSigns />}
+      {hall.kind === "math" && <MathYard />}
+      {hall.id === "coding" && <CodeYard />}
       {hall.kind === "ai" && (
         <>
           <RobotGuide />
           <RobotYard />
-          <LiveBoard hall={hall} />
         </>
       )}
+      {hasScreen(hall) && <LiveBoard hall={hall} />}
     </>
   );
 }
@@ -239,8 +257,13 @@ function openLawn(hall: Hall) {
     !nearPond(x, z, 1.5) &&
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
     !(hasYard(hall) && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
-    !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
-    !(hall.kind === "ai" && [ROBOT_POS, NEWS_POS].some((p) => distToSegment(x, z, p, [p[0], p[1] + 6]) < 3)) &&
+    !(hasGarden(hall) && inGarden(x, z, 0.6)) &&
+    !(hall.kind === "economy" && distToSegment(x, z, LEMON_CART, [LEMON_CART[0], LEMON_CART[1] + 6]) < 3.4) &&
+    !(hall.kind === "library" && distToSegment(x, z, SHARE_SHELF, SHARE_ENTRY) < 3) &&
+    !(hall.kind === "history" && inRelics(x, z, 0.6)) &&
+    !(hasStands(hall) && distToSegment(x, z, ROBOT_POS, [ROBOT_POS[0], ROBOT_POS[1] + 6]) < 3) &&
+    !(hasNewsStand(hall) && distToSegment(x, z, NEWS_POS, [NEWS_POS[0], NEWS_POS[1] + 6]) < 3) &&
+    !(hall.kind === "math" && distToSegment(x, z, LIFE_POS, [LIFE_POS[0], LIFE_POS[1] + 6]) < 3.4) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);

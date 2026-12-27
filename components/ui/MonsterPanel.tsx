@@ -5,6 +5,7 @@ import { nearestMonster } from "@/components/scene/Monsters";
 import { MASTER_BONUS, MONSTER_REWARD, REVIEW_DAYS, monsterName, useMonsters, useReview, type Monster } from "@/lib/review";
 import { useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
+import { QuestionText } from "./QuestionText";
 import { Choices, mixChoices } from "./Quiz";
 
 /** Starts with the monster you walked up to; after a round you can go on to the next one. */
@@ -50,7 +51,7 @@ function Battle({ m, left, onNext, onClose }: { m: Monster; left: number; onNext
           </div>
         </div>
       </div>
-      <p className="text-lg font-semibold whitespace-pre-line text-slate-800">{q.q}</p>
+      <QuestionText q={q} answered={done} />
       <Choices
         q={q}
         picked={picked}

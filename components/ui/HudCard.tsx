@@ -5,13 +5,22 @@ import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { AI_MISSIONS } from "@/lib/aiLessons";
 import { useAiNotes } from "@/lib/aiNotes";
+import { TURTLE_MISSIONS } from "@/lib/turtle";
+import { useCodeNotes } from "@/lib/codeNotes";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
 import { dishesMade, useCook } from "@/lib/cook";
+import { cardsKnown, useTrivia } from "@/lib/trivia";
+import { CARDS } from "@/lib/triviaCards";
 import { RECIPES } from "@/lib/cookRecipes";
 import { COUNTRIES } from "@/lib/countries";
+import { useEcon, wordsGot } from "@/lib/econ";
+import { WORDS } from "@/lib/econWords";
 import { HALLS, hallCourseIds } from "@/lib/halls";
+import { READS, useReads } from "@/lib/library";
+import { ALL_STARS, mathStars, useMath } from "@/lib/mathNotes";
 import { blooms } from "@/lib/mindGarden";
+import { HISTORY_TOTAL, historyDone, useHistory } from "@/lib/history";
 import { progressOf, today, useStore } from "@/lib/store";
 import { useTour } from "@/lib/tour";
 import { hungryOn } from "@/lib/zooKeeper";
@@ -37,8 +46,14 @@ export function HudCard() {
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
   const dishes = useCook(dishesMade);
+  const past = useHistory(historyDone);
+  const triviaCards = useTrivia(cardsKnown);
   const stickers = useTour((s) => s.stickers.length);
   const aiDone = useAiNotes((s) => s.done.length);
+  const reads = useReads();
+  const stars = useMath(mathStars);
+  const drawn = useCodeNotes((s) => s.turtle.length);
+  const econWords = useEcon(wordsGot);
   const setPanel = useStore((s) => s.setPanel);
   const hungry = useZooNotes((s) => hungryOn(today()).filter((id) => !fedToday(s).includes(id)).length);
   const hall = HALLS[useStore((s) => s.hallId)];
@@ -140,6 +155,17 @@ export function HudCard() {
                 <ProgressBar value={dishes / RECIPES.length} />
               </div>
             )}
+            {hall.kind === "trivia" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>상식 카드</span>
+                  <span>
+                    {triviaCards} / {CARDS.length}
+                  </span>
+                </div>
+                <ProgressBar value={triviaCards / CARDS.length} />
+              </div>
+            )}
             {hall.kind === "ai" && (
               <div>
                 <div className="flex justify-between text-xs font-semibold text-slate-600">
@@ -149,6 +175,61 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={aiDone / AI_MISSIONS.length} />
+              </div>
+            )}
+            {hall.kind === "library" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>나의 서재</span>
+                  <span>
+                    {reads} / {READS}
+                  </span>
+                </div>
+                <ProgressBar value={reads / READS} />
+              </div>
+            )}
+            {hall.kind === "math" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>수학관 별</span>
+                  <span>
+                    {stars} / {ALL_STARS}
+                  </span>
+                </div>
+                <ProgressBar value={stars / ALL_STARS} />
+              </div>
+            )}
+            {hall.kind === "history" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>시간 여행과 유물</span>
+                  <span>
+                    {past} / {HISTORY_TOTAL}
+                  </span>
+                </div>
+                <ProgressBar value={past / HISTORY_TOTAL} />
+              </div>
+            )}
+            {hall.id === "coding" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>거북이 그림</span>
+                  <span>
+                    {drawn} / {TURTLE_MISSIONS.length}
+                  </span>
+                </div>
+                <ProgressBar value={drawn / TURTLE_MISSIONS.length} />
+              </div>
+            )}
+            {hall.kind === "economy" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>경제 낱말</span>
+                  <span>
+                    {econWords} / {WORDS.length}
+                  </span>
+                </div>
+                <ProgressBar value={econWords / WORDS.length} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}

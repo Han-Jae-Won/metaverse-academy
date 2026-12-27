@@ -3,6 +3,10 @@ export type QuizQuestion = {
   choices: string[];
   answer: number; // index into choices
   explain?: string;
+  /** English to be heard before answering; its text stays covered until then. A conversation has one "W: ..." or "M: ..." per line. */
+  listen?: string;
+  /** English to read with the question: a notice, an email, or a sentence with a blank. */
+  passage?: string;
 };
 
 export type Practice = {
@@ -26,7 +30,7 @@ export type Lesson = {
   quiz: QuizQuestion[];
 };
 
-export type CourseId = "english" | "python" | "english-talk" | "python-play";
+export type CourseId = "english" | "python" | "english-talk" | "english-grammar" | "english-toeic" | "python-play" | "algorithm" | "sql";
 
 /** English-style courses show example sentences; Python-style courses show runnable code. */
 export type CourseKind = "english" | "python";
@@ -34,6 +38,9 @@ export type CourseKind = "english" | "python";
 export function courseKind(id: CourseId): CourseKind {
   return id.startsWith("english") ? "english" : "python";
 }
+
+/** What the examples and practices of a "python" course are written in. */
+export const courseLanguage = (id: CourseId): "python" | "sql" => (id === "sql" ? "sql" : "python");
 
 export type Course = {
   id: CourseId;
