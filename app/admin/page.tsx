@@ -313,7 +313,7 @@ function SettingsEditor({ draft, mutate, onReset }: { draft: Content; mutate: Mu
 
 function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mutate: Mutator }) {
   const [open, setOpen] = useState<string | null>(null);
-  const prefix = { english: "en", "english-talk": "et", python: "py", "python-play": "pp" }[id];
+  const prefix = { english: "en", "english-talk": "et", "english-grammar": "eg", "english-toeic": "to", python: "py", "python-play": "pp" }[id];
   const kind = courseKind(id);
   const at = (fn: (c: Course) => void) => mutate((d) => fn(d.courses[id]));
 
@@ -400,7 +400,7 @@ function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mu
       </Card>
 
       <Card title={`기말 시험 문제 은행 (${course.finalExam.length}문제)`}>
-        <QuestionList questions={course.finalExam} update={(fn) => at((c) => fn(c.finalExam))} />
+        <QuestionList english={kind === "english"} questions={course.finalExam} update={(fn) => at((c) => fn(c.finalExam))} />
       </Card>
     </>
   );
@@ -508,13 +508,13 @@ function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson
       )}
       <div>
         <div className="mb-2 text-sm font-semibold text-slate-700">강의 퀴즈</div>
-        <QuestionList questions={lesson.quiz} update={(fn) => update((l) => fn(l.quiz))} />
+        <QuestionList english={courseKind(courseId) === "english"} questions={lesson.quiz} update={(fn) => update((l) => fn(l.quiz))} />
       </div>
     </div>
   );
 }
 
-function QuestionList({ questions, update }: { questions: QuizQuestion[]; update: (fn: (qs: QuizQuestion[]) => void) => void }) {
+function QuestionList({ english, questions, update }: { english: boolean; questions: QuizQuestion[]; update: (fn: (qs: QuizQuestion[]) => void) => void }) {
   const uid = useId();
   return (
     <div className="space-y-3">
@@ -534,6 +534,24 @@ function QuestionList({ questions, update }: { questions: QuizQuestion[]; update
             </SmallBtn>
           </div>
           <div className="mt-2 space-y-1.5 pl-6">
+            {english && (
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                <textarea
+                  rows={2}
+                  className={`${inputCls} text-xs`}
+                  value={q.listen ?? ""}
+                  placeholder={"들려줄 영어 (선택). 대화는 줄마다 W: 또는 M:"}
+                  onChange={(e) => update((qs) => void (qs[i].listen = e.target.value || undefined))}
+                />
+                <textarea
+                  rows={2}
+                  className={`${inputCls} text-xs`}
+                  value={q.passage ?? ""}
+                  placeholder="읽을 영어 지문 (선택)"
+                  onChange={(e) => update((qs) => void (qs[i].passage = e.target.value || undefined))}
+                />
+              </div>
+            )}
             {q.choices.map((c, ci) => (
               <div key={ci} className="flex items-center gap-2">
                 <input

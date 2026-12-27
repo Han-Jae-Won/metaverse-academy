@@ -1,5 +1,6 @@
 "use client";
 
+import { scriptLines } from "./script";
 import { useStore } from "./store";
 import { useViewSettings } from "./viewSettings";
 
@@ -51,11 +52,16 @@ function isMobile() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
-/** `word` gets the position in the text of each word as it is spoken; not every voice reports it. */
-export type SpeechEvents = { word?: (at: number) => void; end?: () => void };
+/** Some devices have no man's voice; the usual voice is then lowered, so two speakers can still be told apart. */
+function manVoice(): SpeechSynthesisVoice | undefined {
+  return voices.find((v) => /^en/i.test(v.lang ?? "") && /\b(male|david|mark|guy|daniel|alex|fred|aaron|arthur|christopher|eric|roger)\b/i.test(v.name));
+}
+
+/** `word` gets the position in the text of each word as it is spoken; not every voice reports it. `end` is told when it ended because it failed. */
+export type SpeechEvents = { word?: (at: number) => void; end?: (failed?: boolean) => void };
 
 /** Speak English text. Returns false when the browser has no speech support at all. */
-export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
+export function speakEn(text: string, rate = 0.9, on?: SpeechEvents, speaker: "W" | "M" = "W"): boolean {
   if (!supported()) {
     toast(isInAppBrowser() ? "🔇 이 앱 안 브라우저는 음성을 지원하지 않아요. 크롬이나 사파리로 열어 주세요" : "🔇 이 브라우저는 음성 재생을 지원하지 않아요");
     return false;
@@ -65,7 +71,10 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
   u.lang = "en-US";
   u.rate = rate;
   u.volume = useViewSettings.getState().speechVolume;
-  const v = englishVoice();
+  const usual = englishVoice();
+  const man = speaker === "M" ? manVoice() : undefined;
+  if (speaker === "M" && (!man || man === usual)) u.pitch = 0.6;
+  const v = man ?? usual;
   if (v) {
     u.voice = v;
     u.lang = v.lang;
@@ -79,7 +88,7 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
     u.onend = () => current === u && on.end?.();
   }
   u.onerror = (e) => {
-    if (current === u) on?.end?.();
+    if (current === u) on?.end?.(true);
     if (e.error === "interrupted" || e.error === "canceled") return;
     toast(e.error === "not-allowed" ? "🔊 한 번 더 눌러 주세요" : "🔇 음성을 재생하지 못했어요. 볼륨과 무음 모드를 확인해 주세요");
   };
@@ -106,6 +115,17 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
     else toast("🔇 음성이 재생되지 않았어요. 볼륨을 확인하고 다시 눌러 주세요");
   }, 2500);
   return true;
+}
+
+/** Speaks a script line by line. "W: ..." and "M: ..." lines are a woman and a man talking. `end` comes once, after the last line or a failure. */
+export function speakScript(script: string, rate = 0.9, end?: () => void) {
+  const lines = scriptLines(script);
+  const say = (i: number): void => {
+    const line = lines[i];
+    if (!line) return end?.();
+    if (!speakEn(line.text, rate, { end: (failed) => (failed ? end?.() : say(i + 1)) }, line.who)) end?.();
+  };
+  say(0);
 }
 
 /** Reads Korean slowly, for guided meditation and stories. Without a Korean voice it stays silent and returns false: the words are on the screen anyway. */

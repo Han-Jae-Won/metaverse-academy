@@ -36,7 +36,9 @@ type State = {
 /** Same key whatever order the choices are shown in. Editing the question in /admin makes it a new one. */
 export function questionKey(q: QuizQuestion) {
   let h = 2166136261;
-  for (const ch of `${q.q}\n${q.choices[q.answer]}`) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
+  // only added when there is something to hear or read, so cards saved before that existed keep their keys
+  const material = [q.listen, q.passage].filter(Boolean).map((t) => `\n${t}`).join("");
+  for (const ch of `${q.q}\n${q.choices[q.answer]}${material}`) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
   return (h >>> 0).toString(36);
 }
 
