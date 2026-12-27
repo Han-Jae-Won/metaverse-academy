@@ -8,23 +8,14 @@ import { lifeQuestions, type LifeQuestion } from "@/lib/lifeQuestions";
 import { LIFE_COINS, useLifeQuiz } from "@/lib/lifeQuiz";
 import { speakEn, stopSpeaking } from "@/lib/speech";
 import { today } from "@/lib/store";
+import { GameCard } from "./DailyGame";
 import { English, ListenBar } from "./Listen";
 import { Button, Modal } from "./Modal";
 
-/** Opens the day's three questions from a weather, money or news window. */
+/** Opens the day's three questions from a window of the information hall. */
 export function LifeQuizCard({ onStart }: { onStart: () => void }) {
   const last = useLifeQuiz((s) => s.last);
-  const done = last.date === today();
-  return (
-    <button onClick={onStart} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-accent/40 bg-accent/5 px-4 py-3 text-left transition hover:border-accent">
-      <span className="text-3xl">🧳</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-bold text-ink">오늘의 생활 퀴즈 3문제</span>
-        <span className="block break-keep text-sm text-slate-600">{done ? "오늘은 다 풀었어요. 내일 새 날씨와 환율로 다시 만나요." : "지금 날씨에 맞는 옷차림 영어와 여행 돈 계산"}</span>
-      </span>
-      <span className="shrink-0 text-sm font-bold text-accent">{done ? `${last.right} / 3` : `+${LIFE_COINS * 3}`}</span>
-    </button>
-  );
+  return <GameCard emoji="🧳" title="오늘의 생활 퀴즈" about="지금 날씨에 맞는 옷차림 영어와 여행 돈 계산" last={last} of={3} coins={LIFE_COINS} onStart={onStart} />;
 }
 
 export function LifeQuiz({ onBack }: { onBack: () => void }) {

@@ -32,6 +32,7 @@ import { ScienceLab } from "./ScienceLab";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
+import { BOARD_LABEL_Y, LiveBoard } from "./LiveBoard";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
 import { RailTraffic, VillageTraffic } from "./GroundVehicles";
 import { SeaLife } from "./SeaLife";
@@ -120,8 +121,9 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (
-        <Building key={b.id} b={b} />
+        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b)} />
       ))}
+      {hall.kind === "feed" && <LiveBoard hall={hall} />}
       <NoticeBoard />
       <GuestbookBoard />
       <StudyZone lampsOn={lampsOn} />
@@ -150,7 +152,7 @@ function natural(theme: string, real: string, k: number) {
   return `#${new Color(theme).lerp(new Color(real), k).getHexString()}`;
 }
 
-function Building({ b }: { b: BuildingDef }) {
+function Building({ b, labelY }: { b: BuildingDef; labelY: number }) {
   const [dx, dz] = doorPoint(b);
   const nearby = useStore((s) => s.nearby === b.id);
   const model = useRef<Group>(null);
@@ -164,7 +166,7 @@ function Building({ b }: { b: BuildingDef }) {
       <group ref={model}>
         <BuildingModel b={b} />
       </group>
-      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, buildingLabelY(b), b.pos[1] + b.door[1] * 1.5]} scale={22}>
+      <PlaceLabel position={[b.pos[0] + b.door[0] * 1.5, labelY, b.pos[1] + b.door[1] * 1.5]} scale={22}>
         <span>{b.emoji}</span> {b.label}
       </PlaceLabel>
       <SpotRing at={[dx, dz]} near={nearby} />

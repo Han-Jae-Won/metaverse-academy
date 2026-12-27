@@ -1,4 +1,5 @@
 import "server-only";
+import type { FeedId } from "./feedTabs";
 import type { CityWeather, Rate, Sky } from "./lifeQuestions";
 
 export type FeedItem = {
@@ -12,47 +13,55 @@ export type FeedItem = {
   badge?: string;
   /** English text the reader can listen to. */
   speak?: string;
+  /** Not in Korean: offer a translation. */
+  foreign?: boolean;
+  /** Searches, "at least this many" (Google rounds down to 100, 200, 500...). */
+  traffic?: number;
+  /** Other articles about the same thing. */
+  more?: { title: string; link: string; source?: string }[];
   /** The numbers behind the text, for the daily questions (lib/lifeQuestions.ts). */
   weather?: CityWeather;
+  forecast?: Forecast;
   rate?: Rate;
+  /** Won for one unit, day by day, oldest first. */
+  history?: { date: string; krw: number }[];
 };
 
-export type Feed = { title: string; source: string; sourceUrl: string; updatedAt: string; items: FeedItem[]; note?: string };
+export type Forecast = {
+  en: string;
+  word: string;
+  /** Local time of the reading, "16:00". */
+  at: string;
+  humidity: number;
+  wind: number;
+  sunrise: string;
+  sunset: string;
+  /** Fine dust (PM2.5), in µg/m³. Missing when the air service did not answer. */
+  dust?: number;
+  hours: { at: string; icon: string; temp: number }[];
+  days: { date: string; icon: string; word: string; max: number; min: number; rain: number }[];
+};
 
-export const FEED_IDS = ["weather", "money", "onthisday", "trend-kr", "trend-us", "trend-tech", "news-top", "news-world", "news-en"] as const;
-export type FeedId = (typeof FEED_IDS)[number];
+export type Feed = {
+  title: string;
+  source: string;
+  sourceUrl: string;
+  /** When the information was really fetched. */
+  updatedAt: string;
+  items: FeedItem[];
+  note?: string;
+  /** The source did not answer, so this is the last copy we had. */
+  old?: boolean;
+};
 
 const UA = "MetaverseAcademy/1.0 (educational demo; https://metaverse-academy.vercel.app)";
-const REVALIDATE = 600;
 const FEED_TIMEOUT_MS = 8000;
 
-async function get(url: string, init?: RequestInit): Promise<Response> {
-  const signal = init?.signal ?? AbortSignal.timeout(FEED_TIMEOUT_MS);
-  const res = await fetch(url, {
-    ...init,
-    signal,
-    headers: { "User-Agent": UA, ...(init?.headers ?? {}) },
-    next: { revalidate: REVALIDATE },
-  });
+/** Always asks the source. The answer is kept for ten minutes by the CDN (see the route), where its age is known. */
+async function get(url: string): Promise<Response> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(FEED_TIMEOUT_MS), headers: { "User-Agent": UA }, cache: "no-store" });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return res;
-}
-
-/** Shared fallback wrapper so every external feed handles timeout and fetch errors uniformly. */
-async function withFallback(
-  meta: Omit<Feed, "items" | "updatedAt">,
-  loader: () => Promise<FeedItem[]>,
-  updatedAt: string,
-): Promise<Feed> {
-  try {
-    return { ...meta, updatedAt, items: await loader() };
-  } catch (err) {
-    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    const note = timedOut
-      ? "외부 정보 응답이 늦어 잠시 불러오지 못했어요. 조금 뒤 다시 열어 주세요."
-      : "지금은 외부 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";
-    return { ...meta, updatedAt, items: [], note };
-  }
 }
 
 // ── RSS ──────────────────────────────────────────────────────────────
@@ -63,7 +72,8 @@ function decode(s: string) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, "&")
     .trim();
 }
@@ -78,6 +88,8 @@ function attr(xml: string, name: string, a: string) {
 function items(xml: string) {
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
 }
+/** Only web addresses may become links. */
+const web = (url?: string) => (url && /^https?:\/\//.test(url) ? url : undefined);
 function stripHtml(s?: string) {
   return s?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -100,7 +112,7 @@ async function googleNews(url: string): Promise<FeedItem[]> {
       const raw = tag(it, "title") ?? "";
       const source = tag(it, "source");
       const title = source && raw.endsWith(` - ${source}`) ? raw.slice(0, -(source.length + 3)) : raw;
-      return { title, sub: source, link: tag(it, "link"), meta: ago(tag(it, "pubDate")) };
+      return { title, sub: source, link: web(tag(it, "link")), meta: ago(tag(it, "pubDate")) };
     });
 }
 
@@ -108,35 +120,44 @@ async function googleTrends(geo: string): Promise<FeedItem[]> {
   const xml = await (await get(`https://trends.google.com/trending/rss?geo=${geo}`)).text();
   return items(xml)
     .slice(0, 20)
-    .map((it, i) => {
+    .map((it) => {
       const title = tag(it, "title") ?? "";
-      const newsTitle = tag(it, "ht:news_item_title");
+      const approx = tag(it, "ht:approx_traffic");
+      const news = [...it.matchAll(/<ht:news_item>([\s\S]*?)<\/ht:news_item>/g)].flatMap(([, n]) => {
+        const [t, link] = [tag(n, "ht:news_item_title"), web(tag(n, "ht:news_item_url"))];
+        return t && link ? [{ title: t, link, source: tag(n, "ht:news_item_source") }] : [];
+      });
       return {
         title,
-        badge: String(i + 1),
-        sub: newsTitle,
-        link: tag(it, "ht:news_item_url") ?? `https://www.google.com/search?q=${encodeURIComponent(title)}`,
-        image: tag(it, "ht:picture"),
-        meta: tag(it, "ht:approx_traffic") ? `검색 ${tag(it, "ht:approx_traffic")}` : undefined,
-        speak: geo === "KR" ? undefined : title,
+        sub: news[0]?.title,
+        link: news[0]?.link ?? `https://www.google.com/search?q=${encodeURIComponent(title)}`,
+        image: web(tag(it, "ht:picture")),
+        meta: approx ? `검색 ${approx}` : undefined,
+        traffic: approx ? Number(approx.replace(/\D/g, "")) || undefined : undefined,
+        more: news.slice(1, 3),
+        speak: geo === "US" || geo === "GB" ? title : undefined,
+        foreign: geo !== "KR",
       };
-    });
+    })
+    // the source lists the newest first; the most searched comes first here, so the numbers mean something
+    .sort((a, b) => (b.traffic ?? 0) - (a.traffic ?? 0))
+    .map((t, i) => ({ ...t, badge: String(i + 1) }));
 }
 
 // ── weather ──────────────────────────────────────────────────────────
-const CITIES: [string, string, number, number][] = [
-  ["서울", "🇰🇷", 37.57, 126.98],
-  ["부산", "🇰🇷", 35.18, 129.08],
-  ["도쿄", "🇯🇵", 35.68, 139.69],
-  ["베이징", "🇨🇳", 39.9, 116.4],
-  ["방콕", "🇹🇭", 13.76, 100.5],
-  ["두바이", "🇦🇪", 25.2, 55.27],
-  ["파리", "🇫🇷", 48.86, 2.35],
-  ["런던", "🇬🇧", 51.51, -0.13],
-  ["카이로", "🇪🇬", 30.04, 31.24],
-  ["뉴욕", "🇺🇸", 40.71, -74.01],
-  ["리우데자네이루", "🇧🇷", -22.91, -43.17],
-  ["시드니", "🇦🇺", -33.87, 151.21],
+const CITIES: [ko: string, en: string, flag: string, lat: number, lon: number][] = [
+  ["서울", "Seoul", "🇰🇷", 37.57, 126.98],
+  ["부산", "Busan", "🇰🇷", 35.18, 129.08],
+  ["도쿄", "Tokyo", "🇯🇵", 35.68, 139.69],
+  ["베이징", "Beijing", "🇨🇳", 39.9, 116.4],
+  ["방콕", "Bangkok", "🇹🇭", 13.76, 100.5],
+  ["두바이", "Dubai", "🇦🇪", 25.2, 55.27],
+  ["파리", "Paris", "🇫🇷", 48.86, 2.35],
+  ["런던", "London", "🇬🇧", 51.51, -0.13],
+  ["카이로", "Cairo", "🇪🇬", 30.04, 31.24],
+  ["뉴욕", "New York", "🇺🇸", 40.71, -74.01],
+  ["리우데자네이루", "Rio de Janeiro", "🇧🇷", -22.91, -43.17],
+  ["시드니", "Sydney", "🇦🇺", -33.87, 151.21],
 ];
 function wmo(code: number): [string, string] {
   if (code === 0) return ["☀️", "맑음"];
@@ -159,27 +180,54 @@ function skyOf(code: number): Sky {
   if (code <= 82) return "rain";
   return code <= 86 ? "snow" : "storm";
 }
+type Reading = {
+  current: { temperature_2m: number; weather_code: number; relative_humidity_2m: number; wind_speed_10m: number; time: string };
+  hourly: { time: string[]; temperature_2m: number[]; weather_code: number[] };
+  daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
+};
+const clock = (iso: string) => iso.slice(11, 16);
+
 async function weather(): Promise<FeedItem[]> {
-  const lat = CITIES.map((c) => c[2]).join(",");
-  const lon = CITIES.map((c) => c[3]).join(",");
-  const res = await get(
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`,
-  );
-  const data = (await res.json()) as {
-    current: { temperature_2m: number; weather_code: number; relative_humidity_2m: number; wind_speed_10m: number; time: string };
-    daily: { temperature_2m_max: number[]; temperature_2m_min: number[] };
-  }[];
+  const at = `latitude=${CITIES.map((c) => c[3]).join(",")}&longitude=${CITIES.map((c) => c[4]).join(",")}&timezone=auto`;
+  const [data, air] = await Promise.all([
+    get(
+      `https://api.open-meteo.com/v1/forecast?${at}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=5`,
+    ).then((r) => r.json() as Promise<Reading[]>),
+    get(`https://air-quality-api.open-meteo.com/v1/air-quality?${at}&current=pm2_5`)
+      .then((r) => r.json() as Promise<{ current?: { pm2_5?: number | null } }[]>)
+      .catch(() => []), // the forecast is still useful without it
+  ]);
   return data.map((d, i) => {
     const [icon, word] = wmo(d.current.weather_code);
-    const [name, flag] = CITIES[i];
+    const [name, en, flag] = CITIES[i];
     const temp = Math.round(d.current.temperature_2m);
     const badge = `${icon} ${temp}°`;
+    const now = Math.max(0, d.hourly.time.findIndex((t) => t > d.current.time));
+    const dust = air[i]?.current?.pm2_5;
     return {
       title: `${flag} ${name}`,
       badge,
       weather: { city: name, flag, temp, sky: skyOf(d.current.weather_code), badge },
-      sub: `${word} · 최고 ${Math.round(d.daily.temperature_2m_max[0])}° 최저 ${Math.round(d.daily.temperature_2m_min[0])}° · 습도 ${d.current.relative_humidity_2m}% · 바람 ${Math.round(d.current.wind_speed_10m)}km/h`,
-      meta: `현지 ${d.current.time.slice(11, 16)}`,
+      meta: `현지 ${clock(d.current.time)}`,
+      forecast: {
+        en,
+        word,
+        at: clock(d.current.time),
+        humidity: d.current.relative_humidity_2m,
+        wind: Math.round(d.current.wind_speed_10m),
+        sunrise: clock(d.daily.sunrise[0]),
+        sunset: clock(d.daily.sunset[0]),
+        dust: typeof dust === "number" ? Math.round(dust) : undefined,
+        hours: Array.from({ length: 8 }, (_, k) => now + k * 3).map((h) => ({ at: clock(d.hourly.time[h]), icon: wmo(d.hourly.weather_code[h])[0], temp: Math.round(d.hourly.temperature_2m[h]) })),
+        days: d.daily.time.map((date, k) => ({
+          date,
+          icon: wmo(d.daily.weather_code[k])[0],
+          word: wmo(d.daily.weather_code[k])[1],
+          max: Math.round(d.daily.temperature_2m_max[k]),
+          min: Math.round(d.daily.temperature_2m_min[k]),
+          rain: d.daily.precipitation_probability_max[k] ?? 0,
+        })),
+      },
     };
   });
 }
@@ -196,27 +244,32 @@ const CURRENCIES: [string, string, string, number][] = [
   ["CHF", "🇨🇭", "스위스 프랑", 1],
   ["THB", "🇹🇭", "태국 바트", 1],
 ];
-async function money(): Promise<{ items: FeedItem[]; date: string }> {
+async function money(): Promise<{ items: FeedItem[]; note: string }> {
   const syms = ["KRW", ...CURRENCIES.map((c) => c[0]).filter((c) => c !== "USD")].join(",");
-  let res: Response;
+  const from = new Date(Date.now() - 31 * 86400_000).toISOString().slice(0, 10);
+  let days: [date: string, rates: Record<string, number>][];
   try {
-    res = await get(`https://api.frankfurter.dev/v1/latest?base=USD&symbols=${syms}`);
+    const d = (await (await get(`https://api.frankfurter.dev/v1/${from}..?base=USD&symbols=${syms}`)).json()) as { rates: Record<string, Record<string, number>> };
+    days = Object.entries(d.rates).sort(([a], [b]) => (a < b ? -1 : 1));
+    if (!days.length) throw new Error("no rates");
   } catch {
-    res = await get(`https://api.frankfurter.app/latest?from=USD&to=${syms}`);
+    // today's numbers alone, from the older address
+    const d = (await (await get(`https://api.frankfurter.app/latest?from=USD&to=${syms}`)).json()) as { date: string; rates: Record<string, number> };
+    days = [[d.date, d.rates]];
   }
-  const d = (await res.json()) as { date: string; rates: Record<string, number> };
-  const rate = (c: string) => (c === "USD" ? 1 : d.rates[c]);
-  const items = CURRENCIES.filter(([c]) => rate(c)).map(([c, flag, name, unit]) => {
-    const krw = (d.rates.KRW / rate(c)) * unit;
+  const [date, latest] = days[days.length - 1];
+  const won = (rates: Record<string, number>, c: string) => rates.KRW / (c === "USD" ? 1 : rates[c]);
+  const items = CURRENCIES.filter(([c]) => won(latest, c) > 0).map(([c, flag, name, unit]) => {
+    const krw = won(latest, c) * unit;
     return {
       title: `${flag} ${name}`,
       badge: `${unit === 1 ? "" : unit}${c}`,
       rate: { code: c, flag, krw: krw / unit },
+      history: days.filter(([, r]) => won(r, c) > 0).map(([d, r]) => ({ date: d, krw: won(r, c) })),
       sub: `${unit.toLocaleString()} ${c} = ${krw.toLocaleString("ko-KR", { maximumFractionDigits: krw < 100 ? 2 : 0 })}원`,
-      meta: `1만원 = ${((10000 / krw) * unit).toLocaleString("ko-KR", { maximumFractionDigits: 2 })} ${c}`,
     };
   });
-  return { items, date: d.date };
+  return { items, note: `${date} 기준이에요. 실제 은행에서 바꾸는 값과는 달라요.` };
 }
 
 // ── on this day ──────────────────────────────────────────────────────
@@ -230,7 +283,7 @@ async function onThisDay(): Promise<FeedItem[]> {
   };
   return d.selected
     .sort((a, b) => b.year - a.year)
-    .slice(0, 20)
+    .slice(0, 40)
     .map((e) => ({
       title: e.text,
       badge: String(e.year),
@@ -238,6 +291,7 @@ async function onThisDay(): Promise<FeedItem[]> {
       image: e.pages.find((p) => p.thumbnail)?.thumbnail?.source,
       link: e.pages[0]?.content_urls?.desktop?.page,
       speak: `In ${e.year}, ${e.text}`,
+      foreign: true,
     }));
 }
 
@@ -247,7 +301,7 @@ async function hackerNews(): Promise<FeedItem[]> {
   const stories = await Promise.all(
     ids.map(async (id) => {
       try {
-        return (await (await get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)).json()) as { title: string; url?: string; score: number; by: string; time: number; descendants?: number };
+        return (await (await get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)).json()) as { title: string; url?: string; id: number; score: number; by: string; time: number; descendants?: number };
       } catch {
         return null;
       }
@@ -258,91 +312,103 @@ async function hackerNews(): Promise<FeedItem[]> {
     .map((s, i) => ({
       title: s.title,
       badge: String(i + 1),
-      sub: s.url ? new URL(s.url).host.replace(/^www\./, "") : "news.ycombinator.com",
-      link: s.url ?? `https://news.ycombinator.com/item?id=${ids[i]}`,
+      sub: web(s.url) ? new URL(s.url!).host.replace(/^www\./, "") : "news.ycombinator.com",
+      link: web(s.url) ?? `https://news.ycombinator.com/item?id=${s.id}`,
       meta: `▲ ${s.score} · 💬 ${s.descendants ?? 0}`,
       speak: s.title,
+      foreign: true,
     }));
 }
 
 // ── BBC (English) ────────────────────────────────────────────────────
-async function bbc(): Promise<FeedItem[]> {
-  const xml = await (await get("https://feeds.bbci.co.uk/news/world/rss.xml")).text();
+async function bbc(section: string): Promise<FeedItem[]> {
+  const xml = await (await get(`https://feeds.bbci.co.uk/${section}/rss.xml`)).text();
   return items(xml)
     .slice(0, 20)
     .map((it) => {
       const title = tag(it, "title") ?? "";
       const desc = stripHtml(tag(it, "description"));
-      return { title, sub: desc, link: tag(it, "link"), image: attr(it, "media:thumbnail", "url"), meta: ago(tag(it, "pubDate")), speak: desc ? `${title}. ${desc}` : title };
+      return { title, sub: desc, link: web(tag(it, "link")), image: web(attr(it, "media:thumbnail", "url")), meta: ago(tag(it, "pubDate")), speak: desc ? `${title}. ${desc}` : title, foreign: true };
     });
 }
 
 const GN = "hl=ko&gl=KR&ceid=KR:ko";
+type Source = Pick<Feed, "title" | "source" | "sourceUrl" | "note"> & { load: () => Promise<FeedItem[] | { items: FeedItem[]; note: string }> };
+
+const korean = (title: string, topic?: string): Source => ({
+  title,
+  source: "Google 뉴스",
+  sourceUrl: `https://news.google.com/?${GN}`,
+  load: () => googleNews(`https://news.google.com/rss${topic ? `/headlines/section/topic/${topic}` : ""}?${GN}`),
+});
+const english = (title: string, section: string, page: string): Source => ({
+  title,
+  source: "BBC",
+  sourceUrl: `https://www.bbc.co.uk/${page}`,
+  note: "🔊를 누르면 제목과 요약을 영어로 읽어 줘요. 아래 낱말도 눌러 보세요.",
+  load: () => bbc(section),
+});
+const trends = (title: string, geo: string, note?: string): Source => ({
+  title,
+  source: "Google 트렌드",
+  sourceUrl: `https://trends.google.com/trending?geo=${geo}`,
+  note,
+  load: () => googleTrends(geo),
+});
+
+const SOURCES: Record<FeedId, Source> = {
+  weather: { title: "🌤️ 세계 날씨", source: "Open-Meteo", sourceUrl: "https://open-meteo.com", load: weather },
+  money: { title: "💱 환율 정보", source: "Frankfurter (유럽중앙은행 기준환율)", sourceUrl: "https://frankfurter.dev", load: money },
+  onthisday: {
+    title: "📜 역사 속 오늘 (영어)",
+    source: "Wikipedia",
+    sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries",
+    note: "🔊를 누르면 영어로 읽어 줘요. 아래 낱말도 눌러 보세요.",
+    load: onThisDay,
+  },
+  "trend-kr": trends("🇰🇷 한국 인기 검색어", "KR"),
+  "trend-us": trends("🌎 세계 인기 검색어", "US", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
+  "trend-gb": trends("🌎 세계 인기 검색어", "GB", "영어 검색어는 🔊로 발음을 들어 볼 수 있어요."),
+  "trend-jp": trends("🌎 세계 인기 검색어", "JP"),
+  "trend-fr": trends("🌎 세계 인기 검색어", "FR"),
+  "trend-br": trends("🌎 세계 인기 검색어", "BR"),
+  "trend-tech": { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요.", load: hackerNews },
+  "news-top": korean("📰 주요 뉴스"),
+  "news-science": korean("📰 과학 뉴스", "SCIENCE"),
+  "news-tech": korean("💻 기술 뉴스", "TECHNOLOGY"),
+  "news-health": korean("📰 건강 뉴스", "HEALTH"),
+  "news-sports": korean("📰 스포츠 뉴스", "SPORTS"),
+  "news-culture": korean("📰 문화 뉴스", "ENTERTAINMENT"),
+  "news-money": korean("📰 경제 뉴스", "BUSINESS"),
+  "news-world": korean("🌍 세계 뉴스", "WORLD"),
+  "news-en": english("🇬🇧 영어 뉴스", "news/world", "news/world"),
+  "news-en-kids": english("🇬🇧 어린이 영어 뉴스", "newsround", "newsround"),
+  "news-en-science": english("🇬🇧 과학 영어 뉴스", "news/science_and_environment", "news/science_and_environment"),
+  "news-en-tech": english("🇬🇧 기술 영어 뉴스", "news/technology", "news/technology"),
+  "news-en-culture": english("🇬🇧 문화 영어 뉴스", "news/entertainment_and_arts", "news/entertainment_and_arts"),
+};
+
+/** The last good answer of each source, for when it stops answering. Lives as long as this server instance. */
+const lastGood = new Map<FeedId, Feed>();
 
 export async function loadFeed(id: FeedId): Promise<Feed> {
-  const updatedAt = new Date().toISOString();
-  switch (id) {
-    case "weather":
-      return withFallback({ title: "🌤️ 세계 날씨", source: "Open-Meteo", sourceUrl: "https://open-meteo.com" }, weather, updatedAt);
-    case "money":
-      try {
-        const m = await money();
-        return {
-          title: "💱 환율 정보",
-          source: "Frankfurter (유럽중앙은행 기준환율)",
-          sourceUrl: "https://frankfurter.dev",
-          updatedAt,
-          items: m.items,
-          note: `${m.date} 기준. 실제 은행 환전 가격과는 달라요.`,
-        };
-      } catch (err) {
-        return withFallback(
-          { title: "💱 환율 정보", source: "Frankfurter (유럽중앙은행 기준환율)", sourceUrl: "https://frankfurter.dev" },
-          () => Promise.reject(err),
-          updatedAt,
-        );
-      }
-    case "onthisday":
-      return withFallback(
-        { title: "📜 역사 속 오늘 (영어)", source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries", note: "🔊를 누르면 영어로 읽어 줘요." },
-        onThisDay,
-        updatedAt,
-      );
-    case "trend-kr":
-      return withFallback(
-        { title: "🇰🇷 한국 인기 검색어", source: "Google 트렌드", sourceUrl: "https://trends.google.co.kr/trending?geo=KR" },
-        () => googleTrends("KR"),
-        updatedAt,
-      );
-    case "trend-us":
-      return withFallback(
-        { title: "🌎 세계(미국) 인기 검색어", source: "Google Trends", sourceUrl: "https://trends.google.com/trending?geo=US", note: "영어 검색어는 🔊로 발음을 들어 볼 수 있어요." },
-        () => googleTrends("US"),
-        updatedAt,
-      );
-    case "trend-tech":
-      return withFallback(
-        { title: "💡 테크 트렌드", source: "Hacker News", sourceUrl: "https://news.ycombinator.com", note: "전 세계 개발자들이 지금 가장 많이 보는 글이에요." },
-        hackerNews,
-        updatedAt,
-      );
-    case "news-top":
-      return withFallback(
-        { title: "📰 주요 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/?hl=ko&gl=KR&ceid=KR:ko" },
-        () => googleNews(`https://news.google.com/rss?${GN}`),
-        updatedAt,
-      );
-    case "news-world":
-      return withFallback(
-        { title: "🌍 세계 뉴스", source: "Google 뉴스", sourceUrl: "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx1YlY4U0FtdHZHZ0pMVWlnQVAB?hl=ko&gl=KR&ceid=KR:ko" },
-        () => googleNews(`https://news.google.com/rss/headlines/section/topic/WORLD?${GN}`),
-        updatedAt,
-      );
-    case "news-en":
-      return withFallback(
-        { title: "🇬🇧 영어 뉴스", source: "BBC News", sourceUrl: "https://www.bbc.com/news/world", note: "🔊를 누르면 헤드라인과 요약을 영어로 읽어 줘요." },
-        bbc,
-        updatedAt,
-      );
+  const { load, ...about } = SOURCES[id];
+  try {
+    const got = await load();
+    const feed: Feed = { ...about, ...(Array.isArray(got) ? { items: got } : got), updatedAt: new Date().toISOString() };
+    if (!feed.items.length) throw new Error("nothing in it");
+    lastGood.set(id, feed);
+    return feed;
+  } catch (e) {
+    console.error("feed", id, e);
+    const kept = lastGood.get(id);
+    if (kept) return { ...kept, old: true };
+    const slow = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    return {
+      ...about,
+      updatedAt: new Date().toISOString(),
+      items: [],
+      note: slow ? "외부 정보 응답이 늦어 잠시 불러오지 못했어요. 조금 뒤 다시 열어 주세요." : "지금은 외부 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.",
+    };
   }
 }
