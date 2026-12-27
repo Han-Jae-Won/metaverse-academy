@@ -53,6 +53,62 @@ export const MIND_CARDS: MindCard[] = [
   },
 ];
 
+/** The second walk, about the people and the world around you. Walks take turns, so coming back is not the same week again. */
+export const MIND_CARDS_2: MindCard[] = [
+  {
+    title: "발밑 느끼기",
+    emoji: "👣",
+    body: ["걷는 동안 발은 땅과 수천 번 인사해요.", "뒤꿈치, 발바닥, 발가락이 차례로 닿는 것을 느껴 보세요."],
+    tryIt: "열 걸음만 아주 천천히 걸어 보세요.",
+    ask: "오늘 걸어서 갈 수 있어 좋았던 곳은?",
+  },
+  {
+    title: "하늘 보기",
+    emoji: "🌌",
+    body: ["하늘은 한 번도 같은 모습이었던 적이 없어요.", "고개를 들면 어깨도 함께 펴져요."],
+    tryIt: "창가로 가서 하늘을 열까지 세며 바라보세요.",
+    ask: "오늘 본 것 중에 예뻐서 고마웠던 것은?",
+  },
+  {
+    title: "끝까지 들어 주기",
+    emoji: "🧏",
+    body: ["누가 말할 때 우리는 벌써 대답을 생각하곤 해요.", "끝까지 들어 주는 것은 큰 선물이에요."],
+    tryIt: "오늘 한 사람의 말을 끊지 않고 끝까지 들어 보세요.",
+    ask: "오늘 내 이야기를 들어 준 사람은?",
+  },
+  {
+    title: "화가 날 때",
+    emoji: "🌋",
+    body: ["화는 나쁜 것이 아니라 ‘이건 나에게 소중해’라는 신호예요.", "숨을 세 번 쉬는 동안 뜨거움이 조금 내려가요."],
+    tryIt: "손을 배에 대고 길게 세 번 내쉬어 보세요.",
+    ask: "오늘 잘 참았거나 잘 말한 나에게 고마운 점은?",
+  },
+  {
+    title: "기다리는 시간",
+    emoji: "🚏",
+    body: ["줄을 서거나 차를 기다릴 때는 잠깐 쉬는 시간이에요.", "휴대폰을 꺼내기 전에 숨을 한 번 쉬어 보세요."],
+    tryIt: "다음에 기다릴 때 주위에서 초록색을 세 개 찾아보세요.",
+    ask: "오늘 기다린 끝에 만난 좋은 것은?",
+  },
+  {
+    title: "보이지 않는 도움",
+    emoji: "🧺",
+    body: ["깨끗한 길, 따뜻한 밥, 켜진 불 뒤에는 누군가의 일이 있어요.", "이름은 몰라도 고마워할 수 있어요."],
+    tryIt: "지금 쓰는 물건 하나를 골라 누가 만들었을지 떠올려 보세요.",
+    ask: "오늘 나를 몰래 도와준 사람은 누구일까요?",
+  },
+  {
+    title: "한 주 돌아보기",
+    emoji: "🌱",
+    body: ["일곱 날 전의 나와 지금의 나는 조금 달라요.", "작은 씨앗은 자라는 동안 티가 나지 않아요. 그래도 자라고 있어요."],
+    tryIt: "이번 주에 새로 알게 된 내 모습을 하나 떠올려 보세요.",
+    ask: "이번 산책을 마친 나에게 해 주고 싶은 말은?",
+  },
+];
+
+/** The cards of the walk you are on. `rounds` counts finished walks, and goes up the moment the seventh card is done. */
+export const deckOf = (rounds: number, finished: boolean) => ((rounds - (finished ? 1 : 0)) % 2 === 1 ? MIND_CARDS_2 : MIND_CARDS);
+
 /** Which card is open today. `days` holds the day each card of this round was finished. */
 export function mindToday(days: string[], today: string) {
   const done = Math.min(days.length, MIND_CARDS.length);

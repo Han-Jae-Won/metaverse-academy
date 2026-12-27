@@ -1,3 +1,4 @@
+import { POND, STONE_RING } from "@/lib/mindGarden";
 import type { Hall } from "@/lib/halls";
 import { LANDMARKS, LANDMARK_RADIUS, REGIONS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
 import { ANIMALS, PEN_RADIUS, penCamera, penViewPoint } from "@/lib/animals";
@@ -86,7 +87,7 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, BAND_ENTRY, 3) &&
     far(x, z, FESTIVAL_ENTRY, 5) &&
     far(x, z, [0, JETTY.to], 1.8) &&
-    !(hall.kind === "meditation" && !far(x, z, [0, 26], 6.6)) &&
+    !(hall.kind === "meditation" && !far(x, z, POND, STONE_RING + 0.9)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.8)) &&
     !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8) || distToSegment(x, z, a.pen, penCamera(a)) < 1.6));
   const lanes = villageLanes(hall.kind === "meditation");

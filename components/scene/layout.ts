@@ -6,6 +6,7 @@ import { spatial } from "@/lib/wasmSpatial";
 import { SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
 import { dinoCollision } from "@/lib/dinosaurs";
+import { POND, POND_R } from "@/lib/mindGarden";
 import { today } from "@/lib/store";
 
 export type BuildingDef = {
@@ -113,7 +114,7 @@ export function setHallLayout(hall: Hall) {
   }
   PENS.length = 0;
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
-  if (hall.kind === "meditation") PENS.push({ id: "pond", pos: [0, 26], r: 5.6 });
+  if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
   syncSpatialEngine();
 }

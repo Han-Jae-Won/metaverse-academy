@@ -9,7 +9,8 @@ import { dishesMade, useCook } from "@/lib/cook";
 import { RECIPES } from "@/lib/cookRecipes";
 import { COUNTRIES } from "@/lib/countries";
 import { HALLS, hallCourseIds } from "@/lib/halls";
-import { progressOf, streak, today, useStore } from "@/lib/store";
+import { blooms } from "@/lib/mindGarden";
+import { progressOf, today, useStore } from "@/lib/store";
 import { useTour } from "@/lib/tour";
 import { hungryOn } from "@/lib/zooKeeper";
 import { fedToday, useZooNotes } from "@/lib/zooNotes";
@@ -122,7 +123,7 @@ export function HudCard() {
             )}
             {hall.kind === "meditation" && (
               <div className="text-xs font-semibold text-slate-600">
-                명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
+                연못에 연꽃 {blooms(meditation.days)}송이 · 모두 {meditation.minutes}분
               </div>
             )}
             {hall.kind === "cooking" && (

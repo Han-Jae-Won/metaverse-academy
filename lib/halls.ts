@@ -121,7 +121,7 @@ export const HALLS: Record<HallId, Hall> = {
     id: "meditation",
     name: "명상관",
     emoji: "🧘",
-    tagline: "숨 고르기, 자연의 소리, 감사 일기로 마음 쉬기",
+    tagline: "숨 고르기, 자연의 소리, 연꽃 피는 연못에서 마음 쉬기",
     kind: "meditation",
     accent: "#6a58c4",
     card: "from-violet-400 to-indigo-600",

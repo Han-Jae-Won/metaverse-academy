@@ -17,7 +17,8 @@ import { Treasures } from "./Treasures";
 import { Monsters } from "./Monsters";
 import { RandomScenes } from "./RandomScenes";
 import { Fireworks } from "./Fireworks";
-import { MeditationGarden, Zoo } from "./Zoo";
+import { LotusPond } from "./LotusPond";
+import { Zoo } from "./Zoo";
 import { COOKING_LABEL_LIFT, CookingYard } from "./CookingYard";
 import { TourSigns } from "./TourSigns";
 import { StudyZone } from "./StudyZone";
@@ -54,6 +55,7 @@ import { DinoIsland } from "./DinoIsland";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
 import type { Hall } from "@/lib/halls";
+import { POND, POND_ENTRY, STONE_RING } from "@/lib/mindGarden";
 
 export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
   useWindowLights(lampsOn);
@@ -144,7 +146,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <LighthouseBeam lampsOn={lampsOn} />
       <Monsters />
       {hall.kind === "zoo" && <Zoo />}
-      {hall.kind === "meditation" && <MeditationGarden />}
+      {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
       {hall.kind === "tour" && <TourSigns />}
     </>
@@ -227,7 +229,7 @@ function openLawn(hall: Hall) {
     Math.hypot(x - CAMPFIRE_POS[0], z - CAMPFIRE_POS[1]) > 5 &&
     !nearPond(x, z, 1.5) &&
     VILLAGERS.every((v) => v.zone !== "village" || (Math.hypot(x - v.at[0], z - v.at[1]) > 1.2 && Math.hypot(x - v.spot[0], z - v.spot[1]) > 1.4)) &&
-    !(hall.kind === "meditation" && Math.hypot(x, z - 26) < 7.5) &&
+    !(hall.kind === "meditation" && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.6)) &&
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useTrip } from "@/components/scene/Trip";
-import { ambientOn } from "@/lib/ambient";
 import { notesPlaying } from "@/lib/bandSound";
 import { useFireworks } from "@/lib/fireworks";
 import type { Hall } from "@/lib/halls";
@@ -30,7 +29,6 @@ export function Soundscape({ kind }: { kind: Hall["kind"] }) {
       const room = roomFor({
         hidden: document.hidden,
         speaking: isSpeaking(),
-        ambient: ambientOn(),
         studying: mode === "study",
         panel,
         notes: notesPlaying(),

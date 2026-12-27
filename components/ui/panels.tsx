@@ -43,7 +43,8 @@ const TravelPanel = dynamic(() => import("./TravelPanels").then((m) => m.TravelP
 const AnimalPanel = dynamic(() => import("./ZooPanels").then((m) => m.AnimalPanel), { ssr: false });
 const ZooBookPanel = dynamic(() => import("./ZooPanels").then((m) => m.ZooBookPanel), { ssr: false });
 const BreathPanel = dynamic(() => import("./MeditationPanels").then((m) => m.BreathPanel), { ssr: false });
-const JournalPanel = dynamic(() => import("./MeditationPanels").then((m) => m.JournalPanel), { ssr: false });
+const JournalPanel = dynamic(() => import("./JournalPanel").then((m) => m.JournalPanel), { ssr: false });
+const LotusPanel = dynamic(() => import("./LotusPanel").then((m) => m.LotusPanel), { ssr: false });
 const SoundPanel = dynamic(() => import("./MeditationPanels").then((m) => m.SoundPanel), { ssr: false });
 const FeedPanel = dynamic(() => import("./FeedPanel").then((m) => m.FeedPanel), { ssr: false });
 const HallPanel = dynamic(() => import("./HallPanel").then((m) => m.HallPanel), { ssr: false });
@@ -82,6 +83,8 @@ const PackingPanel = dynamic(() => import("./PackingPanel").then((m) => m.Packin
 const RoadmapPanel = dynamic(() => import("./RoadmapPanel").then((m) => m.RoadmapPanel), { ssr: false });
 const MyRoomPanel = dynamic(() => import("./MyRoomPanel").then((m) => m.MyRoomPanel), { ssr: false });
 
+const MIND_STATUS = "🧘 명상 중";
+
 type PanelEntry = {
   /** The window. `id` is what follows the colon ("eiffel" in "landmark:eiffel"), or "" without one. */
   open?: (panel: string, hall: Hall, id: string) => ReactNode;
@@ -110,12 +113,13 @@ const PANELS: Record<string, PanelEntry> = {
   shop: { open: () => <ShopPanel /> },
   portal: { open: () => <PortalPanel />, action: "이동하기" },
   zoobook: { open: () => <ZooBookPanel /> },
-  breath: { open: () => <BreathPanel /> },
-  sound: { open: () => <SoundPanel /> },
+  breath: { open: () => <BreathPanel />, status: MIND_STATUS },
+  sound: { open: () => <SoundPanel />, status: MIND_STATUS },
   journal: { open: () => <JournalPanel /> },
   cook: { open: () => <CookPanel />, status: COOK_STATUS },
   kitchen: { open: () => <KitchenSensePanel />, status: COOK_STATUS },
   cookbook: { open: () => <CookbookPanel /> },
+  lotus: { open: () => <LotusPanel />, label: "🪷 마음 연못", action: "들여다보기" },
   "feed:": {
     open: (panel, hall, id) => <FeedPanel key={panel} id={id} fallbackTitle={hall.buildings.find((b) => b.panel === panel)?.label ?? "정보"} />,
   },

@@ -108,6 +108,30 @@ export function speakEn(text: string, rate = 0.9, on?: SpeechEvents): boolean {
   return true;
 }
 
+/** Reads Korean slowly, for guided meditation. Without a Korean voice it stays silent: the words are on the screen anyway. */
+export function speakKo(text: string, end: () => void, rate = 0.82) {
+  if (!supported()) return;
+  if (!voices.length) loadVoices();
+  const ko = voices.filter((v) => /^ko/i.test(v.lang ?? ""));
+  if (voices.length && !ko.length) return;
+  const synth = window.speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  u.rate = rate;
+  u.volume = useViewSettings.getState().speechVolume;
+  const v = ko.find((x) => /google|yuna|natural|enhanced|premium/i.test(x.name)) ?? ko[0];
+  if (v) u.voice = v;
+  u.onend = () => current === u && end();
+  current = u;
+  synth.cancel();
+  setTimeout(() => {
+    // stopped, or another line came, in the meantime
+    if (current !== u) return;
+    synth.resume();
+    synth.speak(u);
+  }, 80);
+}
+
 export function stopSpeaking() {
   current = null;
   if (supported()) window.speechSynthesis.cancel();

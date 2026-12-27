@@ -344,6 +344,11 @@ export function Minimap({ children }: { children?: ReactNode }) {
         g.beginPath();
         g.arc(X(p.pos[0]), Z(p.pos[1]), p.r * s, 0, Math.PI * 2);
         g.fill();
+        if (p.id === "pond") {
+          g.font = "11px sans-serif";
+          g.fillStyle = "#0f172a";
+          g.fillText("🪷", X(p.pos[0]), Z(p.pos[1]));
+        }
         const a = ANIMALS.find((x) => x.id === p.id);
         if (a) {
           g.font = "10px sans-serif";

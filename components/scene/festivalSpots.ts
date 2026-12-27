@@ -1,4 +1,5 @@
 import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
+import { POND, STONE_RING } from "@/lib/mindGarden";
 import { PIECES } from "@/lib/festival";
 import { VILLAGERS } from "@/lib/storyChapters";
 import { clearOfTransit } from "@/lib/world/map";
@@ -8,7 +9,7 @@ import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_E
 /** Middles of things that differ per hall or open a window; pieces keep away so walking up never does two things. */
 const KEEP_AWAY: [number, number, number][] = [
   ...ANIMALS.flatMap((a): [number, number, number][] => [[...a.pen, PEN_RADIUS + 1.4], [...penViewPoint(a), 3.4]]),
-  [0, 26, 7.4], // pond of the meditation hall
+  [...POND, STONE_RING + 1], // pond of the meditation hall
   ...[BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, FISHING_ENTRY, GUESTBOOK_POS].map((p): [number, number, number] => [...p, 4.2]),
   [...STUDY_ZONE_POS, 6],
   [...CAMPFIRE_POS, 5],
