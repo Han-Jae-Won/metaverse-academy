@@ -54,7 +54,7 @@ type Actions = {
 };
 
 /** Counters that are learning, not just play. Lessons, monsters, exams and field missions call `learn` themselves. */
-const LEARNING = new Set<Counter>(["book", "pizza", "lab", "story"]);
+const LEARNING = new Set<Counter>(["book", "pizza", "lab", "story", "ai"]);
 
 const initial: RetentionState = {
   xp: 0,

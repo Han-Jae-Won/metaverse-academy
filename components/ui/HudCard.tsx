@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
+import { AI_MISSIONS } from "@/lib/aiLessons";
+import { useAiNotes } from "@/lib/aiNotes";
 import { ANIMALS } from "@/lib/animals";
 import { courseList, useContent } from "@/lib/content-client";
 import { HALLS, hallCourseIds } from "@/lib/halls";
@@ -27,6 +29,7 @@ export function HudCard() {
   const certs = useStore((s) => s.certificates);
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
+  const aiDone = useAiNotes((s) => s.done.length);
   const setPanel = useStore((s) => s.setPanel);
   const hall = HALLS[useStore((s) => s.hallId)];
   const [editingName, setEditingName] = useState(false);
@@ -110,6 +113,17 @@ export function HudCard() {
             {hall.kind === "meditation" && (
               <div className="text-xs font-semibold text-slate-600">
                 명상 연속 {streak(meditation.days)}일 · 모두 {meditation.minutes}분
+              </div>
+            )}
+            {hall.kind === "ai" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>AI관 활동</span>
+                  <span>
+                    {aiDone} / {AI_MISSIONS.length}
+                  </span>
+                </div>
+                <ProgressBar value={aiDone / AI_MISSIONS.length} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}

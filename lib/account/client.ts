@@ -22,6 +22,7 @@ import { useMindWalk } from "../mindWalk";
 import { useTrainNotes } from "../trainNotes";
 import { useZooNotes } from "../zooNotes";
 import { useDino } from "../dinoPlay";
+import { useAiNotes } from "../aiNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
 import { restoring } from "./restoring";
@@ -81,6 +82,7 @@ const STORES = {
   train: useTrainNotes,
   festival: useFestival,
   dino: useDino,
+  ai: useAiNotes,
 } satisfies Record<Section, unknown>;
 type AnyStore = {
   getState: () => object;
