@@ -77,6 +77,13 @@ export const STUDY_SEATS: { id: string; pos: [number, number]; yaw: number }[] =
 
 /** Vegetable beds of the cooking hall, west of the walk to its north building. */
 export const GARDEN_BEDS: [number, number][] = [-17.8, -15.1, -12.4].map((z) => [-4.6, z]);
+/** Regular solids of the math hall, on stands where the cooking hall has its beds. */
+export const SOLID_STANDS: [number, number][] = [[-3.7, -12.2], [-5.7, -13.7], [-3.7, -15.2], [-5.7, -16.7], [-3.7, -18.2]];
+/** The everyday-maths stall of the math hall, and where you stand in front of it. */
+export const LIFE_POS: [number, number] = NEWS_POS;
+export const LIFE_ENTRY: [number, number] = [NEWS_POS[0], NEWS_POS[1] + 2.9];
+/** Halls with something on that lawn. */
+export const hasGarden = (hall: Hall) => hall.kind === "cooking" || hall.kind === "math";
 /** On the beds, or close enough to be in their way. */
 export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(([bx, bz]) => Math.abs(x - bx) < 1.65 + gap && Math.abs(z - bz) < 0.85 + gap);
 
@@ -124,6 +131,8 @@ export function setHallLayout(hall: Hall) {
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });
+  if (hall.kind === "math") for (const pos of SOLID_STANDS) PENS.push({ id: "solid", pos, r: 0.65 });
+  if (hall.kind === "math") for (const dx of [-1.3, 0, 1.3]) PENS.push({ id: "mart", pos: [LIFE_POS[0] + dx, LIFE_POS[1]], r: 1.1 });
   if (hall.kind === "ai") {
     PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 }, { id: "yard", pos: POND, r: POND_R });
     for (const dx of [-1.6, 0, 1.6]) PENS.push({ id: "screen", pos: [NEWS_POS[0] + dx, NEWS_POS[1]], r: 0.8 });

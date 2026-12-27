@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Star, Volume2 } from "lucide-react";
 import { blip } from "@/lib/ambient";
+import { goToHall } from "@/lib/arrival";
 import { LEVELS, PAID_SHIFTS, shiftsToday, usePizza, type ShiftResult } from "@/lib/pizza";
 import { CUSTOMERS, MONEY, TOPPING_NAME, checkChange, checkPizza, newShift, orderEn, pizzaStars, pointsFor, won, type LevelId, type Order, type Topping, type Verdict } from "@/lib/pizzaMath";
 import { speakEn } from "@/lib/speech";
+import { useStore } from "@/lib/store";
 import { Button, Modal } from "./Modal";
 import { Customer, MathText, Money, PizzaPicture } from "./PizzaArt";
 import { English, ListenBar } from "./Listen";
@@ -16,6 +18,8 @@ export function PizzaPanel() {
   const best = usePizza((s) => s.best);
   const served = usePizza((s) => s.served);
   const shifts = usePizza(shiftsToday);
+  const hallId = useStore((s) => s.hallId);
+  const setPanel = useStore((s) => s.setPanel);
   if (level) return <Shift key={level} level={level} onExit={() => setLevel(null)} />;
   return (
     <Modal title="피자 가게">
@@ -38,6 +42,16 @@ export function PizzaPanel() {
         {served > 0 && `지금까지 손님 ${served}명 · `}
         {shifts < PAID_SHIFTS ? `오늘 코인 받는 장사 ${PAID_SHIFTS - shifts}번 남음` : "오늘 코인은 다 받았어요"}
       </p>
+      <button
+        onClick={() => (hallId === "math" ? setPanel("math:number") : goToHall("math", null))}
+        className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-left transition hover:bg-slate-200"
+      >
+        <span className="text-2xl">🧮</span>
+        <span className="min-w-0">
+          <span className="block font-bold text-ink">수학관으로 가기</span>
+          <span className="block break-keep text-sm text-slate-600">장보기, 약속 시간, 24 만들기, 쌓기나무까지 수학 놀이 9가지</span>
+        </span>
+      </button>
     </Modal>
   );
 }

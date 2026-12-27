@@ -28,6 +28,7 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
   };
 
   const openAi = (p: string) => (hallId === "ai" ? openPanel(p) : goToHall("ai", null));
+  const openMath = (p: string) => (hallId === "math" ? openPanel(p) : goToHall("math", null));
 
   const rows: Row[] = [
     {
@@ -58,6 +59,16 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         },
         { emoji: "🚆", title: "기차 명령 놀이", sub: "코드로 기차 운전", color: "from-slate-600 to-slate-800", go: () => openPanel("train") },
         { emoji: "🧪", title: "과학 실험실", sub: "화산 · 공 굴리기 · 화분", color: "from-teal-500 to-emerald-600", go: () => openPanel("lab") },
+      ],
+    },
+    {
+      label: "수학",
+      cards: [
+        { emoji: "🛒", title: "생활 수학", sub: "장보기 · 약속 시간 · 나눠 내기", color: "from-emerald-600 to-teal-800", go: () => openMath("math:life") },
+        { emoji: "🧮", title: "수 놀이", sub: "24 만들기 · 저울과 상자", color: "from-fuchsia-600 to-purple-800", go: () => openMath("math:number") },
+        { emoji: "📐", title: "도형 놀이", sub: "거울 그림 · 쌓기나무", color: "from-cyan-700 to-sky-900", go: () => openMath("math:shape") },
+        { emoji: "🎲", title: "규칙과 확률", sub: "빈칸 찾기 · 300번 실험", color: "from-amber-600 to-orange-800", go: () => openMath("math:think") },
+        { emoji: "🍕", title: "피자 가게 수학", sub: "분수 · 거스름돈", color: "from-orange-500 to-amber-600", go: () => openPanel("pizza") },
       ],
     },
     {
