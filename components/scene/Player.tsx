@@ -60,6 +60,8 @@ export const faceRequest: { current: [number, number] | null } = { current: null
 
 /** Rings of the AI hall. */
 const AI_SPOTS: [string, [number, number]][] = [["ai:play", POND_ENTRY], ["ai:robot", ROBOT_ENTRY], ["ai:now", NEWS_ENTRY]];
+/** The same places in the coding hall. */
+const CODE_SPOTS: [string, [number, number]][] = [["code:turtle", POND_ENTRY], ["code:modules", ROBOT_ENTRY], ["code:algo", NEWS_ENTRY]];
 export const NOTICE_BOARD: [number, number] = [3.5, 8];
 export const SPAWN: [number, number] = [0, 13];
 
@@ -540,7 +542,7 @@ export function Player() {
       // close enough to be past the roof of the building to the south
       farOffset.set(-1.2, 6.6, 11);
       lookAt.set(-1.2, 1.9, -3);
-    } else if (st.nearby === "lotus" || st.nearby === "ai:play") {
+    } else if (st.nearby === "lotus" || st.nearby === "ai:play" || st.nearby === "code:turtle") {
       // the pond or playground is between you and the camera, so step back and look down at it
       farOffset.set(0, tall ? 15 : 12, tall ? 26 : 22);
       lookAt.set(0, 0, tall ? 6 : 6.5);
@@ -593,8 +595,8 @@ export function Player() {
       }
     }
     if (!near && PENS.some((p) => p.id === "pond") && !useGardenWalk.getState().on && Math.hypot(POND_ENTRY[0] - pos.current[0], POND_ENTRY[1] - pos.current[1]) < 2) near = "lotus";
-    if (!near && PENS.some((p) => p.id === "yard")) {
-      for (const [id, [x, z]] of AI_SPOTS) if (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.8) near = id;
+    if (!near && PENS.some((p) => p.id === "yard" || p.id === "drawing")) {
+      for (const [id, [x, z]] of st.hallId === "coding" ? CODE_SPOTS : AI_SPOTS) if (Math.hypot(x - pos.current[0], z - pos.current[1]) < 1.8) near = id;
     }
     if (!near && PENS.some((p) => p.id === "shelf") && Math.hypot(SHARE_ENTRY[0] - pos.current[0], SHARE_ENTRY[1] - pos.current[1]) < 1.8) near = "guide";
     if (!near && PENS.some((p) => p.id === "mart") && Math.hypot(LIFE_ENTRY[0] - pos.current[0], LIFE_ENTRY[1] - pos.current[1]) < 2) near = "math:life";

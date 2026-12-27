@@ -17,7 +17,7 @@ type Row = {
   cards: Card[];
 };
 
-/** Netflix-style horizontal card rows grouped into 영어 · 파이썬 · AI · 놀기 · 꾸미기. */
+/** Netflix-style horizontal card rows grouped into 영어 · 코딩 · AI · 놀기 · 꾸미기. */
 export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
   const setPanel = useStore((s) => s.setPanel);
   const hallId = useStore((s) => s.hallId);
@@ -50,15 +50,18 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
       ],
     },
     {
-      label: "파이썬",
+      label: "코딩",
       cards: [
         {
           emoji: "💻",
-          title: "파이썬 강의",
-          sub: "첫걸음 · 놀이 프로젝트",
+          title: "코딩 강의",
+          sub: "파이썬 · 알고리즘 · SQL",
           color: "from-emerald-600 to-cyan-700",
           go: () => (hallId === "coding" ? openPanel("course") : goToHall("coding", { kind: "course", start: null })),
         },
+        { emoji: "🐢", title: "거북이 그림 공방", sub: "파이썬으로 그림 그리기", color: "from-green-700 to-emerald-900", go: () => openPanel("code:turtle") },
+        { emoji: "📊", title: "눈으로 보는 알고리즘", sub: "정렬 · 탐색 · 길 찾기", color: "from-amber-700 to-orange-900", go: () => openPanel("code:algo") },
+        { emoji: "📦", title: "파이썬 모듈 책장", sub: "오픈소스 모듈 18가지 소개", color: "from-sky-700 to-indigo-900", go: () => openPanel("code:modules") },
         { emoji: "🚆", title: "기차 명령 놀이", sub: "코드로 기차 운전", color: "from-slate-600 to-slate-800", go: () => openPanel("train") },
         { emoji: "🧪", title: "과학 실험실", sub: "화산 · 공 굴리기 · 화분", color: "from-teal-500 to-emerald-600", go: () => openPanel("lab") },
       ],

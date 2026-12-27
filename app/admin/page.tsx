@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { COURSE_IDS, DEFAULT_CONTENT, normalizeContent, validateContent, type Content } from "@/lib/content";
 import { ReportsTab } from "@/components/ui/ReportsTab";
-import { courseKind, type Course, type CourseId, type Lesson, type QuizQuestion } from "@/lib/courses";
+import { courseKind, courseLanguage, type Course, type CourseId, type Lesson, type QuizQuestion } from "@/lib/courses";
 import { SetupCheck } from "./SetupCheck";
 
 type Mutator = (fn: (draft: Content) => void) => void;
@@ -313,7 +313,7 @@ function SettingsEditor({ draft, mutate, onReset }: { draft: Content; mutate: Mu
 
 function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mutate: Mutator }) {
   const [open, setOpen] = useState<string | null>(null);
-  const prefix = { english: "en", "english-talk": "et", "english-grammar": "eg", "english-toeic": "to", python: "py", "python-play": "pp" }[id];
+  const prefix = { english: "en", "english-talk": "et", "english-grammar": "eg", "english-toeic": "to", python: "py", "python-play": "pp", algorithm: "al", sql: "sq" }[id];
   const kind = courseKind(id);
   const at = (fn: (c: Course) => void) => mutate((d) => fn(d.courses[id]));
 
@@ -347,7 +347,7 @@ function CourseEditor({ id, course, mutate }: { id: CourseId; course: Course; mu
                   id: lid,
                   title: `${c.lessons.length + 1}강. 새 강의`,
                   body: ["여기에 설명을 적어 주세요."],
-                  ...(kind === "python" ? { code: 'print("안녕하세요")' } : { examples: [] }),
+                  ...(kind === "python" ? { code: courseLanguage(id) === "sql" ? "SELECT * FROM animals;" : 'print("안녕하세요")' } : { examples: [] }),
                   quiz: [{ q: "새 문제", choices: ["보기 1", "보기 2", "보기 3"], answer: 0 }],
                 }),
               );
@@ -494,7 +494,7 @@ function LessonEditor({ courseId, lesson, update }: { courseId: CourseId; lesson
               <Field label="시작 코드">
                 <textarea rows={4} className={monoCls} value={lesson.practice.starter} onChange={(e) => update((l) => void (l.practice!.starter = e.target.value))} />
               </Field>
-              <Field label="기대 출력" hint="줄 앞뒤 공백은 무시하고 비교해요">
+              <Field label="기대 출력" hint={courseLanguage(courseId) === "sql" ? "마지막 표의 줄이에요. 값 사이에는 | 를 써요. 예: 콩이 | 5" : "줄 앞뒤 공백은 무시하고 비교해요"}>
                 <textarea
                   rows={2}
                   className={monoCls}
