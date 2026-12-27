@@ -18,7 +18,7 @@ import { GOLF_STATUS } from "@/lib/leisure";
 import { PIZZA_STATUS } from "@/lib/pizza";
 import { RETRO_STATUS } from "@/lib/retro";
 import { CLEANUP_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
-import { DINO_STATUS, FOSSIL_STATUS } from "@/lib/dinoPlay";
+import { DINO_STATUS, FOSSIL_STATUS, NEST_STATUS, TRACK_STATUS } from "@/lib/dinoPlay";
 import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
 import { villagerOf, type VillagerId } from "@/lib/storyChapters";
@@ -57,6 +57,8 @@ const SeaCleanPanel = dynamic(() => import("./SeaCleanPanel").then((m) => m.SeaC
 const DinoPanel = dynamic(() => import("./DinoPanels").then((m) => m.DinoPanel), { ssr: false });
 const DinoBookPanel = dynamic(() => import("./DinoPanels").then((m) => m.DinoBookPanel), { ssr: false });
 const FossilPanel = dynamic(() => import("./DinoPanels").then((m) => m.FossilPanel), { ssr: false });
+const HatcheryPanel = dynamic(() => import("./DinoNestPanels").then((m) => m.HatcheryPanel), { ssr: false });
+const TrackPanel = dynamic(() => import("./DinoNestPanels").then((m) => m.TrackPanel), { ssr: false });
 const BandPanel = dynamic(() => import("./BandPanel").then((m) => m.BandPanel), { ssr: false });
 const FishBookPanel = dynamic(() => import("./FishBookPanel").then((m) => m.FishBookPanel), { ssr: false });
 const RetroPanel = dynamic(() => import("./RetroPanel").then((m) => m.RetroPanel), { ssr: false });
@@ -153,6 +155,8 @@ const PANELS: Record<string, PanelEntry> = {
   "dino:": { open: (_p, _h, id) => <DinoPanel id={id} />, label: (id) => emojiName(dinoOf(id)), action: "관찰하기", status: DINO_STATUS },
   dinobook: { open: () => <DinoBookPanel />, label: "🦕 공룡 도감", action: "열기", status: DINO_STATUS },
   fossil: { open: () => <FossilPanel />, label: "🦴 화석 발굴터", action: "발굴하기", status: FOSSIL_STATUS },
+  eggs: { open: () => <HatcheryPanel />, label: "🥚 공룡 알 부화장", action: "알 돌보기", status: NEST_STATUS },
+  "track:": { open: (panel, _h, id) => <TrackPanel key={panel} index={Number(id)} />, label: "🐾 수상한 발자국", action: "살펴보기", status: TRACK_STATUS },
   golf: { open: () => <GolfPanel />, label: "⛳ 파크 골프", action: "치기", status: GOLF_STATUS },
   "golf:": { open: () => <GolfPanel />, label: (hole) => `⛳ ${hole}번 홀에서`, action: "치기", status: GOLF_STATUS },
 

@@ -4,6 +4,8 @@ import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
 import { CLUBHOUSE, GOLF_ENTRY, PARK_LANES, PITCH, TRAMPOLINES, inMaze } from "@/lib/park";
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR, distToSegment, villageLanes, zoneOf, type Vec2, type ZoneId } from "@/lib/world/map";
 import { SURF_ENTRY } from "@/lib/sea";
+import { TRACK_SPOTS } from "@/lib/dinoNest";
+import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, STUDY_ZONE_POS, doorPoint } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
@@ -159,9 +161,19 @@ function dinoLamps(): Lamp[] {
         [319, -303],
         [327.5, -315.5],
       ],
+      [
+        [313, -237],
+        [326, -223.5],
+        [346, -211],
+        [367, -221],
+        [384, -238],
+      ],
     ],
     16,
     (x, z) =>
+      DINO_CLEARINGS.every(([cx, cz, r]) => !(Math.hypot(x - cx, z - cz) < r)) &&
+      DINOSAURS.every((d) => far(x, z, d.view, 2.4)) &&
+      TRACK_SPOTS.every((t) => far(x, z, t.at, 3)) &&
       clearOfTransit(x, z, 2) &&
       Math.hypot(x - zone.pos[0], z - zone.pos[1]) < coastR(zone, Math.atan2(z - zone.pos[1], x - zone.pos[0])) - 9,
   );

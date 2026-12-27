@@ -17,17 +17,22 @@ import {
   DINOSAURS,
   DINO_CAMP_POS,
   DINO_CENTER,
+  DINO_CLEARINGS,
   DINO_LANES,
   FOSSIL_ENTRY,
   LAGOON_POS,
   LAGOON_RADIUS,
   VOLCANO_POS,
   VOLCANO_RADIUS,
+  type DinoId,
   type Dinosaur,
 } from "@/lib/dinosaurs";
+import { TRACK_SPOTS } from "@/lib/dinoNest";
+import { useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { movingSolids } from "@/lib/traffic";
 import { clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
+import { BoneGate, DinoFlowers, Footprints, Geysers, Hatchery, PachyDuel } from "./DinoExtras";
 import { dinoSkinMat, RealisticDino } from "./DinoModels";
 import { Hubs, Land, Lanes, NearLabel } from "./Islands";
 import { Kit } from "./kit";
@@ -241,6 +246,59 @@ function DinoDeck({ d }: { d: Dinosaur }) {
   );
 }
 
+const SPEED: Partial<Record<DinoId, number>> = { raptor: 2.6, gallimimus: 4.2, brachio: 0.85, ankylo: 1, therizino: 0.8, trex: 1.55 };
+const GIRTH: Partial<Record<DinoId, number>> = { brachio: 2.4, raptor: 1.1, gallimimus: 1.1 };
+
+/** Companions that keep their place beside the one that leads: sideways, behind, size. Calmer graphics draw only the first. */
+const HERDS: Partial<Record<DinoId, [side: number, back: number, scale: number][]>> = {
+  parasauro: [
+    [2.6, 2.2, 0.42],
+    [-3.6, 2.6, 0.86],
+  ],
+  gallimimus: [
+    [2.4, 2.2, 0.9],
+    [-2.3, 2.8, 0.95],
+    [0.4, 5, 0.6],
+  ],
+  triceratops: [[2.8, 1.8, 0.4]],
+  raptor: [[-1.9, 1.8, 0.92]],
+};
+
+type Walk = { x: number; z: number; yaw: number };
+
+function Companion({ kind, id, lead, spot: [side, back, scale], speed, seed }: { kind: DinoId; id: string; lead: { current: Walk }; spot: [number, number, number]; speed: number; seed: number }) {
+  const group = useRef<Group>(null);
+  const movingRef = useRef(0);
+  const st = useRef<Walk | null>(null);
+  useEffect(() => () => void movingSolids.delete(id), [id]);
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
+    const { x, z, yaw } = lead.current;
+    const tx = x + Math.cos(yaw) * side - Math.sin(yaw) * back;
+    const tz = z - Math.sin(yaw) * side - Math.cos(yaw) * back;
+    const s = (st.current ??= { x: tx, z: tz, yaw });
+    const d = Math.hypot(tx - s.x, tz - s.z);
+    // set off only when left behind, then hurry a little to catch up
+    const go = d > (movingRef.current > 0.3 ? 0.35 : 1.1);
+    if (go) {
+      const diff = Math.atan2(tx - s.x, tz - s.z) - s.yaw;
+      s.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * Math.min(1, dt * 3.5);
+      const v = Math.min(speed * 1.35, d * 1.6) * Math.max(0.3, Math.cos(diff));
+      s.x += Math.sin(s.yaw) * v * dt;
+      s.z += Math.cos(s.yaw) * v * dt;
+    }
+    movingRef.current += ((go ? 1 : 0) - movingRef.current) * Math.min(1, dt * 5);
+    group.current?.position.set(s.x, 0, s.z);
+    if (group.current) group.current.rotation.y = s.yaw;
+    movingSolids.set(id, [[s.x, s.z, (GIRTH[kind] ?? 1.85) * scale]]);
+  });
+  return (
+    <group ref={group} scale={scale}>
+      <RealisticDino kind={kind} movingRef={movingRef} seed={seed} />
+    </group>
+  );
+}
+
 function RoamingLandDino({ d, index }: { d: Dinosaur; index: number }) {
   const group = useRef<Group>(null);
   const movingRef = useRef(0);
@@ -254,9 +312,10 @@ function RoamingLandDino({ d, index }: { d: Dinosaur; index: number }) {
     rnd: 1337 + index * 9173,
   });
 
-  const speed =
-    d.id === "raptor" ? 2.6 : d.id === "brachio" ? 0.85 : d.id === "ankylo" ? 1.0 : d.id === "trex" ? 1.55 : 1.25;
-  const bodyRadius = d.id === "brachio" ? 2.4 : d.id === "raptor" ? 1.1 : 1.85;
+  const speed = SPEED[d.id] ?? 1.25;
+  const bodyRadius = GIRTH[d.id] ?? 1.85;
+  const calm = useGraphics((s) => s.quality) === "low";
+  const herd = (HERDS[d.id] ?? []).slice(0, calm ? 1 : undefined);
 
   useEffect(() => {
     const key = `dino-${d.id}`;
@@ -284,7 +343,7 @@ function RoamingLandDino({ d, index }: { d: Dinosaur; index: number }) {
       } else {
         const want = Math.atan2(dx, dz);
         const diff = Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw));
-        s.yaw += diff * Math.min(1, dt * (d.id === "raptor" ? 4.5 : 2.2));
+        s.yaw += diff * Math.min(1, dt * (speed > 2 ? 4.5 : 2.2));
         const forward = Math.max(0.25, Math.cos(diff));
         s.x += Math.sin(s.yaw) * speed * forward * dt;
         s.z += Math.cos(s.yaw) * speed * forward * dt;
@@ -303,6 +362,9 @@ function RoamingLandDino({ d, index }: { d: Dinosaur; index: number }) {
       <group ref={group} position={[d.home[0], 0, d.home[1]]}>
         <RealisticDino kind={d.id} movingRef={movingRef} seed={index + 1} />
       </group>
+      {herd.map((spot, i) => (
+        <Companion key={i} kind={d.id} id={`dino-${d.id}-${i}`} lead={st} spot={spot} speed={speed} seed={index * 5 + i + 30} />
+      ))}
       <DinoDeck d={d} />
     </group>
   );
@@ -363,6 +425,8 @@ function PrehistoricScenery() {
       if (Math.hypot(x - VOLCANO_POS[0], z - VOLCANO_POS[1]) < VOLCANO_RADIUS + 4) return false;
       if (Math.hypot(x - LAGOON_POS[0], z - LAGOON_POS[1]) < LAGOON_RADIUS + 3.2) return false;
       if (Math.hypot(x - DINO_CAMP_POS[0], z - DINO_CAMP_POS[1]) < 8.5) return false;
+      if (DINO_CLEARINGS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + pad - 1)) return false;
+      if (TRACK_SPOTS.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 4.6)) return false;
       if (DINO_LANES.some((line) => line.some((p, i) => i > 0 && distToSegment(x, z, line[i - 1], p) < 2.8))) return false;
       if (
         DINOSAURS.some(
@@ -433,6 +497,8 @@ function PrehistoricScenery() {
   );
 }
 
+const PARASAURO = DINOSAURS.find((d) => d.id === "parasauro")!;
+
 /** Prehistoric Dinosaur Island, mounted when the player approaches zone "dino". */
 export function DinoIsland({ lampsOn }: { lampsOn: boolean }) {
   const zone = zoneOf("dino");
@@ -445,9 +511,19 @@ export function DinoIsland({ lampsOn }: { lampsOn: boolean }) {
       <PrehistoricLagoon />
       <BaseCamp lampsOn={lampsOn} />
       <PrehistoricScenery />
+      <BoneGate />
+      <Geysers />
+      <DinoFlowers at={PARASAURO.home} r={PARASAURO.roam + 3} />
+      <Hatchery />
+      <Footprints />
       {DINOSAURS.map((d, i) =>
         d.id === "pteranodon" ? (
           <SoaringPteranodons key={d.id} d={d} />
+        ) : d.id === "pachy" ? (
+          <group key={d.id}>
+            <PachyDuel d={d} />
+            <DinoDeck d={d} />
+          </group>
         ) : (
           <RoamingLandDino key={d.id} d={d} index={i} />
         ),

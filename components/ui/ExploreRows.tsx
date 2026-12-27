@@ -60,7 +60,7 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
     {
       label: "놀기",
       cards: [
-        { emoji: "🦖", title: "공룡섬 탐험", sub: "공룡 8종 · 화석 발굴", color: "from-amber-700 to-stone-800", go: () => openPanel("dinobook") },
+        { emoji: "🦖", title: "공룡섬 탐험", sub: "공룡 12종 · 알 부화 · 발자국", color: "from-amber-700 to-stone-800", go: () => openPanel("dinobook") },
         { emoji: "🎮", title: "미니게임", sub: "10종 게임으로 코인", color: "from-rose-500 to-pink-600", go: () => openPanel("games") },
         { emoji: "🤿", title: "산호초 스노클링", sub: "바다 생물 10종 + 영어", color: "from-teal-500 to-cyan-600", go: () => openPanel("snorkel") },
         { emoji: "🏊", title: "바다 수영", sub: "부표 관문 리듬 레이스", color: "from-sky-500 to-blue-600", go: () => openPanel("swim") },

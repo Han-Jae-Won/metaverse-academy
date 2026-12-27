@@ -23,7 +23,7 @@ import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { festivalSpots } from "@/components/scene/festivalSpots";
 import { festivalOn } from "@/lib/festival";
 import { foundToday, useFestival } from "@/lib/festivalNotes";
-import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, LAGOON_POS, LAGOON_RADIUS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
+import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, GEYSERS, LAGOON_POS, LAGOON_RADIUS, NEST_POS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
 
 const SIZE = 164; // css px
 /** World units from the map centre (you) to its edge. The world is big, so the map follows you. */
@@ -147,6 +147,8 @@ export function Minimap({ children }: { children?: ReactNode }) {
         g.font = "12px sans-serif";
         g.fillText("⛺", X(DINO_CAMP_POS[0]), Z(DINO_CAMP_POS[1]));
         g.fillText("🦴", X(FOSSIL_ENTRY[0]), Z(FOSSIL_ENTRY[1]));
+        g.fillText("🥚", X(NEST_POS[0]), Z(NEST_POS[1]));
+        g.fillText("♨️", X(GEYSERS[0][0]), Z(GEYSERS[0][1]));
         for (const d of DINOSAURS) g.fillText(d.emoji, X(d.home[0]), Z(d.home[1]));
       }
       // landmarks
