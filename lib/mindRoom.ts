@@ -46,13 +46,13 @@ export const minutesDone = (seconds: number) => Math.floor(seconds / 60);
 export type MixSound = { id: string; name: string; emoji: string; gain: number; clip?: string; every?: [number, number] };
 /** `gain` evens out the recordings, so the same setting sounds about as loud for each. */
 export const MIX_SOUNDS = [
-  { id: "rain", name: "빗소리", emoji: "🌧️", gain: 0.4 },
-  { id: "waves", name: "파도", emoji: "🌊", gain: 0.8, clip: "beach" },
-  { id: "birds", name: "숲속 새", emoji: "🌲", gain: 1.8, clip: "village-day" },
-  { id: "stream", name: "시냇물", emoji: "🏞️", gain: 1, clip: "garden" },
-  { id: "campfire", name: "모닥불", emoji: "🔥", gain: 1.4, clip: "campfire" },
-  { id: "night", name: "풀벌레", emoji: "🦗", gain: 1, clip: "night" },
-  { id: "leaves", name: "나뭇잎 바람", emoji: "🍃", gain: 1.2, clip: "windmill" },
+  { id: "rain", name: "빗소리", emoji: "🌧️", gain: 0.3 },
+  { id: "waves", name: "파도", emoji: "🌊", gain: 1.1, clip: "beach" },
+  { id: "birds", name: "숲속 새", emoji: "🌲", gain: 1.1, clip: "village-day" },
+  { id: "stream", name: "시냇물", emoji: "🏞️", gain: 1.1, clip: "garden" },
+  { id: "campfire", name: "모닥불", emoji: "🔥", gain: 2, clip: "campfire" },
+  { id: "night", name: "풀벌레", emoji: "🦗", gain: 1.1, clip: "night" },
+  { id: "leaves", name: "나뭇잎 바람", emoji: "🍃", gain: 1.1, clip: "windmill" },
   { id: "bowl", name: "싱잉볼", emoji: "🔔", gain: 0.6, clip: "s-bowl", every: [9, 13] },
   { id: "chime", name: "풍경", emoji: "🎐", gain: 0.6, clip: "s-chime", every: [7, 14] },
 ] as const satisfies readonly MixSound[];
