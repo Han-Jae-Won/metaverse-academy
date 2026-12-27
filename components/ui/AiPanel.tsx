@@ -4,7 +4,11 @@ import { useState, type ComponentType } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import { AI_MISSIONS, AI_ROOMS, missionOf, type AiMissionId, type AiRoom } from "@/lib/aiLessons";
 import { AI_ALL_BONUS, AI_REWARD, useAiNotes } from "@/lib/aiNotes";
+import { partsAt } from "@/lib/myRobot";
+import { useStore } from "@/lib/store";
+import { AiNow, NewsLesson } from "./AiNews";
 import type { ActivityProps } from "./AiParts";
+import { DogLesson, RpsLesson, TwentyLesson } from "./AiPlay";
 import { DrawLesson, FruitLesson } from "./AiTeach";
 import { AskLesson, CheckLesson, SecretLesson } from "./AiUse";
 import { MixLesson, NextLesson } from "./AiWords";
@@ -19,6 +23,10 @@ const ACTIVITIES: Record<AiMissionId, ComponentType<ActivityProps>> = {
   ask: AskLesson,
   check: CheckLesson,
   secret: SecretLesson,
+  dog: DogLesson,
+  rps: RpsLesson,
+  twenty: TwentyLesson,
+  news: NewsLesson,
 };
 
 /** One building of the AI hall: a list of activities, the activity itself, and what it taught. */
@@ -56,6 +64,10 @@ export function AiPanel({ room }: { room: AiRoom }) {
         <p className="mt-4 break-keep text-sm text-slate-600">
           처음 마치면 코인 {AI_REWARD}개, AI관 활동 {AI_MISSIONS.length}가지를 모두 마치면 {AI_ALL_BONUS}개를 더 받아요. 지금까지 {done.length}가지를 마쳤어요.
         </p>
+        <Button variant="ghost" onClick={() => useStore.getState().setPanel("ai:robot")} className="mt-3 min-h-12 w-full">
+          내 로봇 꾸미기
+        </Button>
+        {room === "now" && <AiNow />}
       </Modal>
     );
 
@@ -88,6 +100,9 @@ export function AiPanel({ room }: { room: AiRoom }) {
           <p className="mt-3 text-sm font-semibold text-amber-800">
             {coins > 0 ? `코인 +${coins}${coins > AI_REWARD ? " (AI관 활동을 모두 마친 보너스)" : ""}` : "이미 마친 활동이라 코인은 없어요"}
           </p>
+          {coins > 0 && partsAt(done.length).length > 0 && (
+            <p className="mt-1 break-keep text-sm font-semibold text-accent">내 로봇의 새 부품이 열렸어요: {partsAt(done.length).map((p) => p.name).join(", ")}</p>
+          )}
           <Button onClick={leave} className="mt-4 min-h-14 w-full text-lg">
             다른 활동 보기
           </Button>

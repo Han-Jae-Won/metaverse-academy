@@ -77,7 +77,7 @@ test("asks need exactly their two useful extras", () => {
 });
 
 test("activities, rooms and questions fit together", () => {
-  assert.equal(new Set(AI_MISSIONS.map((m) => m.id)).size, 7);
+  assert.equal(new Set(AI_MISSIONS.map((m) => m.id)).size, 11);
   for (const m of AI_MISSIONS) assert.ok(AI_ROOMS[m.room], m.id);
   for (const q of Object.values(LAST)) assert.ok(q.choices[q.answer]);
   for (const c of CHECK_CASES) assert.ok(c.lines[c.wrong]);

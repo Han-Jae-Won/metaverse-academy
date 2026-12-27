@@ -7,7 +7,7 @@ import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, clearOfTransit, coastR
 import { SURF_ENTRY } from "@/lib/sea";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
 import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, inGarden } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, NEWS_POS, ROBOT_POS, STUDY_ZONE_POS, doorPoint, hasYard, inGarden } from "./layout";
 import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
@@ -87,11 +87,11 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, BAND_ENTRY, 3) &&
     far(x, z, FESTIVAL_ENTRY, 5) &&
     far(x, z, [0, JETTY.to], 1.8) &&
-    !(hall.kind === "ai" && !far(x, z, ROBOT_POS, 3)) &&
-    !(hall.kind === "meditation" && !far(x, z, POND, STONE_RING + 0.9)) &&
+    !(hall.kind === "ai" && (!far(x, z, ROBOT_POS, 3) || !far(x, z, NEWS_POS, 3.4))) &&
+    !(hasYard(hall) && !far(x, z, POND, STONE_RING + 0.9)) &&
     !(hall.kind === "cooking" && inGarden(x, z, 0.8)) &&
     !(hall.kind === "zoo" && ANIMALS.some((a) => !far(x, z, a.pen, PEN_RADIUS + 0.8) || !far(x, z, penViewPoint(a), 1.8) || distToSegment(x, z, a.pen, penCamera(a)) < 1.6));
-  const lanes = villageLanes(hall.kind === "meditation");
+  const lanes = villageLanes(hasYard(hall));
   // clear of the boards at the south side of the plaza
   const plaza = [22.5, 157.5, 202.5, 247.5, 292.5, 337.5].flatMap((d) => onRing([0, 0], 8.9, d, d, 1, "grand"));
   const ring = onRing([0, 0], PROMENADE_R + 2.2, PROMENADE_GAP[1] + 4, 360 + PROMENADE_GAP[0] - 2, 22, "twin").filter(

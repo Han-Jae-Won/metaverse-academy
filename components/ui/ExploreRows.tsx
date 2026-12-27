@@ -66,6 +66,8 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
         { emoji: "🧠", title: "AI 가르치기", sub: "그림 · 과일 알아맞히기", color: "from-sky-700 to-slate-800", go: () => openAi("ai:teach") },
         { emoji: "💬", title: "말 잇기 AI", sub: "AI가 글을 쓰는 방법", color: "from-amber-600 to-orange-800", go: () => openAi("ai:words") },
         { emoji: "🔍", title: "AI 잘 쓰기", sub: "부탁 · 확인 · 내 정보", color: "from-emerald-700 to-teal-800", go: () => openAi("ai:use") },
+        { emoji: "📡", title: "AI 소식실", sub: "오늘의 AI 소식 · 낱말", color: "from-cyan-700 to-blue-900", go: () => openAi("ai:now") },
+        { emoji: "🐕", title: "로봇 놀이터", sub: "강아지 훈련 · 가위바위보", color: "from-orange-600 to-rose-800", go: () => openAi("ai:play") },
       ],
     },
     {
