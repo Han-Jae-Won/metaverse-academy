@@ -31,7 +31,8 @@ export type Counter =
   | "jam"
   | "bottle"
   | "story"
-  | "cook";
+  | "cook"
+  | "history";
 
 export type MissionDef = { id: string; counter: Counter; target: number; text: string; emoji: string; available?: () => boolean };
 
@@ -64,6 +65,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "pizza1", counter: "pizza", target: 1, text: "피자 가게 한 번 열기", emoji: "🍕" },
   { id: "cook1", counter: "cook", target: 1, text: "요리관에서 요리 한 가지 만들기", emoji: "🍳" },
   { id: "lab1", counter: "lab", target: 1, text: "과학 실험실에서 궁금증 1개 풀기", emoji: "🧪" },
+  { id: "history1", counter: "history", target: 1, text: "역사관에서 시간 여행·유물 복원·연표 놀이 가운데 1번 하기", emoji: "🏺" },
   { id: "ai1", counter: "ai", target: 1, text: "AI관에서 활동 1개 마치기", emoji: "🤖" },
   { id: "water1", counter: "water", target: 1, text: "과학 실험실 화분에 물 주기", emoji: "🪴" },
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },

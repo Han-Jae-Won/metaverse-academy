@@ -25,6 +25,7 @@ import { useDino } from "../dinoPlay";
 import { useCook } from "../cook";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
+import { useHistory } from "../history";
 import { useAiNotes } from "../aiNotes";
 import { clearCards } from "../postcardAlbum";
 import { mergeSaves, same, type Obj, type SaveDoc } from "./merge";
@@ -88,6 +89,7 @@ const STORES = {
   cook: useCook,
   newsroom: useNewsroom,
   tour: useTour,
+  history: useHistory,
   ai: useAiNotes,
 } satisfies Record<Section, unknown>;
 type AnyStore = {

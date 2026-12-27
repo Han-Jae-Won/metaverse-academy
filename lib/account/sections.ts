@@ -31,6 +31,7 @@ export const SECTIONS = {
   cook: { key: STORAGE_KEYS.cook, label: "요리관" },
   newsroom: { key: STORAGE_KEYS.newsroom, label: "뉴스 탐정·스크랩" },
   tour: { key: STORAGE_KEYS.tour, label: "관광 정보관" },
+  history: { key: STORAGE_KEYS.history, label: "역사관" },
   ai: { key: STORAGE_KEYS.ai, label: "AI관" },
 } as const;
 

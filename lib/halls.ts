@@ -1,8 +1,8 @@
 import type { CourseId } from "./courses/types";
 import type { HatId } from "./shop";
 
-export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai";
-export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai"];
+export type HallId = "conversation" | "coding" | "zoo" | "meditation" | "info" | "trend" | "news" | "cooking" | "tour" | "ai" | "history";
+export const HALL_IDS: HallId[] = ["conversation", "coding", "zoo", "meditation", "info", "trend", "news", "cooking", "tour", "ai", "history"];
 
 export type GameId = "words" | "sentence" | "spelling" | "listening" | "match" | "bugs" | "output" | "parsons" | "typing" | "robot";
 
@@ -24,7 +24,7 @@ export type Hall = {
   name: string;
   emoji: string;
   tagline: string;
-  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai";
+  kind: "course" | "zoo" | "meditation" | "feed" | "cooking" | "tour" | "ai" | "history";
   /** Card colours on the entrance page (Tailwind gradient stops). */
   card: string;
   /** One solid colour for the hall: UI highlights and the inlay in the plaza floor. */
@@ -272,6 +272,29 @@ export const HALLS: Record<HallId, Hall> = {
       { name: "연구원 다온", color: "#2b6f8f", hat: "grad", line: "AI도 배운 만큼만 알아요" },
       { name: "Kai", color: "#f59e0b", hat: "cap", line: "I trained an AI today!" },
       { name: "소율", color: "#34a37a", hat: "beanie", line: "AI가 틀린 말을 해서 찾아냈어!" },
+    ],
+  },
+  history: {
+    id: "history",
+    name: "역사관",
+    emoji: "🏺",
+    tagline: "옛날로 시간 여행을 떠나고, 조각난 유물을 되살려요",
+    kind: "history",
+    accent: "#8a5a1c",
+    card: "from-amber-500 to-stone-700",
+    buildings: [
+      { panel: "timetrip", label: "시간 여행", emoji: "⏳", color: "#fdecc8", roof: "#92600f", lot: "west" },
+      { panel: "relic", label: "유물 복원실", emoji: "🏺", color: "#f3ddd0", roof: "#9a4a2b", lot: "east" },
+      { panel: "timeline", label: "연표 놀이", emoji: "📜", color: "#dcebe4", roof: "#2f6f62", lot: "north" },
+      SHOP,
+      PORTAL,
+    ],
+    theme: { ground: "#b9cf8f", sky: "#f3e3c3", plaza: "#eadfc9", leaves: [0.24, 0.5], sun: DAY_SUN },
+    games: [],
+    npcs: [
+      { name: "학예사 이든", color: "#8a5a1c", hat: "grad", line: "토기 조각 하나에도 이야기가 있어요 🏺" },
+      { name: "Clara", color: "#0ea5e9", hat: "none", line: "I want to see the pyramids!" },
+      { name: "시우", color: "#f97316", hat: "cap", line: "세종대왕 때 김치는 안 빨갰대!" },
     ],
   },
 };

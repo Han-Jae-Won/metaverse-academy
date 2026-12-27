@@ -27,6 +27,7 @@ export const STORAGE_KEYS = {
   cook: "metaverse-academy-cook-v1",
   newsroom: "metaverse-academy-newsroom-v1",
   tour: "metaverse-academy-tour-v1",
+  history: "metaverse-academy-history-v1",
   ai: "metaverse-academy-ai-v1",
 
   // Device-only Zustand stores
