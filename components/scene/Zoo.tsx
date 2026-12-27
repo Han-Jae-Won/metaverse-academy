@@ -1,81 +1,57 @@
 "use client";
 
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { Group, Mesh } from "three";
-import { ANIMALS, PEN_RADIUS, penViewPoint, type Animal, type AnimalKind } from "@/lib/animals";
-import { useStore } from "@/lib/store";
+import { CircleGeometry, MeshStandardMaterial, type BufferGeometry, type Group, type Mesh } from "three";
+import { ANIMALS, penViewPoint, type Animal, type AnimalKind } from "@/lib/animals";
+import { reducedMotion } from "@/lib/motion";
+import { myPos } from "@/lib/multiplayer";
+import { today, useStore } from "@/lib/store";
+import { FOODS, hasBaby, hungryOn } from "@/lib/zooKeeper";
+import { HABITS, newMover, stepBaby, stepMover, type Mover } from "@/lib/zooMoves";
+import { fedToday, useMeal, useZooNotes } from "@/lib/zooNotes";
+import { fur } from "./animalKit";
+import { ZOO_PENS, fenceGeometry, penGeometry, zooModel, type Pen as PenSpec, type ZooModel } from "./zooModels";
 
-const HABITAT: Record<AnimalKind, string> = {
-  lion: "#d9b26f",
-  elephant: "#c9a77c",
-  giraffe: "#d6c18a",
-  panda: "#7cb06a",
-  penguin: "#e0f2fe",
-  monkey: "#6aa35a",
-  zebra: "#cdb88a",
-  rabbit: "#8cc56f",
-  bear: "#7a9a5c",
-  flamingo: "#7dd3fc",
-};
+/** Beyond these distances the name is hidden, and the animal stands still and is not drawn. */
+const LABEL = 26;
+const SEEN = 62;
+
+const waterGeo = new CircleGeometry(1, 36).rotateX(-Math.PI / 2);
+const waterMat = new MeshStandardMaterial({ color: "#5fb4cf", roughness: 0.12, metalness: 0.1 });
+const groundMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
 /** Animal pens around the zoo plaza. */
 export function Zoo() {
+  const fence = useMemo(() => fenceGeometry(), []);
+  useEffect(() => () => fence.dispose(), [fence]);
   return (
     <>
       {ANIMALS.map((a) => (
-        <Pen key={a.id} a={a} />
+        <Pen key={a.id} a={a} fence={fence} />
       ))}
     </>
   );
 }
 
-function Pen({ a }: { a: Animal }) {
+function Pen({ a, fence }: { a: Animal; fence: BufferGeometry }) {
   const near = useStore((s) => s.nearby === `animal:${a.id}`);
-  const got = useStore((s) => s.animals.includes(a.id));
   const ring = useRef<Mesh>(null);
+  const ground = useMemo(() => penGeometry(a.id), [a.id]);
+  useEffect(() => () => ground.dispose(), [ground]);
   const [vx, vz] = penViewPoint(a);
+  const { pond } = ZOO_PENS[a.id];
   useFrame(({ clock }) => {
     if (ring.current) ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.08);
   });
-  const posts = 18;
   return (
     <group>
-      <group position={[a.pen[0], 0, a.pen[1]]}>
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={() => null}>
-          <circleGeometry args={[PEN_RADIUS, 40]} />
-          <meshStandardMaterial color={HABITAT[a.id]} roughness={1} />
-        </mesh>
-        {(a.id === "penguin" || a.id === "flamingo") && (
-          <mesh position={[0.6, 0.04, -0.8]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-            <circleGeometry args={[1.5, 32]} />
-            <meshStandardMaterial color="#38bdf8" roughness={0.15} metalness={0.1} />
-          </mesh>
-        )}
-        {Array.from({ length: posts }).map((_, i) => {
-          const t = (i / posts) * Math.PI * 2;
-          return (
-            <mesh key={i} position={[Math.cos(t) * PEN_RADIUS, 0.45, Math.sin(t) * PEN_RADIUS]} castShadow>
-              <cylinderGeometry args={[0.06, 0.07, 0.9, 6]} />
-              <meshStandardMaterial color="#8b5a2b" roughness={0.9} />
-            </mesh>
-          );
-        })}
-        {[0.35, 0.75].map((y) => (
-          <mesh key={y} position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[PEN_RADIUS, 0.035, 6, 64]} />
-            <meshStandardMaterial color="#a16207" roughness={0.8} />
-          </mesh>
-        ))}
-        <Wander seed={a.pen[0] * 13 + a.pen[1]} radius={PEN_RADIUS - 1.2} speed={a.id === "penguin" || a.id === "rabbit" ? 0.9 : 0.6}>
-          <AnimalModel kind={a.id} />
-        </Wander>
-        <Html position={[0, 3.6, 0]} center distanceFactor={18} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded-xl border-2 border-white bg-lime-50/95 px-3 py-1 text-sm font-bold text-emerald-900 shadow">
-            {a.emoji} {a.name} · {a.en} {got && "📖"}
-          </div>
-        </Html>
+      <group position={[a.pen[0], 0, a.pen[1]]} rotation={[0, Math.atan2(-a.pen[0], -a.pen[1]), 0]}>
+        <mesh geometry={ground} material={groundMat} castShadow receiveShadow />
+        <mesh geometry={fence} material={groundMat} castShadow />
+        {pond && <mesh geometry={waterGeo} material={waterMat} position={[pond.at[0], 0.045, pond.at[1]]} scale={pond.r} receiveShadow />}
+        <Resident a={a} near={near} />
       </group>
       <mesh ref={ring} position={[vx, 0.03, vz]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
         <ringGeometry args={[0.8, 1.05, 32]} />
@@ -85,235 +61,221 @@ function Pen({ a }: { a: Animal }) {
   );
 }
 
-/** Moves its child slowly between random points inside the pen, pausing now and then. */
-function Wander({ children, seed, radius, speed }: { children: ReactNode; seed: number; radius: number; speed: number }) {
-  const g = useRef<Group>(null);
-  const st = useRef({ x: 0, z: 0, tx: 0, tz: 0, wait: 0, h: 0, rnd: Math.abs(Math.sin(seed)) });
-  useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
-    const s = st.current;
-    if (s.wait > 0) s.wait -= dt;
-    else {
-      const dx = s.tx - s.x,
-        dz = s.tz - s.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.1) {
-        s.rnd = (s.rnd * 9301 + 49297) % 233280;
-        const a = (s.rnd / 233280) * Math.PI * 2;
-        const r = Math.sqrt(((s.rnd * 7) % 233280) / 233280) * radius;
-        s.tx = Math.cos(a) * r;
-        s.tz = Math.sin(a) * r;
-        s.wait = 1.5 + ((s.rnd * 3) % 233280) / 233280 * 3;
-      } else {
-        s.x += (dx / d) * speed * dt;
-        s.z += (dz / d) * speed * dt;
-        const target = Math.atan2(dx, dz);
-        let diff = target - s.h;
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        s.h += diff * Math.min(1, dt * 4);
-      }
+// ── animals ──────────────────────────────────────────────────────────────
+type Parts = { root: Group | null; body: Group | null; head: Group | null; tail: Mesh | null; mouth: Mesh | null; legs: (Mesh | null)[] };
+const noParts = (): Parts => ({ root: null, body: null, head: null, tail: null, mouth: null, legs: [] });
+
+function Body({ model, parts, headScale = 1 }: { model: ZooModel; parts: Parts; headScale?: number }) {
+  return (
+    <group ref={(g) => void (parts.root = g)}>
+      <group ref={(g) => void (parts.body = g)}>
+        <mesh geometry={model.body} material={fur} castShadow />
+        <group ref={(g) => void (parts.head = g)} position={model.head.at} scale={headScale}>
+          <mesh geometry={model.head.geo} material={fur} castShadow />
+          {model.mouth && <mesh ref={(m) => void (parts.mouth = m)} geometry={model.mouth.geo} material={fur} position={model.mouth.at} castShadow />}
+        </group>
+        {model.tail && <mesh ref={(m) => void (parts.tail = m)} geometry={model.tail.geo} material={fur} position={model.tail.at} castShadow />}
+        {model.leg?.hips.map((p, i) => (
+          <mesh key={i} ref={(m) => void (parts.legs[i] = m)} geometry={model.leg!.geo} material={fur} position={p} castShadow />
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** How high it stands here: down in the pond, or up on its perch. */
+function heightAt(x: number, z: number, pen: PenSpec): number {
+  const edge = (d: number, r: number) => {
+    const u = Math.max(0, Math.min(1, (r - d) / 0.55));
+    return u * u * (3 - 2 * u);
+  };
+  if (pen.pond) return -edge(Math.hypot(x - pen.pond.at[0], z - pen.pond.at[1]), pen.pond.r) * pen.pond.deep;
+  if (pen.perch) return edge(Math.hypot(x - pen.perch.at[0], z - pen.perch.at[1]), 0.95) * pen.perch.y;
+  return 0;
+}
+
+type Pose = { y: number; pitch: number; roll: number; headX: number; headY: number; mouth: number; tail: number; legs: number; fold: number };
+const { sin, abs, min, max } = Math;
+const ease = (u: number) => {
+  const c = min(1, max(0, u));
+  return c * c * (3 - 2 * c);
+};
+/** 0 → 1 → 0 over `dur`, `edge` seconds at each end. */
+const hold = (t: number, dur: number, edge: number) => ease(t / edge) * ease((dur - t) / edge);
+
+/** How far the head goes down to reach the ground: long necks bend more. */
+const REACH: Partial<Record<AnimalKind, number>> = { giraffe: 1.75, flamingo: 1.95, zebra: 1.05, penguin: 0.35, koala: 0.3, crocodile: 0.05, seal: 0.45, hippo: 0.4, kangaroo: 0.7 };
+/** Moves by hopping, both legs together. */
+const HOPS = new Set<AnimalKind>(["kangaroo", "rabbit"]);
+/** Walks with a side-to-side roll. */
+const WADDLES = new Set<AnimalKind>(["penguin", "seal"]);
+/** Never folds its legs: it has none to fold, or sleeps standing. */
+const STANDS = new Set<AnimalKind>(["penguin", "seal", "flamingo", "koala", "giraffe"]);
+
+function poseOf(kind: AnimalKind, s: Pick<Mover, "mode" | "act" | "t" | "dur" | "v">, stride: number, t: number, calm: boolean): Pose {
+  const p: Pose = { y: 0, pitch: 0, roll: 0, headX: 0, headY: 0, mouth: 0, tail: sin(t * 2.4) * 0.2, legs: 0, fold: 0 };
+  if (calm) return p;
+  if (s.v > 0) {
+    if (HOPS.has(kind)) {
+      const up = abs(sin(stride * 1.4));
+      p.y = up * (kind === "kangaroo" ? 0.42 : 0.22);
+      p.pitch = 0.18 - up * 0.2;
+      p.legs = up * 0.7;
+    } else {
+      p.y = abs(sin(stride)) * 0.035;
+      p.legs = sin(stride) * (kind === "crocodile" ? 0.7 : 0.45);
+      p.headX = sin(stride * 2) * 0.03;
     }
-    if (g.current) {
-      g.current.position.set(s.x, s.wait > 0 ? 0 : Math.abs(Math.sin(clock.elapsedTime * 8)) * 0.04, s.z);
-      g.current.rotation.y = s.h;
-    }
+    if (WADDLES.has(kind)) p.roll = sin(stride) * (kind === "penguin" ? 0.16 : 0.06);
+    return p;
+  }
+  const reach = REACH[kind] ?? 0.75;
+  if (s.mode === "eat") {
+    const down = hold(s.t, s.dur, 0.5);
+    p.headX = down * (reach + sin(t * 7) * 0.07);
+    p.mouth = down * abs(sin(t * 7)) * (kind === "elephant" ? -0.25 : 0.35);
+    p.tail = sin(t * 9) * 0.45;
+    return p;
+  }
+  const on = hold(s.t, s.dur, 0.5);
+  if (s.act === "graze") p.headX = on * (reach + sin(t * 4) * 0.05);
+  else if (s.act === "look") p.headY = on * sin(t * 0.9) * 0.6;
+  else if (s.act === "nap") {
+    p.fold = STANDS.has(kind) ? 0 : on;
+    p.headX = on * (0.28 + sin(t * 1.3) * 0.03);
+    p.tail = sin(t * 0.8) * 0.08;
+  } else if (s.act === "sit") {
+    p.pitch = -on * 0.62;
+    p.headX = on * 0.55;
+    p.headY = on * sin(t * 0.7) * 0.3;
+  } else {
+    // calls: head up, mouth or trunk wide open
+    p.headX = -on * (kind === "giraffe" || kind === "flamingo" ? 0.12 : 0.32) + on * sin(t * 26) * 0.012;
+    p.mouth = on;
+    p.tail = sin(t * 8) * 0.4;
+    if (kind === "monkey" || kind === "penguin" || kind === "rabbit") p.y = abs(sin(t * 7)) * 0.2 * on;
+    if (kind === "kangaroo") p.y = abs(sin(t * 5)) * 0.35 * on;
+    if (kind === "panda" || kind === "bear") p.pitch = -on * 0.35;
+  }
+  return p;
+}
+
+function place(parts: Parts, model: ZooModel, kind: AnimalKind, at: { x: number; z: number; h: number }, y: number, p: Pose, size: number) {
+  const { root, body, head, tail, mouth, legs } = parts;
+  if (!root || !body || !head) return;
+  const hip = model.leg?.hips[0][1] ?? 0;
+  root.position.set(at.x, y, at.z);
+  root.rotation.y = at.h;
+  root.scale.setScalar(size);
+  // leaning back, it sits down on its hind end instead of hanging in the air
+  const back = model.leg ? (model.leg.hips[2]?.[2] ?? 0) : 0;
+  body.position.y = p.y - p.fold * hip * 0.72 + sin(p.pitch) * back * 0.9;
+  body.rotation.set(p.pitch, 0, p.roll);
+  head.rotation.set(p.headX, p.headY, 0);
+  if (tail) tail.rotation.y = p.tail;
+  if (mouth && model.mouth) mouth.rotation.x = p.mouth * model.mouth.open;
+  legs.forEach((l, i) => {
+    if (!l) return;
+    // diagonal pairs step together
+    const swing = HOPS.has(kind) || i === 0 || i === 3 ? p.legs : -p.legs;
+    l.rotation.x = swing + (i > 1 ? -p.pitch * 1.6 : 0) - p.fold * 1.25;
+    l.scale.y = 1 - p.fold * 0.45;
   });
-  return <group ref={g}>{children}</group>;
 }
 
-function M({ p, s = [1, 1, 1], c, r = [0, 0, 0], geo = "sphere", rough = 0.85 }: { p: [number, number, number]; s?: [number, number, number]; c: string; r?: [number, number, number]; geo?: "sphere" | "box" | "cyl" | "cone"; rough?: number }) {
-  return (
-    <mesh position={p} scale={s} rotation={r} castShadow>
-      {geo === "sphere" && <sphereGeometry args={[0.5, 20, 14]} />}
-      {geo === "box" && <boxGeometry args={[1, 1, 1]} />}
-      {geo === "cyl" && <cylinderGeometry args={[0.5, 0.5, 1, 10]} />}
-      {geo === "cone" && <coneGeometry args={[0.5, 1, 10]} />}
-      <meshStandardMaterial color={c} roughness={rough} />
-    </mesh>
-  );
-}
+/** The animal of a pen with its name, what it says, and its baby once you are friends. */
+function Resident({ a, near }: { a: Animal; near: boolean }) {
+  const model = zooModel(a.id);
+  const pen = ZOO_PENS[a.id];
+  const got = useStore((s) => s.animals.includes(a.id));
+  const hungry = useZooNotes((s) => hungryOn(today()).includes(a.id) && !fedToday(s).includes(a.id));
+  const baby = useZooNotes((s) => hasBaby(s.feeds, a.id));
+  const child = zooModel(a.id, true);
+  const mine = useRef<Parts>(noParts());
+  const young = useRef<Parts>(noParts());
+  const tag = useRef<Group>(null);
+  const mover = useRef<Mover | null>(null);
+  const kid = useRef({ x: 0.9, z: 0.4, h: 0, v: 0 });
+  const stride = useRef(0);
+  const eaten = useRef(useMeal.getState().meal?.n ?? 0);
+  const [label, setLabel] = useState(false);
+  const [mood, setMood] = useState<"" | "call" | "eat" | "nap">("");
+  const [left, setLeft] = useState(0);
 
-function Legs({ c, h, w, d, t = 0.16 }: { c: string; h: number; w: number; d: number; t?: number }) {
-  return (
-    <>
-      {[
-        [w, d],
-        [-w, d],
-        [w, -d],
-        [-w, -d],
-      ].map(([x, z]) => (
-        <M key={`${x}${z}`} geo="cyl" p={[x, h / 2, z]} s={[t, h, t]} c={c} />
-      ))}
-    </>
-  );
-}
+  useFrame(({ clock }, rawDt) => {
+    const { root } = mine.current;
+    if (!root) return;
+    const dist = Math.hypot(myPos.x - a.pen[0], myPos.z - a.pen[1]);
+    const seen = dist < SEEN;
+    root.visible = seen;
+    if (young.current.root) young.current.root.visible = seen;
+    if (label !== dist < LABEL) setLabel(dist < LABEL);
+    if (!seen) return;
 
-function Eyes({ y, z, x = 0.12, size = 0.07 }: { y: number; z: number; x?: number; size?: number }) {
-  return (
-    <>
-      <M p={[x, y, z]} s={[size, size, size]} c="#111827" rough={0.3} />
-      <M p={[-x, y, z]} s={[size, size, size]} c="#111827" rough={0.3} />
-    </>
-  );
-}
+    const s = (mover.current ??= newMover());
+    const dt = min(rawDt, 0.05);
+    const { meal } = useMeal.getState();
+    const served = !!meal && meal.id === a.id && meal.n !== eaten.current;
+    if (served) eaten.current = meal.n;
+    const k = HABITS[a.id];
+    stepMover(s, { ...k, nose: model.nose * model.scale }, dt, near, served);
+    const calm = reducedMotion();
+    const t = clock.elapsedTime + a.pen[0];
+    stride.current += dt * (3 + s.v * 5);
 
-export function AnimalModel({ kind }: { kind: AnimalKind }) {
-  const body = useMemo(() => {
-    switch (kind) {
-      case "lion":
-        return (
-          <group>
-            <Legs c="#c8963e" h={0.7} w={0.28} d={0.5} t={0.18} />
-            <M p={[0, 0.95, 0]} s={[0.8, 0.65, 1.5]} c="#d4a24c" />
-            <M p={[0, 1.35, 0.85]} s={[1.05, 1.05, 0.7]} c="#8b4513" />
-            <M p={[0, 1.35, 1.05]} s={[0.6, 0.6, 0.6]} c="#d4a24c" />
-            <M p={[0, 1.22, 1.35]} s={[0.25, 0.2, 0.2]} c="#3f2a14" />
-            <Eyes y={1.45} z={1.3} />
-            <M geo="cyl" p={[0, 1.0, -0.95]} r={[0.9, 0, 0]} s={[0.06, 0.8, 0.06]} c="#c8963e" />
-            <M p={[0, 0.75, -1.3]} s={[0.18, 0.18, 0.18]} c="#5b3a1a" />
-          </group>
-        );
-      case "elephant":
-        return (
-          <group scale={1.25}>
-            <Legs c="#8a8d91" h={0.9} w={0.38} d={0.5} t={0.32} />
-            <M p={[0, 1.4, 0]} s={[1.2, 1.1, 1.7]} c="#9ca3af" />
-            <M p={[0, 1.65, 1.0]} s={[0.85, 0.85, 0.8]} c="#9ca3af" />
-            <M p={[0.55, 1.65, 0.95]} r={[0, 0.3, 0]} s={[0.12, 0.8, 0.7]} c="#a1a1aa" />
-            <M p={[-0.55, 1.65, 0.95]} r={[0, -0.3, 0]} s={[0.12, 0.8, 0.7]} c="#a1a1aa" />
-            <M geo="cyl" p={[0, 1.05, 1.45]} r={[0.25, 0, 0]} s={[0.16, 1.0, 0.16]} c="#9ca3af" />
-            <M geo="cone" p={[0.2, 1.3, 1.45]} r={[1.4, 0, 0]} s={[0.07, 0.4, 0.07]} c="#f5f5f4" />
-            <M geo="cone" p={[-0.2, 1.3, 1.45]} r={[1.4, 0, 0]} s={[0.07, 0.4, 0.07]} c="#f5f5f4" />
-            <Eyes y={1.8} z={1.35} x={0.28} />
-          </group>
-        );
-      case "giraffe":
-        return (
-          <group>
-            <Legs c="#e3b04b" h={1.4} w={0.25} d={0.45} t={0.13} />
-            <M p={[0, 1.65, 0]} s={[0.7, 0.65, 1.3]} c="#e8b54f" />
-            <M geo="cyl" p={[0, 2.7, 0.5]} r={[0.35, 0, 0]} s={[0.22, 2.2, 0.22]} c="#e8b54f" />
-            <M p={[0, 3.75, 0.95]} s={[0.35, 0.35, 0.6]} c="#e8b54f" />
-            <M geo="cyl" p={[0.1, 4.05, 0.85]} s={[0.04, 0.25, 0.04]} c="#7c4a1e" />
-            <M geo="cyl" p={[-0.1, 4.05, 0.85]} s={[0.04, 0.25, 0.04]} c="#7c4a1e" />
-            <Eyes y={3.85} z={1.15} x={0.13} size={0.06} />
-            {[
-              [0.3, 1.8, 0.2],
-              [-0.3, 1.6, -0.3],
-              [0.28, 1.5, -0.4],
-              [-0.3, 1.85, 0.35],
-              [0.1, 2.3, 0.4],
-              [0, 2.9, 0.6],
-            ].map(([x, y, z], i) => (
-              <M key={i} p={[x, y, z]} s={[0.22, 0.22, 0.22]} c="#9a5b1f" />
-            ))}
-          </group>
-        );
-      case "panda":
-        return (
-          <group>
-            <Legs c="#111827" h={0.45} w={0.3} d={0.35} t={0.24} />
-            <M p={[0, 0.85, 0]} s={[0.95, 0.85, 1.1]} c="#f8fafc" />
-            <M p={[0, 0.8, 0]} s={[1.0, 0.45, 0.5]} c="#111827" />
-            <M p={[0, 1.4, 0.55]} s={[0.75, 0.68, 0.68]} c="#f8fafc" />
-            <M p={[0.26, 1.75, 0.5]} s={[0.22, 0.22, 0.15]} c="#111827" />
-            <M p={[-0.26, 1.75, 0.5]} s={[0.22, 0.22, 0.15]} c="#111827" />
-            <M p={[0.15, 1.45, 0.85]} s={[0.18, 0.22, 0.1]} c="#111827" />
-            <M p={[-0.15, 1.45, 0.85]} s={[0.18, 0.22, 0.1]} c="#111827" />
-            <M p={[0, 1.3, 0.9]} s={[0.1, 0.07, 0.07]} c="#111827" />
-            <M geo="cyl" p={[0.45, 0.9, 0.7]} r={[0.5, 0, 0.3]} s={[0.05, 0.9, 0.05]} c="#65a30d" />
-          </group>
-        );
-      case "penguin":
-        return (
-          <group>
-            <M p={[0, 0.6, 0]} s={[0.6, 1.1, 0.55]} c="#111827" />
-            <M p={[0, 0.55, 0.1]} s={[0.45, 0.9, 0.45]} c="#f8fafc" />
-            <M p={[0, 1.25, 0.02]} s={[0.4, 0.4, 0.4]} c="#111827" />
-            <M geo="cone" p={[0, 1.2, 0.27]} r={[1.57, 0, 0]} s={[0.1, 0.2, 0.1]} c="#f59e0b" />
-            <Eyes y={1.32} z={0.18} x={0.09} size={0.05} />
-            <M p={[0.33, 0.7, 0]} r={[0, 0, 0.3]} s={[0.1, 0.55, 0.25]} c="#111827" />
-            <M p={[-0.33, 0.7, 0]} r={[0, 0, -0.3]} s={[0.1, 0.55, 0.25]} c="#111827" />
-            <M p={[0.12, 0.03, 0.12]} s={[0.15, 0.05, 0.25]} c="#f59e0b" />
-            <M p={[-0.12, 0.03, 0.12]} s={[0.15, 0.05, 0.25]} c="#f59e0b" />
-          </group>
-        );
-      case "monkey":
-        return (
-          <group>
-            <M geo="cyl" p={[0.18, 0.3, 0]} s={[0.1, 0.6, 0.1]} c="#6b3e1f" />
-            <M geo="cyl" p={[-0.18, 0.3, 0]} s={[0.1, 0.6, 0.1]} c="#6b3e1f" />
-            <M p={[0, 0.85, 0]} s={[0.55, 0.7, 0.45]} c="#7c4a24" />
-            <M p={[0, 0.82, 0.12]} s={[0.35, 0.5, 0.3]} c="#d6a77a" />
-            <M p={[0, 1.38, 0.05]} s={[0.5, 0.48, 0.45]} c="#7c4a24" />
-            <M p={[0, 1.33, 0.22]} s={[0.36, 0.3, 0.2]} c="#e2b48a" />
-            <M p={[0.28, 1.42, 0]} s={[0.15, 0.18, 0.08]} c="#e2b48a" />
-            <M p={[-0.28, 1.42, 0]} s={[0.15, 0.18, 0.08]} c="#e2b48a" />
-            <Eyes y={1.45} z={0.25} x={0.08} size={0.05} />
-            <M geo="cyl" p={[0.38, 1.05, 0.1]} r={[0, 0, -2.6]} s={[0.07, 0.65, 0.07]} c="#7c4a24" />
-            <M geo="cyl" p={[-0.38, 0.9, 0.1]} r={[0, 0, 0.4]} s={[0.07, 0.6, 0.07]} c="#7c4a24" />
-            <M geo="cyl" p={[0, 0.8, -0.45]} r={[-0.8, 0, 0]} s={[0.05, 0.8, 0.05]} c="#7c4a24" />
-            <M p={[0.38, 1.4, 0.15]} s={[0.25, 0.3, 0.15]} c="#facc15" />
-          </group>
-        );
-      case "zebra":
-        return (
-          <group>
-            <Legs c="#f8fafc" h={0.85} w={0.25} d={0.5} t={0.13} />
-            <M p={[0, 1.15, 0]} s={[0.7, 0.65, 1.45]} c="#f8fafc" />
-            {[-0.5, -0.25, 0, 0.25, 0.5].map((z) => (
-              <M key={z} p={[0, 1.15, z]} s={[0.72, 0.67, 0.08]} c="#111827" />
-            ))}
-            <M geo="cyl" p={[0, 1.6, 0.7]} r={[0.6, 0, 0]} s={[0.25, 0.8, 0.25]} c="#f8fafc" />
-            <M p={[0, 1.95, 1.05]} r={[0.9, 0, 0]} s={[0.28, 0.65, 0.3]} c="#f8fafc" />
-            <M p={[0, 1.85, 0.75]} r={[0.6, 0, 0]} s={[0.07, 0.8, 0.12]} c="#111827" />
-            <M p={[0, 1.75, 1.35]} s={[0.2, 0.2, 0.2]} c="#111827" />
-            <Eyes y={2.05} z={1.1} x={0.14} size={0.05} />
-          </group>
-        );
-      case "rabbit":
-        return (
-          <group scale={0.9}>
-            <M p={[0, 0.35, 0]} s={[0.5, 0.5, 0.65]} c="#f5f5f4" />
-            <M p={[0, 0.65, 0.3]} s={[0.38, 0.36, 0.38]} c="#f5f5f4" />
-            <M p={[0.08, 1.0, 0.25]} r={[-0.15, 0, 0.1]} s={[0.1, 0.5, 0.06]} c="#f5f5f4" />
-            <M p={[-0.08, 1.0, 0.25]} r={[-0.15, 0, -0.1]} s={[0.1, 0.5, 0.06]} c="#f5f5f4" />
-            <M p={[0.08, 1.0, 0.28]} r={[-0.15, 0, 0.1]} s={[0.05, 0.4, 0.02]} c="#fda4af" />
-            <M p={[-0.08, 1.0, 0.28]} r={[-0.15, 0, -0.1]} s={[0.05, 0.4, 0.02]} c="#fda4af" />
-            <Eyes y={0.7} z={0.46} x={0.1} size={0.05} />
-            <M p={[0, 0.62, 0.49]} s={[0.05, 0.04, 0.04]} c="#fb7185" />
-            <M p={[0, 0.45, -0.35]} s={[0.18, 0.18, 0.18]} c="#ffffff" />
-          </group>
-        );
-      case "bear":
-        return (
-          <group>
-            <Legs c="#5b3a1e" h={0.55} w={0.33} d={0.45} t={0.26} />
-            <M p={[0, 1.0, 0]} s={[1.0, 0.95, 1.45]} c="#6b4423" />
-            <M p={[0, 1.4, 0.85]} s={[0.7, 0.65, 0.65]} c="#6b4423" />
-            <M p={[0, 1.3, 1.15]} s={[0.32, 0.26, 0.3]} c="#a47148" />
-            <M p={[0, 1.36, 1.3]} s={[0.1, 0.08, 0.06]} c="#111827" />
-            <M p={[0.25, 1.72, 0.8]} s={[0.18, 0.18, 0.1]} c="#5b3a1e" />
-            <M p={[-0.25, 1.72, 0.8]} s={[0.18, 0.18, 0.1]} c="#5b3a1e" />
-            <Eyes y={1.5} z={1.12} x={0.15} size={0.06} />
-          </group>
-        );
-      case "flamingo":
-        return (
-          <group>
-            <M geo="cyl" p={[0, 0.7, 0]} s={[0.04, 1.4, 0.04]} c="#fb7185" />
-            <M geo="cyl" p={[0.08, 1.1, -0.05]} r={[0, 0, 1.1]} s={[0.035, 0.5, 0.035]} c="#fb7185" />
-            <M p={[0, 1.6, 0]} s={[0.45, 0.42, 0.75]} c="#f9a8d4" />
-            <M p={[0, 1.65, -0.35]} r={[0.6, 0, 0]} s={[0.25, 0.15, 0.35]} c="#f472b6" />
-            <M geo="cyl" p={[0, 2.15, 0.3]} r={[-0.25, 0, 0]} s={[0.07, 0.9, 0.07]} c="#f9a8d4" />
-            <M p={[0, 2.6, 0.38]} s={[0.2, 0.2, 0.24]} c="#f9a8d4" />
-            <M geo="cone" p={[0, 2.5, 0.55]} r={[2.2, 0, 0]} s={[0.07, 0.25, 0.07]} c="#111827" />
-            <Eyes y={2.65} z={0.45} x={0.07} size={0.035} />
-          </group>
-        );
+    const pose = poseOf(a.id, s, stride.current, t, calm);
+    place(mine.current, model, a.id, s, heightAt(s.x, s.z, pen), pose, model.scale);
+    if (tag.current) tag.current.position.set(s.x, heightAt(s.x, s.z, pen) + model.top * model.scale, s.z);
+    if (baby) {
+      const b = kid.current;
+      stepBaby(b, s, model.nose > 1.3 ? 1.15 : 0.9, max(0.6, k.walk), dt);
+      const same = b.v ? { ...s, mode: "roam" as const, v: b.v } : { ...s, v: 0, mode: s.mode === "roam" ? ("rest" as const) : s.mode };
+      place(young.current, child, a.id, b, heightAt(b.x, b.z, pen) * 0.55, poseOf(a.id, same, stride.current * 1.5, t + 1, calm), child.scale * 0.5);
     }
-  }, [kind]);
-  return body;
+
+    const arrived = s.v === 0;
+    const now = s.mode === "eat" ? "eat" : s.act === "call" && arrived && s.mode !== "roam" ? "call" : s.act === "nap" && s.mode === "rest" ? "nap" : "";
+    if (now !== mood) setMood(now);
+    const rest = s.mode === "eat" && meal ? max(0, Math.ceil(meal.count * (1 - s.t / (s.dur - 1.2)))) : 0;
+    if (rest !== left) setLeft(rest);
+  });
+
+  const meal = useMeal((s) => (s.meal?.id === a.id ? s.meal : null));
+  return (
+    <>
+      <Body model={model} parts={mine.current} />
+      {baby && <Body model={child} parts={young.current} headScale={a.id === "giraffe" || a.id === "flamingo" ? 1 : 1.22} />}
+      {left > 0 && meal && (
+        <Html position={[0, 0.45, 2.75]} center distanceFactor={10} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
+          <div className="whitespace-nowrap text-2xl">{FOODS[meal.food].emoji.repeat(left)}</div>
+        </Html>
+      )}
+      <group ref={tag}>
+        {label && (
+          <Html center distanceFactor={16} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
+            <div className="relative flex -translate-y-1/2 flex-col items-center gap-1">
+              {mood === "eat" &&
+                ["💚", "😋", "💚"].map((e, i) => (
+                  <span key={i} className="animal-pop" style={{ left: `${10 + i * 38}%`, animationDelay: `${1 + i * 0.6}s` }}>
+                    {e}
+                  </span>
+                ))}
+              {(near || mood === "eat") && (mood === "call" || mood === "eat") && (
+                <div className="rise whitespace-nowrap rounded-2xl bg-white px-3 py-1.5 text-base font-bold text-slate-800 shadow-md">
+                  {mood === "eat" ? "냠냠" : a.sound.ko} <span className="font-semibold text-accent">{mood === "eat" ? "Yum! Thank you!" : a.sound.en}</span>
+                </div>
+              )}
+              {mood === "nap" && <div className="text-xl font-bold text-white drop-shadow">Zzz</div>}
+              <div className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold text-white ${hungry ? "bg-amber-700" : "bg-emerald-900/80"}`}>
+                {hungry ? "🍽️ 배고파요 · " : ""}
+                {a.name} · {a.en} {got && "📖"}
+              </div>
+            </div>
+          </Html>
+        )}
+      </group>
+    </>
+  );
 }
 
 /** Stone lanterns, a lotus pond and cushions for the meditation garden. */

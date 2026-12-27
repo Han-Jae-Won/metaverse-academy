@@ -8,7 +8,7 @@ import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
-import { ANIMALS, penViewDir, penViewPoint } from "@/lib/animals";
+import { ANIMALS, penCamera, penViewPoint } from "@/lib/animals";
 import { PENS } from "./layout";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
@@ -525,9 +525,13 @@ export function Player() {
       farOffset.set(fx * back, up, fz * back);
       lookAt.set(-fx * 6, Math.max(3, h * 0.42), -fz * 6);
     } else if (an) {
-      const [fx, fz] = penViewDir(an);
-      farOffset.set(fx * 11, 8, fz * 11);
-      lookAt.set(-fx * 3, 1.2, -fz * 3);
+      const [vx, vz] = penViewPoint(an);
+      const [cx, cz] = penCamera(an);
+      // a narrow screen needs a step back to fit the pen
+      const back = tall ? 1.25 : 1;
+      farOffset.set((cx - vx) * back, 5.6 * back, (cz - vz) * back);
+      // on a phone on its side the enter button covers the middle, so the pen moves up
+      lookAt.set((an.pen[0] - vx) * 0.75, gl.domElement.clientHeight < 480 ? -0.9 : 1.3, (an.pen[1] - vz) * 0.75);
     } else if (st.nearby === "festival") {
       // close enough to be past the roof of the building to the south
       farOffset.set(-1.2, 6.6, 11);

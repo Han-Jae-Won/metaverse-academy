@@ -30,7 +30,7 @@ import { VILLAGERS } from "@/lib/storyChapters";
 import { PizzaShop } from "./PizzaShop";
 import { ScienceLab } from "./ScienceLab";
 import { ANIMAL_HOMES } from "@/lib/animalNpcs";
-import { ANIMALS, PEN_RADIUS, penViewPoint } from "@/lib/animals";
+import { ANIMALS, PEN_RADIUS, penCamera, penViewPoint } from "@/lib/animals";
 import { PROMENADE_R, clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { Continents, FlightClouds, Hubs, Land, Railways, Sea, WhenNear, ZoneTracker } from "./Islands";
 import { RailTraffic, VillageTraffic } from "./GroundVehicles";
@@ -225,7 +225,7 @@ function openLawn(hall: Hall) {
     !(hall.kind === "zoo" &&
       ANIMALS.some((a) => {
         const [vx, vz] = penViewPoint(a);
-        return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5;
+        return Math.hypot(x - a.pen[0], z - a.pen[1]) < PEN_RADIUS + 1.5 || Math.hypot(x - vx, z - vz) < 2.5 || distToSegment(x, z, a.pen, penCamera(a)) < 2.4;
       }));
 }
 

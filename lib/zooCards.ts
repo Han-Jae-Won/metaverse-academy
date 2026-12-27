@@ -24,6 +24,12 @@ export const ZOO_CARDS: Record<AnimalKind, ZooCard> = {
   rabbit: { clue: { en: "It is small, and it has long ears.", ko: "몸이 작고 귀가 길어요." }, others: ["elephant", "bear", "penguin"], say: { en: "The rabbit can jump.", ko: "토끼는 뛸 수 있어요." } },
   bear: { clue: { en: "It is big and brown, and it sleeps all winter.", ko: "몸집이 크고 갈색이며 겨울 내내 자요." }, others: ["panda", "monkey", "flamingo"], say: { en: "The bear is sleeping.", ko: "곰이 자고 있어요." } },
   flamingo: { clue: { en: "It is a pink bird with long legs.", ko: "다리가 긴 분홍색 새예요." }, others: ["penguin", "giraffe", "rabbit"], say: { en: "The flamingo is pink.", ko: "플라밍고는 분홍색이에요." } },
+  tiger: { clue: { en: "It is a big orange cat with black stripes.", ko: "검은 줄무늬가 있는 커다란 주황색 고양잇과 동물이에요." }, others: ["lion", "zebra", "panda"], say: { en: "The tiger is strong.", ko: "호랑이는 힘이 세요." } },
+  hippo: { clue: { en: "It has a huge mouth, and it rests in the water.", ko: "입이 아주 크고 물속에서 쉬어요." }, others: ["giraffe", "lion", "koala"], say: { en: "The hippo is in the water.", ko: "하마가 물속에 있어요." } },
+  kangaroo: { clue: { en: "It hops, and it carries its baby in a pouch.", ko: "깡충깡충 뛰고 아기를 주머니에 넣고 다녀요." }, others: ["rabbit", "monkey", "zebra"], say: { en: "The kangaroo can hop.", ko: "캥거루는 깡충 뛸 수 있어요." } },
+  koala: { clue: { en: "It is gray, and it sleeps in a tree almost all day.", ko: "회색이고 거의 하루 종일 나무에서 자요." }, others: ["elephant", "monkey", "hippo"], say: { en: "The koala is sleepy.", ko: "코알라는 졸려요." } },
+  crocodile: { clue: { en: "It has a long mouth with many sharp teeth.", ko: "긴 입에 날카로운 이빨이 많아요." }, others: ["flamingo", "rabbit", "elephant"], say: { en: "The crocodile has big teeth.", ko: "악어는 이빨이 커요." } },
+  seal: { clue: { en: "It has flippers and whiskers, and it swims in cold water.", ko: "지느러미발과 수염이 있고 차가운 물에서 헤엄쳐요." }, others: ["crocodile", "koala", "flamingo"], say: { en: "The seal likes fish.", ko: "물범은 물고기를 좋아해요." } },
 };
 
 /** The clue as a question for the review monsters, with names in place of pictures. */

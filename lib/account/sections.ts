@@ -23,7 +23,7 @@ export const SECTIONS = {
   band: { key: STORAGE_KEYS.band, label: "합주" },
   story: { key: STORAGE_KEYS.story, label: "마을 이야기" },
   life: { key: STORAGE_KEYS.life, label: "생활 퀴즈" },
-  zoo: { key: STORAGE_KEYS.zooNotes, label: "동물 관찰 카드" },
+  zoo: { key: STORAGE_KEYS.zooNotes, label: "동물 관찰·먹이 주기" },
   mind: { key: STORAGE_KEYS.mind, label: "마음 산책" },
   train: { key: STORAGE_KEYS.train, label: "기차 명령" },
   festival: { key: STORAGE_KEYS.festival, label: "계절 축제" },
