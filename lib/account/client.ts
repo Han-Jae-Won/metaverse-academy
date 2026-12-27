@@ -26,6 +26,7 @@ import { useCook } from "../cook";
 import { useLibrary } from "../library";
 import { useNewsroom } from "../newsroom";
 import { useTour } from "../tour";
+import { useHistory } from "../history";
 import { useAiNotes } from "../aiNotes";
 import { useMath } from "../mathNotes";
 import { clearCards } from "../postcardAlbum";
@@ -90,6 +91,7 @@ const STORES = {
   cook: useCook,
   newsroom: useNewsroom,
   tour: useTour,
+  history: useHistory,
   ai: useAiNotes,
   library: useLibrary,
   math: useMath,

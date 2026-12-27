@@ -90,6 +90,12 @@ export const hasGarden = (hall: Hall) => hall.kind === "cooking" || hall.kind ==
 /** On the beds, or close enough to be in their way. */
 export const inGarden = (x: number, z: number, gap: number) => GARDEN_BEDS.some(([bx, bz]) => Math.abs(x - bx) < 1.65 + gap && Math.abs(z - bz) < 0.85 + gap);
 
+/** The dolmen and the rain gauge of the history hall, west of the walk to its north building: [x, z, radius]. */
+export const DOLMEN: [number, number, number] = [-5.4, -17, 1.9];
+export const RAIN_GAUGE: [number, number, number] = [-4.6, -12.2, 0.8];
+/** On one of them, or close enough to be in its way. */
+export const inRelics = (x: number, z: number, gap: number) => [DOLMEN, RAIN_GAUGE].some(([rx, rz, r]) => Math.hypot(x - rx, z - rz) < r + gap);
+
 /** Buildings of the hall currently shown. Filled by setHallLayout() before the scene mounts. */
 export const BUILDINGS: BuildingDef[] = [];
 /** Round obstacles of the current hall (animal pens). */
@@ -137,6 +143,7 @@ export function setHallLayout(hall: Hall) {
   if (hall.kind === "library") for (const dx of [-1.1, 0, 1.1]) PENS.push({ id: "shelf", pos: [SHARE_SHELF[0] + dx, SHARE_SHELF[1]], r: 0.7 });
   if (hall.kind === "math") for (const pos of SOLID_STANDS) PENS.push({ id: "solid", pos, r: 0.65 });
   if (hall.kind === "math") for (const dx of [-1.3, 0, 1.3]) PENS.push({ id: "mart", pos: [LIFE_POS[0] + dx, LIFE_POS[1]], r: 1.1 });
+  if (hall.kind === "history") for (const [x, z, r] of [DOLMEN, RAIN_GAUGE]) PENS.push({ id: "relic", pos: [x, z], r });
   if (hall.kind === "ai") {
     PENS.push({ id: "robot", pos: ROBOT_POS, r: 1.3 }, { id: "yard", pos: POND, r: POND_R });
     for (const dx of [-1.6, 0, 1.6]) PENS.push({ id: "screen", pos: [NEWS_POS[0] + dx, NEWS_POS[1]], r: 0.8 });

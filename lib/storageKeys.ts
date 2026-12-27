@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   library: "metaverse-academy-library-v1",
   newsroom: "metaverse-academy-newsroom-v1",
   tour: "metaverse-academy-tour-v1",
+  history: "metaverse-academy-history-v1",
   ai: "metaverse-academy-ai-v1",
   math: "metaverse-academy-math-v1",
 

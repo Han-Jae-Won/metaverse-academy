@@ -7,7 +7,7 @@ import { Color, type Group } from "three";
 import { BuildingModel, buildingLabelY, useWindowLights } from "./Architecture";
 import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks, boardGeometry, furnitureMat } from "./Plaza";
 import { useStore } from "@/lib/store";
-import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasYard, inGarden, seeded, type BuildingDef } from "./layout";
+import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasYard, inGarden, inRelics, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
@@ -25,6 +25,7 @@ import { MATH_LABEL_LIFT, MathYard } from "./MathYard";
 import { TourSigns } from "./TourSigns";
 import { RobotGuide } from "./RobotGuide";
 import { RobotYard } from "./RobotYard";
+import { HISTORY_LABEL_LIFT, HistoryYard } from "./HistoryYard";
 import { StudyZone } from "./StudyZone";
 import { Campfire } from "./Campfire";
 import { OxArena } from "./OxArena";
@@ -129,7 +130,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (
-        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? LIBRARY_LABEL_LIFT[b.id] ?? MATH_LABEL_LIFT[b.id] ?? 0)} />
+        <Building key={b.id} b={b} labelY={hall.kind === "feed" && b.lot === "north" ? BOARD_LABEL_Y : buildingLabelY(b) + (COOKING_LABEL_LIFT[b.id] ?? LIBRARY_LABEL_LIFT[b.id] ?? MATH_LABEL_LIFT[b.id] ?? HISTORY_LABEL_LIFT[b.id] ?? 0)} />
       ))}
       {hall.kind === "feed" && <LiveBoard hall={hall} />}
       <NoticeBoard />
@@ -153,6 +154,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       {hall.kind === "meditation" && <LotusPond lampsOn={lampsOn} />}
       {hall.kind === "cooking" && <CookingYard />}
       {hall.kind === "library" && <LibraryYard />}
+      {hall.kind === "history" && <HistoryYard />}
       {hall.kind === "tour" && <TourSigns />}
       {hall.kind === "math" && <MathYard />}
       {hall.kind === "ai" && (
@@ -245,6 +247,7 @@ function openLawn(hall: Hall) {
     !(hasYard(hall) && (Math.hypot(x, z - POND[1]) < STONE_RING + 1.1 || Math.hypot(x, z - POND_ENTRY[1]) < 2)) &&
     !(hasGarden(hall) && inGarden(x, z, 0.6)) &&
     !(hall.kind === "library" && distToSegment(x, z, SHARE_SHELF, SHARE_ENTRY) < 3) &&
+    !(hall.kind === "history" && inRelics(x, z, 0.6)) &&
     !(hall.kind === "ai" && [ROBOT_POS, NEWS_POS].some((p) => distToSegment(x, z, p, [p[0], p[1] + 6]) < 3)) &&
     !(hall.kind === "math" && distToSegment(x, z, LIFE_POS, [LIFE_POS[0], LIFE_POS[1] + 6]) < 3.4) &&
     !(hall.kind === "zoo" &&

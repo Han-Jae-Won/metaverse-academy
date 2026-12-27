@@ -14,6 +14,7 @@ import { HALLS, hallCourseIds } from "@/lib/halls";
 import { READS, useReads } from "@/lib/library";
 import { ALL_STARS, mathStars, useMath } from "@/lib/mathNotes";
 import { blooms } from "@/lib/mindGarden";
+import { HISTORY_TOTAL, historyDone, useHistory } from "@/lib/history";
 import { progressOf, today, useStore } from "@/lib/store";
 import { useTour } from "@/lib/tour";
 import { hungryOn } from "@/lib/zooKeeper";
@@ -39,6 +40,7 @@ export function HudCard() {
   const animals = useStore((s) => s.animals);
   const meditation = useStore((s) => s.meditation);
   const dishes = useCook(dishesMade);
+  const past = useHistory(historyDone);
   const stickers = useTour((s) => s.stickers.length);
   const aiDone = useAiNotes((s) => s.done.length);
   const reads = useReads();
@@ -175,6 +177,17 @@ export function HudCard() {
                   </span>
                 </div>
                 <ProgressBar value={stars / ALL_STARS} />
+              </div>
+            )}
+            {hall.kind === "history" && (
+              <div>
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
+                  <span>시간 여행과 유물</span>
+                  <span>
+                    {past} / {HISTORY_TOTAL}
+                  </span>
+                </div>
+                <ProgressBar value={past / HISTORY_TOTAL} />
               </div>
             )}
             {hall.kind === "feed" && <div className="text-xs font-semibold text-slate-600">건물에 들어가면 최신 정보를 볼 수 있어요</div>}
