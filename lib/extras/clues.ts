@@ -6,7 +6,7 @@ export type Riddle = { emoji: string; name: string; en?: string; clues: { text: 
 
 type Animal = [emoji: string, name: string, en: string, clues: [en: string, ko: string][], why: string];
 export const ANIMAL_RIDDLES: Animal[] = [
-  ["🦉", "부엉이", "owl", [["I sleep during the day.", "나는 낮에 자요."], ["I can turn my head almost all the way around.", "나는 고개를 거의 한 바퀴 돌릴 수 있어요."], ["I am a bird that says hoo, hoo.", "나는 부엉부엉 우는 새예요."]], "부엉이는 눈을 굴릴 수 없는 대신 목을 아주 많이 돌려요."],
+  ["🦉", "부엉이", "owl", [["I sleep during the day.", "나는 낮에 자요."], ["I can turn my head to look behind me.", "나는 고개를 뒤까지 크게 돌릴 수 있어요."], ["I am a bird that says hoo, hoo.", "나는 부엉부엉 우는 새예요."]], "부엉이는 눈을 거의 굴릴 수 없는 대신 목을 270도까지 돌려요."],
   ["🐙", "문어", "octopus", [["I have three hearts.", "나는 심장이 세 개예요."], ["I can change my color to hide.", "나는 색을 바꿔 숨을 수 있어요."], ["I have eight arms.", "나는 팔이 여덟 개예요."]], "문어의 심장은 세 개이고 피는 푸른빛이에요."],
   ["🦇", "박쥐", "bat", [["I find my way with sound.", "나는 소리로 길을 찾아요."], ["I sleep upside down.", "나는 거꾸로 매달려 자요."], ["I can fly, but I am not a bird.", "나는 날지만 새가 아니에요."]], "박쥐는 스스로 날 수 있는 하나뿐인 젖먹이동물 무리예요."],
   ["🐪", "낙타", "camel", [["I have very long eyelashes.", "나는 속눈썹이 아주 길어요."], ["I can live many days without water.", "나는 물 없이 여러 날을 살 수 있어요."], ["I have a hump on my back.", "나는 등에 혹이 있어요."]], "혹에는 물이 아니라 지방이 들어 있어요."],
@@ -15,7 +15,7 @@ export const ANIMAL_RIDDLES: Animal[] = [
   ["🐢", "바다거북", "sea turtle", [["I lay my eggs on the beach.", "나는 바닷가에 알을 낳아요."], ["I can swim across the ocean.", "나는 넓은 바다를 건널 수 있어요."], ["I carry a shell on my back.", "나는 등딱지가 있어요."]], "바다거북은 자기가 태어난 바닷가 근처로 돌아와 알을 낳아요."],
   ["🦔", "고슴도치", "hedgehog", [["I come out at night to eat insects.", "나는 밤에 나와 벌레를 먹어요."], ["I roll into a ball when I am scared.", "나는 무서우면 몸을 공처럼 말아요."], ["My back is full of spines.", "내 등은 가시로 덮여 있어요."]], "고슴도치의 가시는 털이 단단하게 변한 거예요."],
   ["🐸", "개구리", "frog", [["I could not walk when I was a baby.", "나는 아기 때 걷지 못했어요."], ["I breathe through my skin, too.", "나는 살갗으로도 숨을 쉬어요."], ["I was a tadpole.", "나는 올챙이였어요."]], "개구리는 물과 땅을 오가며 살아서 양서류라고 해요."],
-  ["🦘", "캥거루", "kangaroo", [["I use my tail to keep my balance.", "나는 꼬리로 균형을 잡아요."], ["My baby is as small as a bean when it is born.", "내 아기는 콩알만 하게 태어나요."], ["I carry my baby in a pouch.", "나는 아기를 주머니에 넣고 다녀요."]], "갓 태어난 아기 캥거루는 2cm쯤이고, 주머니 안에서 자라요."],
+  ["🦘", "캥거루", "kangaroo", [["I use my tail to keep my balance.", "나는 꼬리로 균형을 잡아요."], ["My baby is as small as a bean when it is born.", "내 아기는 콩알만 하게 태어나요."], ["I carry my baby in a pouch.", "나는 아기를 주머니에 넣고 다녀요."]], "갓 태어난 아기 캥거루는 2.5cm쯤이고, 주머니 안에서 자라요."],
   ["🐧", "펭귄", "penguin", [["I am a bird, but I cannot fly.", "나는 새지만 날지 못해요."], ["I swim very fast.", "나는 헤엄을 아주 빨리 쳐요."], ["I look like I am wearing a black suit.", "나는 검은 양복을 입은 것 같아요."]], "펭귄의 날개는 물속을 나는 지느러미 구실을 해요."],
   ["🕷️", "거미", "spider", [["I am not an insect.", "나는 곤충이 아니에요."], ["I make very strong threads.", "나는 아주 튼튼한 실을 만들어요."], ["I have eight legs and make a web.", "나는 다리가 여덟 개이고 그물을 쳐요."]], "곤충은 다리가 여섯 개, 거미는 여덟 개예요."],
 ];
