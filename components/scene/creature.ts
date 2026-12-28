@@ -257,8 +257,10 @@ export class Rig {
   readonly reach: number;
   /** How far the head tips to touch the ground. */
   readonly graze: number;
+  readonly model: Creature;
 
-  constructor(readonly model: Creature) {
+  constructor(model: Creature) {
+    this.model = model;
     this.bones = model.bones.map((b) => {
       const bone = new Bone();
       const up = b.up < 0 ? ([0, 0, 0] as V3) : model.bones[b.up].at;

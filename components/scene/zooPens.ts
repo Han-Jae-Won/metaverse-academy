@@ -87,7 +87,8 @@ export const ZOO_PENS: Record<AnimalKind, Pen> = {
     perch: { at: [0, -0.35], y: 1.12 },
     decor: [
       rod("#b9ada0", 0.16, 0.26, 2.7, [0, 1.35, -0.85]),
-      // the fork it sits on
+      // the fork it sits on, with a round of planks
+      { geo: new CylinderGeometry(0.98, 0.9, 0.1, 14), color: "#a8937a", at: [0, 1.07, -0.2] },
       rod("#b9ada0", 0.1, 0.13, 1.15, [0, 1.02, -0.45], [Math.PI / 2, 0, 0]),
       rod("#b9ada0", 0.06, 0.1, 1.2, [0.42, 2.4, -0.95], [0, 0, -0.8]),
       rod("#b9ada0", 0.06, 0.1, 1.2, [-0.42, 2.5, -0.95], [0, 0, 0.8]),

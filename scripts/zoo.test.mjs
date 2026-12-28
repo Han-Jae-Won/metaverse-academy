@@ -7,7 +7,8 @@ const { ANIMALS, HABITATS, PEN_RADIUS, penViewPoint } = await import("../lib/ani
 const K = await import("../lib/zooKeeper.ts");
 const { HABITS, ROAM, frontZ, newMover, stepBaby, stepMover } = await import("../lib/zooMoves.ts");
 const layout = await import("../components/scene/layout.ts");
-const { SOLIDS } = await import("../components/scene/villagePlan.ts");
+const { ANIMAL_HOMES } = await import("../lib/animalNpcs.ts");
+const { SOLIDS, STALLS } = await import("../components/scene/villagePlan.ts");
 const { HALLS } = await import("../lib/halls.ts");
 const { VILLAGERS } = await import("../lib/storyChapters.ts");
 const { clearOfTransit, distToSegment, onLand, villageLanes } = await import("../lib/world/map.ts");
@@ -27,6 +28,9 @@ test("every pen has room: off the lanes, buildings and other places, and you can
     assert.ok(clearOfTransit(...a.pen, PEN_RADIUS), `${a.id} transit`);
     for (const l of lanes) l.forEach((p, i) => i && assert.ok(distToSegment(...a.pen, l[i - 1], p) > PEN_RADIUS + 0.8, `${a.id} lane`));
     for (const [x, z, r] of SOLIDS) assert.ok(dist(a.pen, [x, z]) >= PEN_RADIUS + r - 0.01, `${a.id} solid ${x},${z}`);
+    for (const n of ANIMAL_HOMES) if (n.zone === "village") assert.ok(dist(a.pen, n.home) > PEN_RADIUS + 1, `${a.id} ${n.id}`);
+    for (const s of STALLS) assert.ok(dist(a.pen, s.pos) > PEN_RADIUS + 2 && dist(view, s.pos) > 3, `${a.id} market stall`);
+    assert.ok(dist(a.pen, layout.FISHING_POS) > PEN_RADIUS + layout.FISHING_RADIUS + 1, `${a.id} fishing pond`);
     for (const v of VILLAGERS) if (v.zone === "village") assert.ok(dist(a.pen, v.at) > PEN_RADIUS + 1, `${a.id} ${v.id}`);
     for (const b of ANIMALS) if (a !== b) assert.ok(dist(a.pen, b.pen) > PEN_RADIUS * 2 + 1 && dist(view, penViewPoint(b)) > 4.4, `${a.id} ${b.id}`);
     const [x, z] = layout.resolveCollision(...view);

@@ -130,6 +130,7 @@ function poseOf(kind: AnimalKind, s: Pick<Mover, "mode" | "act" | "t" | "dur" | 
   } else if (s.act === "look") p.headY = on * sin(t * 0.9) * 0.5;
   else if (s.act === "nap") {
     p.fold = STANDS.has(kind) ? 0 : on;
+    if (kind === "koala") p.sit = on; // dozes sitting up in its tree
     p.headX += on * (0.24 + sin(t * 1.3) * 0.02);
     p.tail = sin(t * 0.8) * 0.06;
   } else if (s.act === "sit") {
