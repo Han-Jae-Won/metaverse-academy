@@ -87,6 +87,12 @@ export const FESTIVAL_ENTRY: [number, number] = [FESTIVAL_POS[0] + 1.6, FESTIVAL
 /** Kept free for the centrepiece, the stall and the view of them from the south. */
 export const FESTIVAL_LOT: [number, number, number, number] = [11.6, 20.6, -5.6, 3];
 
+/** Hands-on yard beside the west lane, facing south: one workbench in every hall. FUN_ENTRY is where you step up to it. */
+export const FUN_POS: [number, number] = [-16, -2];
+export const FUN_ENTRY: [number, number] = [FUN_POS[0], FUN_POS[1] + 3.1];
+/** Kept free for the bench, the kite and the view of them from the south. */
+export const FUN_LOT: [number, number, number, number] = [-20.6, -11.6, -5.2, 3];
+
 /** Solid things, as [x, z, radius]. */
 export const SOLIDS: [number, number, number][] = [
   ...HOUSES.map((h): [number, number, number] => [...h.pos, Math.max(h.w, h.d) / 2 + 0.3]),
@@ -102,6 +108,7 @@ export const SOLIDS: [number, number, number][] = [
   ...[-2, 2].map((dx): [number, number, number] => [PIZZA_POS[0] + dx, PIZZA_POS[1], 2.5]),
   ...[-2.2, 0, 2.2].map((dx): [number, number, number] => [BAND_POS[0] + dx, BAND_POS[1] - 3, 1.2]),
   ...[-2, 2].map((dx): [number, number, number] => [LAB_POS[0] + dx, LAB_POS[1], 2.5]),
+  ...[-1.5, 0, 1.5].map((dx): [number, number, number] => [FUN_POS[0] + dx, FUN_POS[1], 1.3]),
   [FESTIVAL_POS[0] - 1.9, FESTIVAL_POS[1] - 0.9, 1.5],
   [FESTIVAL_POS[0] + 2.2, FESTIVAL_POS[1] - 0.6, 1.5],
 ];
@@ -122,6 +129,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !inBox(x, z, BAND_LOT, 0) &&
     !inBox(x, z, LAB_LOT, 0) &&
     !inBox(x, z, FESTIVAL_LOT, 0) &&
+    !inBox(x, z, FUN_LOT, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
   );

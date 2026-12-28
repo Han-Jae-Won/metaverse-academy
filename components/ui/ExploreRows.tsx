@@ -2,6 +2,8 @@
 
 import { X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { EXTRAS, extrasOf } from "@/lib/extras/list";
+import { HALLS } from "@/lib/halls";
 import { goToHall } from "@/lib/arrival";
 
 type Card = {
@@ -31,6 +33,13 @@ export function ExploreRowsModal({ onClose }: { onClose: () => void }) {
   const openMath = (p: string) => (hallId === "math" ? openPanel(p) : goToHall("math", null));
 
   const rows: Row[] = [
+    {
+      label: `${HALLS[hallId].name} 체험`,
+      cards: [
+        ...extrasOf(hallId).map((e, i) => ({ emoji: e.emoji, title: e.name, sub: e.line, color: i % 2 ? "from-indigo-700 to-sky-900" : "from-teal-700 to-emerald-900", go: () => openPanel(`fun:${e.id}`) })),
+        { emoji: "🪁", title: "체험 마당", sub: `모든 관의 활동 ${EXTRAS.length}가지`, color: "from-rose-700 to-orange-800", go: () => openPanel("fun") },
+      ],
+    },
     {
       label: "영어",
       cards: [

@@ -14,6 +14,7 @@ import { BOOK_STATUS } from "@/lib/books";
 import { CODE_STATUS } from "@/lib/codeNotes";
 import { COOK_STATUS } from "@/lib/cook";
 import { ECON_STATUS } from "@/lib/econ";
+import { EXTRA_STATUS } from "@/lib/extras/notes";
 import { FESTIVAL_STATUS } from "@/lib/festivalNotes";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { hallCourseIds, type Hall } from "@/lib/halls";
@@ -101,6 +102,7 @@ const PortPanel = dynamic(() => import("./PortPanel").then((m) => m.PortPanel), 
 const EconNewsPanel = dynamic(() => import("./EconNewsPanel").then((m) => m.EconNewsPanel), { ssr: false });
 const MyShopPanel = dynamic(() => import("./MyShopPanel").then((m) => m.MyShopPanel), { ssr: false });
 const EconNotePanel = dynamic(() => import("./EconNotePanel").then((m) => m.EconNotePanel), { ssr: false });
+const ExtraPanel = dynamic(() => import("./extras/ExtraPanel").then((m) => m.ExtraPanel), { ssr: false });
 const TriviaPanel = dynamic(() => import("./TriviaPanel").then((m) => m.TriviaPanel), { ssr: false });
 const GuessPanel = dynamic(() => import("./GuessPanel").then((m) => m.GuessPanel), { ssr: false });
 const TriviaNotePanel = dynamic(() => import("./TriviaNotePanel").then((m) => m.TriviaNotePanel), { ssr: false });
@@ -221,6 +223,8 @@ const PANELS: Record<string, PanelEntry> = {
   pizza: { open: () => <PizzaPanel />, label: "🍕 피자 가게", status: PIZZA_STATUS },
   lab: { open: () => <LabPanel />, label: "🧪 과학 실험실", status: LAB_STATUS },
   "lab:": { open: () => <LabPanel />, status: LAB_STATUS },
+  fun: { open: (_, hall) => <ExtraPanel key="fun" hall={hall} />, label: "🪁 체험 마당", action: "둘러보기", status: EXTRA_STATUS },
+  "fun:": { open: (panel, hall, id) => <ExtraPanel key={panel} hall={hall} start={id} />, status: EXTRA_STATUS },
   festival: { open: () => <FestivalPanel />, label: "🎪 축제 마당", action: "구경하기", status: FESTIVAL_STATUS },
   myroom: { open: () => <MyRoomPanel />, label: "🏠 내 방" },
   "villager:": {

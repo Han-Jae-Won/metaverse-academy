@@ -3,7 +3,7 @@ import { LANDMARKS, LANDMARK_RADIUS, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, PEN_RADIUS } from "@/lib/animals";
 import { HUBS, clampToLand } from "@/lib/world/map";
 import { spatial } from "@/lib/wasmSpatial";
-import { SOLIDS } from "./villagePlan";
+import { FUN_ENTRY, SOLIDS } from "./villagePlan";
 import { parkCollision } from "@/lib/park";
 import { dinoCollision } from "@/lib/dinosaurs";
 import { POND, POND_ENTRY, POND_R } from "@/lib/mindGarden";
@@ -149,6 +149,7 @@ export function setHallLayout(hall: Hall) {
   }
   PENS.length = 0;
   SPOTS.length = 0;
+  SPOTS.push({ id: "fun", pos: FUN_ENTRY });
   if (hall.kind === "zoo") for (const a of ANIMALS) PENS.push({ id: a.id, pos: a.pen, r: PEN_RADIUS });
   if (hall.kind === "meditation") PENS.push({ id: "pond", pos: POND, r: POND_R });
   if (hall.kind === "cooking") for (const [x, z] of GARDEN_BEDS) for (const dx of [-0.9, 0.9]) PENS.push({ id: "garden", pos: [x + dx, z], r: 0.8 });

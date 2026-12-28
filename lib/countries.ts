@@ -108,9 +108,11 @@ function offset(tz: string, now: Date) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(now).map((x) => [x.type, Number(x.value)]));
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(now.getTime() / 60000) * 60000) / 60000);
 }
+/** Minutes a time zone is ahead of Seoul; negative when it is behind. */
+export const minutesAhead = (tz: string, now = new Date()) => offset(tz, now) - offset("Asia/Seoul", now);
 /** "한국보다 8시간 느려요" */
 export function timeGap(tz: string, now = new Date()) {
-  const d = offset(tz, now) - offset("Asia/Seoul", now);
+  const d = minutesAhead(tz, now);
   if (!d) return "한국과 시각이 같아요";
   const [h, m] = [Math.floor(Math.abs(d) / 60), Math.abs(d) % 60];
   return `한국보다 ${[h && `${h}시간`, m && `${m}분`].filter(Boolean).join(" ")} ${d < 0 ? "느려요" : "빨라요"}`;
