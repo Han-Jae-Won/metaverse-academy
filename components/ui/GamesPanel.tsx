@@ -21,16 +21,16 @@ import { Modal } from "./Modal";
 type GameInfo = { title: string; emoji: string; desc: string; color: string; Component: ComponentType<GameProps> };
 
 export const GAMES: Record<GameId, GameInfo> = {
-  words: { title: "단어 풍선 터뜨리기", emoji: "🎈", desc: "뜻에 맞는 영어 단어 풍선을 터뜨려요. 60초!", color: "from-sky-400 to-indigo-500", Component: WordGame },
-  sentence: { title: "문장 퍼즐", emoji: "🧩", desc: "뒤섞인 단어로 영어 문장을 완성해요.", color: "from-indigo-400 to-violet-500", Component: SentenceGame },
-  spelling: { title: "스펠링 챌린지", emoji: "🐝", desc: "듣고 영어 단어 철자를 써요.", color: "from-amber-400 to-yellow-600", Component: SpellingGame },
-  listening: { title: "듣고 고르기", emoji: "🎧", desc: "영어 문장을 듣고 뜻을 골라요.", color: "from-cyan-400 to-sky-600", Component: ListeningGame },
-  match: { title: "단어 짝 맞추기", emoji: "🃏", desc: "카드를 뒤집어 단어와 뜻의 짝을 찾아요.", color: "from-pink-400 to-rose-500", Component: MatchGame },
-  bugs: { title: "버그 잡기", emoji: "🐞", desc: "버그가 숨은 줄을 찾고 올바르게 고쳐요.", color: "from-amber-400 to-orange-500", Component: BugGame },
-  output: { title: "출력 맞히기", emoji: "🖨️", desc: "코드를 읽고 무엇이 출력될지 맞혀요.", color: "from-emerald-400 to-teal-600", Component: OutputGame },
-  parsons: { title: "코드 순서 맞추기", emoji: "🧱", desc: "뒤섞인 코드 줄을 순서대로 쌓아요.", color: "from-lime-500 to-green-600", Component: ParsonsGame },
-  typing: { title: "코드 타자 연습", emoji: "⌨️", desc: "60초 동안 파이썬 코드를 빠르게 입력해요.", color: "from-slate-500 to-slate-800", Component: TypingGame },
-  robot: { title: "로봇 길찾기", emoji: "🤖", desc: "명령 블록으로 로봇을 깃발까지 보내요.", color: "from-fuchsia-400 to-purple-600", Component: RobotGame },
+  words: { title: "단어 풍선 터뜨리기", emoji: "🎈", desc: "뜻에 맞는 영어 단어 풍선을 터뜨려요. 60초!", color: "from-sky-700 to-indigo-800", Component: WordGame },
+  sentence: { title: "문장 퍼즐", emoji: "🧩", desc: "뒤섞인 단어로 영어 문장을 완성해요.", color: "from-indigo-600 to-violet-800", Component: SentenceGame },
+  spelling: { title: "스펠링 챌린지", emoji: "🐝", desc: "듣고 영어 단어 철자를 써요.", color: "from-amber-700 to-yellow-900", Component: SpellingGame },
+  listening: { title: "듣고 고르기", emoji: "🎧", desc: "영어 문장을 듣고 뜻을 골라요.", color: "from-cyan-700 to-sky-900", Component: ListeningGame },
+  match: { title: "단어 짝 맞추기", emoji: "🃏", desc: "카드를 뒤집어 단어와 뜻의 짝을 찾아요.", color: "from-pink-700 to-rose-800", Component: MatchGame },
+  bugs: { title: "버그 잡기", emoji: "🐞", desc: "버그가 숨은 줄을 찾고 올바르게 고쳐요.", color: "from-orange-700 to-orange-900", Component: BugGame },
+  output: { title: "출력 맞히기", emoji: "🖨️", desc: "코드를 읽고 무엇이 출력될지 맞혀요.", color: "from-emerald-700 to-teal-900", Component: OutputGame },
+  parsons: { title: "코드 순서 맞추기", emoji: "🧱", desc: "뒤섞인 코드 줄을 순서대로 쌓아요.", color: "from-green-800 to-green-900", Component: ParsonsGame },
+  typing: { title: "코드 타자 연습", emoji: "⌨️", desc: "60초 동안 파이썬 코드를 빠르게 입력해요.", color: "from-slate-600 to-slate-800", Component: TypingGame },
+  robot: { title: "로봇 길찾기", emoji: "🤖", desc: "명령 블록으로 로봇을 깃발까지 보내요.", color: "from-fuchsia-700 to-purple-800", Component: RobotGame },
 };
 
 export function GamesPanel() {

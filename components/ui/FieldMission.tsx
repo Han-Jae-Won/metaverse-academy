@@ -155,7 +155,7 @@ function Feedback({ ok, children }: { ok: boolean; children: React.ReactNode }) 
 function NextButton({ onNext, label }: { onNext: () => void; label: string }) {
   return (
     <div className="flex justify-end">
-      <Button variant="success" onClick={onNext}>
+      <Button onClick={onNext}>
         {label}
       </Button>
     </div>
@@ -340,7 +340,7 @@ function Code({ s, onNext, label }: StepProps<CodeStep>) {
           <Button variant="ghost" onClick={() => setCode(s.starter)}>
             처음 코드로
           </Button>
-          <Button variant="success" onClick={run} disabled={busy}>
+          <Button onClick={run} disabled={busy}>
             {busy ? "시험하는 중..." : "▶ 시험하기"}
           </Button>
         </div>

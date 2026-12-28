@@ -183,7 +183,7 @@ export default function RobotGame({ onExit }: GameProps) {
         <Button variant="ghost" onClick={() => { setProgram([]); reset(); }} disabled={running}>
           지우기
         </Button>
-        <Button variant="success" onClick={run} disabled={running || program.length === 0 || result === "win"}>
+        <Button onClick={run} disabled={running || program.length === 0 || result === "win"}>
           ▶ 실행
         </Button>
       </div>

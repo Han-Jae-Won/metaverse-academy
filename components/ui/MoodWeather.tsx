@@ -78,7 +78,7 @@ function MonthCalendar({ mark }: { mark: (day: string) => string | undefined }) 
         {monthGrid(year, month).map((day, i) =>
           day ? (
             <span key={day} className={`flex h-12 flex-col items-center rounded-lg pt-0.5 ${day === now ? "bg-accent/15" : "bg-slate-50"}`}>
-              <span className="text-[11px] leading-4 text-slate-500">{Number(day.slice(8))}</span>
+              <span className="text-[11px] leading-4 text-slate-600">{Number(day.slice(8))}</span>
               <span className="text-lg leading-6">{mark(day)}</span>
             </span>
           ) : (

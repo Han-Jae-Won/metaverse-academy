@@ -311,7 +311,7 @@ export function ReefBookPanel() {
                         <English>{c.en}</English>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-400">스노클링에서 만나 봐요</div>
+                      <div className="text-xs text-slate-600">스노클링에서 만나 봐요</div>
                     )}
                   </div>
                 </div>

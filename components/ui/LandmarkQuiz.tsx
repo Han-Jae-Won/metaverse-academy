@@ -104,7 +104,7 @@ export function LandmarkQuiz({ l, open, onOpen, stamp }: { l: Landmark; open: bo
             setScore(0);
             setPicked(null);
           }}
-          className="mt-3 rounded-full bg-violet-500 px-4 py-2 font-semibold text-white hover:bg-violet-400"
+          className="mt-3 rounded-full bg-accent min-h-11 px-4 py-2 font-bold text-white hover:brightness-110"
         >
           🔁 다른 문제로 다시
         </button>
@@ -161,7 +161,7 @@ export function LandmarkQuiz({ l, open, onOpen, stamp }: { l: Landmark; open: bo
               setStep(step + 1);
               setPicked(null);
             }}
-            className="rounded-full bg-violet-500 px-4 py-1.5 font-semibold text-white hover:bg-violet-400"
+            className="rounded-full bg-accent min-h-11 px-4 py-1.5 font-bold text-white hover:brightness-110"
           >
             {step === quiz.length - 1 ? "결과 보기" : "다음 →"}
           </button>

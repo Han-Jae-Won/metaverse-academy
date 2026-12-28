@@ -52,7 +52,7 @@ function Paper({ ops, outline, onDone }: { ops: Op[]; outline?: Op[]; onDone: ()
     return () => cancelAnimationFrame(frame);
   }, [ops]);
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[min(100%,46dvh)] overflow-hidden rounded-2xl bg-white sm:max-w-none">
+    <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-white short:max-w-[62dvh]">
       <canvas ref={canvas} width={PIXELS} height={PIXELS} className="block h-full w-full" role="img" aria-label="거북이가 그린 그림" />
       {outline && (
         <svg viewBox={`${-PAPER_SIDE / 2} ${-PAPER_SIDE / 2} ${PAPER_SIDE} ${PAPER_SIDE}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
@@ -117,7 +117,7 @@ function Chip({ on, disabled, onClick, children }: { on: boolean; disabled?: boo
       onClick={onClick}
       disabled={disabled}
       aria-pressed={on}
-      className={`flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition pointer-coarse:min-h-11 ${on ? "bg-ink text-white" : "bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 disabled:text-slate-400"}`}
+      className={`flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition pointer-coarse:min-h-11 ${on ? "bg-ink text-white" : "bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 disabled:text-slate-600"}`}
     >
       {children}
     </button>
@@ -147,18 +147,24 @@ function useStudio(first: string) {
   return { code, setCode, busy, drawing, ran, run, load, stopDrawing: () => setDrawing(false) };
 }
 
-function Editor({ s, first }: { s: ReturnType<typeof useStudio>; first: string }) {
+/** Under the paper, clear of it: what you press and what you watch are on screen together. */
+function RunButtons({ s, first }: { s: ReturnType<typeof useStudio>; first: string }) {
+  return (
+    <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
+      <Button onClick={s.run} disabled={s.busy} className="min-h-12 text-lg">
+        {s.busy ? "그리는 중..." : "그려 보기"}
+      </Button>
+      <Button variant="ghost" onClick={() => s.load(first)} className="min-h-12">
+        되돌리기
+      </Button>
+    </div>
+  );
+}
+
+function Editor({ s }: { s: ReturnType<typeof useStudio> }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-slate-900">
       <CodeArea code={s.code} onChange={s.setCode} onRun={s.run} label="거북이 파이썬 코드" rows={6} />
-      <div className="flex items-center justify-end gap-2 bg-slate-800 px-3 py-2">
-        <Button variant="ghost" onClick={() => s.load(first)} className="!py-1 text-sm">
-          되돌리기
-        </Button>
-        <Button variant="success" onClick={s.run} disabled={s.busy} className="!py-1 text-sm">
-          {s.busy ? "실행 중..." : "실행"}
-        </Button>
-      </div>
       {s.ran?.error && <PyHint error={s.ran.error} code={s.ran.code} />}
       {s.ran?.error && !/(Error|Exception)\b/.test(s.ran.error) && <p className="break-keep bg-rose-50 px-4 py-3 text-sm text-rose-950">{s.ran.error}</p>}
       {s.ran?.output && <pre className="max-h-32 overflow-auto whitespace-pre-wrap bg-black p-4 font-mono text-sm text-slate-100">{s.ran.output}</pre>}
@@ -187,20 +193,26 @@ function MissionView({ at, onNext }: { at: number; onNext: () => void }) {
     setSay(null);
     return s.run();
   };
+  const studio = { ...s, run, load: (c: string) => (setSay(null), s.load(c)) };
   const nothing = s.ran && !s.ran.error && !s.ran.ops.length;
   return (
     <div className="gap-6 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <Paper ops={s.ran?.ops ?? NOTHING} outline={m.target} onDone={judge} />
-      <div className="mt-4 min-w-0 sm:mt-0">
-        <h3 className="break-keep text-lg font-bold leading-snug text-ink">{m.goal}</h3>
-        <p className="mb-3 mt-1 break-keep text-[15px] leading-relaxed text-slate-700">{m.teach}</p>
-        <Editor s={{ ...s, run, load: (c) => (setSay(null), s.load(c)) }} first={m.starter} />
+      <div>
+        <h3 className="mb-3 break-keep text-lg font-bold leading-snug text-ink">{m.goal}</h3>
+        <Paper ops={s.ran?.ops ?? NOTHING} outline={m.target} onDone={judge} />
+        <RunButtons s={studio} first={m.starter} />
+        {s.ran?.error && <Note ok={false}>코드에 고칠 곳이 있어요. 코드 칸 아래 설명을 읽어 보세요.</Note>}
         {(say || nothing) && <Note ok={!!say?.ok}>{say ? say.text : "거북이가 아직 움직이지 않았어요."}{say && say.coins > 0 && <b> 코인 +{say.coins}</b>}</Note>}
-        {say?.ok ? (
+        {say?.ok && (
           <Button onClick={onNext} className="mt-3 min-h-12 w-full">
             {at + 1 < TURTLE_MISSIONS.length ? `다음 그림: ${TURTLE_MISSIONS[at + 1].title}` : "자유 그림 그리기"}
           </Button>
-        ) : (
+        )}
+      </div>
+      <div className="mt-6 min-w-0 sm:mt-0">
+        <p className="mb-3 break-keep text-[15px] leading-relaxed text-slate-700">{m.teach}</p>
+        <Editor s={studio} />
+        {!say?.ok && (
           <>
             {hint && <p className="mt-3 break-keep rounded-2xl bg-slate-100 px-4 py-3 text-[15px] text-slate-700">{m.hint}</p>}
             {!hint && (
@@ -241,8 +253,10 @@ function FreeStudio() {
     <div className="gap-6 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div>
         <Paper ops={s.ran?.ops ?? NOTHING} onDone={s.stopDrawing} />
+        <RunButtons s={s} first={first} />
+        {s.ran?.error && <Note ok={false}>코드에 고칠 곳이 있어요. 코드 칸 아래 설명을 읽어 보세요.</Note>}
         {ready && (
-          <div className="rise mt-3 space-y-2">
+          <div className="rise mt-6 space-y-3">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -251,7 +265,7 @@ function FreeStudio() {
               aria-label="그림 이름"
               className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base outline-none focus:border-accent"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -275,7 +289,7 @@ function FreeStudio() {
           </p>
         )}
       </div>
-      <div className="mt-4 min-w-0 sm:mt-0">
+      <div className="mt-6 min-w-0 sm:mt-0">
         <p className="mb-2 break-keep text-[15px] text-slate-700">보기를 하나 골라 숫자와 색을 바꿔 보세요. 여기서 쓴 코드는 컴퓨터에 설치한 파이썬에서도 똑같이 그려져요.</p>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {SAMPLES.map((x) => (
@@ -284,7 +298,7 @@ function FreeStudio() {
             </Chip>
           ))}
         </div>
-        <Editor s={s} first={first} />
+        <Editor s={s} />
         <h3 className="mt-5 font-bold text-ink">
           내 작품 {works.length}/{MAX_WORKS}
         </h3>

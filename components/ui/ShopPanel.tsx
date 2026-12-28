@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { FREE_COLORS, SHOP_ITEMS, SHOP_TABS, type ShopItem } from "@/lib/shop";
 import { ROOM_ITEMS, ROOM_TOTAL, SURFACES, roomCollection } from "@/lib/room";
 import { INSTRUMENTS, itemId as instItemId } from "@/lib/bandNotes";
 import { festivalOf, periodKo } from "@/lib/festival";
 import { onSale } from "@/lib/festivalNotes";
 import { useStore } from "@/lib/store";
-import { BuyConfirm } from "./BuyConfirm";
+import { BuyConfirm, PriceButton } from "./BuyConfirm";
 import { Button, Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 
 export function ShopPanel() {
   const coins = useStore((s) => s.coins);
@@ -66,17 +68,10 @@ export function ShopPanel() {
     wearOrApply(item);
   };
 
-  const confirmBuy = () => {
-    if (!confirmItem) return;
-    const item = confirmItem;
-    setConfirmItem(null);
-    if (!buy(item.id, item.price)) return;
-    showToast(
-      item.kind === "emote"
-        ? `${item.emoji} ${item.name} 이모트를 아래 버튼에서 쓸 수 있어요!`
-        : `${item.emoji} ${item.name} 구입 완료!`,
-    );
+  const purchase = (item: ShopItem) => {
+    if (!buy(item.id, item.price)) return false;
     wearOrApply(item);
+    return true;
   };
 
   const items = tab === "dex" ? [] : SHOP_ITEMS.filter((i) => i.kind === tab && (onSale(i) || owned.includes(i.id)));
@@ -84,12 +79,16 @@ export function ShopPanel() {
 
   return (
     <Modal title="🛍️ 상점">
-      <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3">
-        <span className="text-sm text-slate-700">
-          강의, 게임, 보물찾기로 코인을 모아요 · 모은 아이템 {ownedCount}/{SHOP_ITEMS.length}
-        </span>
-        <span className="shrink-0 whitespace-nowrap text-xl font-extrabold text-amber-600">🪙 {coins}</span>
+      {/* stays in sight while the prices scroll by */}
+      <div className="sticky -top-3 z-10 -mx-1 mb-1 bg-white px-1 pb-2 pt-3 short:static">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-2.5">
+          <span className="text-[15px] font-semibold text-slate-700">내 코인</span>
+          <span className="whitespace-nowrap text-xl font-bold tabular-nums text-ink">🪙 {coins.toLocaleString()}</span>
+        </div>
       </div>
+      <p className="mb-3 break-keep text-sm text-slate-600">
+        강의, 게임, 보물찾기로 코인을 모아요. 모은 아이템 {ownedCount}/{SHOP_ITEMS.length}
+      </p>
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
         {SHOP_TABS.map((t) => (
           <button
@@ -119,15 +118,18 @@ export function ShopPanel() {
               <button
                 key={c}
                 onClick={() => setBodyColor(c)}
-                className={`h-10 w-10 rounded-full border-4 ${color === c ? "border-slate-800" : "border-white"} shadow`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full border-4 text-ink shadow ${color === c ? "border-ink" : "border-white"}`}
                 style={{ background: c }}
                 aria-label="색상 선택"
-              />
+                aria-pressed={color === c}
+              >
+                {color === c && <Check size={18} strokeWidth={4} aria-hidden />}
+              </button>
             ))}
           </div>
         </>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const has = owned.includes(item.id);
           const on = has && isOn(item);
@@ -136,23 +138,24 @@ export function ShopPanel() {
             <button
               key={item.id}
               onClick={() => act(item)}
-              className={`rounded-2xl border-2 p-3 text-left transition hover:border-slate-300 ${on ? "border-emerald-500 bg-emerald-50" : "border-slate-100 bg-white"}`}
+              className={`relative flex flex-col rounded-2xl border-2 p-3 text-left transition ${on ? PICKED : "border-slate-200 bg-white hover:border-slate-400"}`}
             >
+              {on && <PickedMark />}
               <div className="flex items-center gap-2">
                 {swatch ? <span className="h-6 w-6 shrink-0 rounded-full shadow-inner" style={{ background: swatch }} /> : <span className="text-2xl">{item.emoji}</span>}
                 <span className="font-semibold text-slate-800">{item.name}</span>
               </div>
               {item.festival && <div className="mt-1 text-xs font-semibold text-accent">{festivalOf(item.festival).name} 한정</div>}
               {"desc" in item && item.desc && <div className="mt-1 text-xs text-slate-500">{item.desc}</div>}
-              <div className="mt-2 text-sm">
+              <div className="mt-auto w-full pt-2.5 text-sm">
                 {item.kind === "emote" && has ? (
-                  <span className="font-semibold text-emerald-600">보유 · 아래 버튼에서 사용</span>
+                  <span className="font-semibold text-ink">보유 · 아래 버튼에서 사용</span>
                 ) : on ? (
-                  <span className="font-semibold text-emerald-600">착용 중 {item.kind !== "color" && "(누르면 벗기)"}</span>
+                  <span className="font-bold text-ink">착용 중 {item.kind !== "color" && "(누르면 벗기)"}</span>
                 ) : has ? (
-                  <span className="text-sky-600">보유 · 누르면 착용</span>
+                  <span className="font-semibold text-slate-700">보유 · 누르면 착용</span>
                 ) : (
-                  <span className={coins >= item.price ? "text-amber-600" : "text-slate-400"}>🪙 {item.price}</span>
+                  <PriceButton price={item.price} coins={coins} />
                 )}
               </div>
             </button>
@@ -176,12 +179,12 @@ export function ShopPanel() {
                     key={item.id}
                     onClick={() => act(item)}
                     className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
-                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50"
                     }`}
                   >
                     <span className={`text-2xl ${has ? "" : "grayscale"}`}>{item.emoji}</span>
                     <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{item.name}</span>
-                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : item.gift ? "축제 선물" : onSale(item) ? `🪙 ${item.price}` : `${festivalOf(item.festival!).name} 때`}</span>
+                    <span className="text-xs font-semibold text-slate-700">{has ? "보유" : item.gift ? "축제 선물" : onSale(item) ? `🪙 ${item.price}` : `${festivalOf(item.festival!).name} 때`}</span>
                   </button>
                 );
               })}
@@ -199,12 +202,12 @@ export function ShopPanel() {
                     key={item.id}
                     onClick={() => setPanel("myroom")}
                     className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
-                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50"
                     }`}
                   >
                     <span className={`text-2xl ${has ? "" : "grayscale"}`}>{item.emoji}</span>
                     <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{item.name}</span>
-                    <span className="text-[11px] font-medium text-slate-500">{has ? "보유" : `🪙 ${item.price}`}</span>
+                    <span className="text-xs font-semibold text-slate-700">{has ? "보유" : `🪙 ${item.price}`}</span>
                   </button>
                 );
               })}
@@ -222,12 +225,12 @@ export function ShopPanel() {
                     key={inst.id}
                     onClick={() => setPanel("band")}
                     className={`flex flex-col items-center rounded-2xl border-2 p-2.5 text-center transition ${
-                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50 opacity-80"
+                      has ? "border-emerald-300 bg-emerald-50/70" : "border-slate-100 bg-slate-50"
                     }`}
                   >
                     <span className={`text-2xl ${has ? "" : "grayscale"}`}>{inst.emoji}</span>
                     <span className="mt-1 line-clamp-1 text-xs font-semibold text-slate-800">{inst.name}</span>
-                    <span className="text-[11px] font-medium text-slate-500">{inst.price === 0 ? "무료" : has ? "보유" : `🪙 ${inst.price}`}</span>
+                    <span className="text-xs font-semibold text-slate-700">{inst.price === 0 ? "무료" : has ? "보유" : `🪙 ${inst.price}`}</span>
                   </button>
                 );
               })}
@@ -251,9 +254,9 @@ export function ShopPanel() {
           emoji={confirmItem.emoji}
           name={confirmItem.name}
           price={confirmItem.price}
-          coins={coins}
-          onCancel={() => setConfirmItem(null)}
-          onBuy={confirmBuy}
+          done={confirmItem.kind === "emote" ? "샀어요! 화면 아래 동작 버튼에서 쓸 수 있어요." : "샀어요! 바로 꾸며 두었어요."}
+          onClose={() => setConfirmItem(null)}
+          onBuy={() => purchase(confirmItem)}
         />
       )}
     </Modal>

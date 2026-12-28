@@ -126,7 +126,7 @@ export function FeedAnimal({ a }: { a: Animal }) {
         >
           <Minus size={18} />
         </button>
-        <Button variant="success" onClick={give} className="shrink-0">
+        <Button onClick={give} className="shrink-0">
           주기
         </Button>
       </div>

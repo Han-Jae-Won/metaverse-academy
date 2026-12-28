@@ -111,7 +111,7 @@ export function MindWalk() {
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
   return (
-    <button type="submit" disabled={disabled} className="min-h-11 shrink-0 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+    <button type="submit" disabled={disabled} className="min-h-11 shrink-0 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600">
       적고 마치기
     </button>
   );

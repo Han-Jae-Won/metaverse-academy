@@ -103,7 +103,7 @@ export function SeaCleanPanel() {
                         <English>{k.en}</English>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-400">해변 모래사장에서 찾아봐요</div>
+                      <div className="text-xs text-slate-600">해변 모래사장에서 찾아봐요</div>
                     )}
                   </div>
                 </div>

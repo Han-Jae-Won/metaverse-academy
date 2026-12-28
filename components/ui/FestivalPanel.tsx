@@ -27,6 +27,7 @@ import { today, useStore } from "@/lib/store";
 import { BuyConfirm } from "./BuyConfirm";
 import { English, ListenBar } from "./Listen";
 import { Button, Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 
 /** The festival ground: today's words and quiz, stamps, limited costumes, and what comes next. */
 export function FestivalPanel() {
@@ -133,7 +134,6 @@ function Words({ f, live, onQuiz }: { f: Festival; live: boolean; onQuiz: () => 
 
 function Costumes({ f, live }: { f: Festival; live: boolean }) {
   const owned = useStore((s) => s.owned);
-  const coins = useStore((s) => s.coins);
   const hat = useStore((s) => s.hat);
   const look = useStore((s) => s.look);
   const [asking, setAsking] = useState<ShopItem | null>(null);
@@ -146,7 +146,7 @@ function Costumes({ f, live }: { f: Festival; live: boolean }) {
   return (
     <section>
       <H>축제 때만 나오는 꾸미기</H>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         {costumesOf(f.id).map((i) => {
           const has = owned.includes(i.id);
           const worn = has && isOn(i);
@@ -156,12 +156,13 @@ function Costumes({ f, live }: { f: Festival; live: boolean }) {
               data-costume={i.id}
               onClick={() => (has ? wear(i) : setAsking(i))}
               disabled={!has && (!!i.gift || !live)}
-              className={`flex min-h-28 flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-3 text-center transition ${worn ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white enabled:hover:border-slate-300"}`}
+              className={`relative flex min-h-28 flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-3 text-center transition ${worn ? PICKED : "border-slate-200 bg-white enabled:hover:border-slate-400"}`}
             >
+              {worn && <PickedMark />}
               <span className="text-3xl leading-tight">{i.emoji}</span>
               <span className="mt-1 break-keep text-sm font-bold leading-tight text-ink">{i.name}</span>
-              <span className={`mt-1 text-xs font-semibold ${worn ? "text-emerald-700" : has ? "text-sky-700" : i.gift ? "text-slate-600" : "text-amber-700"}`}>
-                {worn ? "착용 중" : has ? "누르면 착용" : i.gift ? `도장 ${STAMPS_FOR_GIFT}개 선물` : `🪙 ${i.price}`}
+              <span className={`mt-1 ${has || i.gift ? "text-xs font-semibold text-slate-700" : "text-[15px] font-bold tabular-nums text-ink"}`}>
+                {worn ? "착용 중" : has ? "누르면 착용" : i.gift ? `도장 ${STAMPS_FOR_GIFT}개 선물` : `🪙 ${i.price} 사기`}
               </span>
             </button>
           );
@@ -173,13 +174,12 @@ function Costumes({ f, live }: { f: Festival; live: boolean }) {
           emoji={asking.emoji}
           name={asking.name}
           price={asking.price}
-          coins={coins}
-          onCancel={() => setAsking(null)}
+          done="샀어요! 바로 꾸며 두었어요."
+          onClose={() => setAsking(null)}
           onBuy={() => {
-            setAsking(null);
-            if (!useStore.getState().buy(asking.id, asking.price)) return;
-            useStore.getState().showToast(`${asking.emoji} ${asking.name} 구입 완료!`);
+            if (!useStore.getState().buy(asking.id, asking.price)) return false;
             wear(asking);
+            return true;
           }}
         />
       )}

@@ -51,14 +51,14 @@ export function EconNewsPanel() {
     );
   return (
     <Modal title="경제 소식실">
-      <p className="break-keep text-slate-700">오늘 들어온 경제 뉴스 제목에서 빈칸 {WORD_ROUNDS}개를 채워 봐요.</p>
+      <p className="break-keep leading-[1.75] text-slate-700">오늘 들어온 경제 뉴스 제목에서 빈칸 {WORD_ROUNDS}개를 채워 봐요.</p>
       {best !== undefined && <Stars n={starsOf(best)} className="mt-2" />}
       <Button onClick={() => setRound(1)} className="mt-3 min-h-14 w-full text-lg">
         제목 빈칸 채우기
       </Button>
       <CoinsLeft />
       <LiveNews feed="news-econ-words" words={ECON_NEWS_WORDS} name="경제 뉴스 낱말" />
-      <p className="mt-3 break-keep text-sm text-slate-600">기사에 나온 회사나 상품을 사라고 권하는 것이 아니에요.</p>
+      <p className="mt-5 break-keep text-sm leading-relaxed text-slate-600">기사에 나온 회사나 상품을 사라고 권하는 것이 아니에요.</p>
     </Modal>
   );
 }

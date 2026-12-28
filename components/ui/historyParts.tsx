@@ -13,8 +13,8 @@ export function StarCoins() {
 export function ResultLine({ result, children }: { result: HistoryResult; children: string }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="break-keep text-lg font-bold text-ink">{children}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p className="grow basis-36 break-keep text-lg font-bold text-ink">{children}</p>
         <div className="shrink-0 text-right">
           <Stars n={result.stars} size={30} className="justify-end" />
           <p className="mt-1 text-sm font-semibold text-amber-800">{result.coins > 0 ? `코인 +${result.coins}${result.isNew ? " (첫 완성 보너스)" : ""}` : "오늘 코인은 다 받았어요"}</p>

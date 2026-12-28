@@ -70,7 +70,7 @@ function Round({ id, onExit, onAgain }: { id: LineId; onExit: () => void; onAgai
   };
 
   const list = (
-    <ol className="relative mt-3 border-l-4 border-accent/30 pl-4">
+    <ol className="@container relative mt-3 border-l-4 border-accent/30 pl-4">
       {card && <Gap onClick={() => put(0)} n={0} label="맨 앞" />}
       {line.map((p, i) => (
         <Fragment key={p.e.name}>
@@ -78,8 +78,8 @@ function Round({ id, onExit, onAgain }: { id: LineId; onExit: () => void; onAgai
             ref={p === told ? row : undefined}
             className={`relative scroll-mb-28 scroll-mt-44 rounded-xl px-3 py-2 before:absolute before:-left-[25px] before:top-4 before:h-3.5 before:w-3.5 before:rounded-full before:border-2 before:border-white before:bg-accent ${p === told ? (p.ok ? "bg-emerald-50" : "bg-amber-50") : result && p.ok === false ? "bg-amber-50" : ""}`}
           >
-            <span className="flex items-baseline gap-2">
-              <span className="shrink-0 text-sm font-bold tabular-nums text-accent">{yearOf(p.e)}</span>
+            <span className="flex flex-col @[17rem]:flex-row @[17rem]:items-baseline @[17rem]:gap-2">
+              <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-accent">{yearOf(p.e)}</span>
               <span className="break-keep font-semibold leading-snug text-ink">
                 {p.e.emoji} {p.e.name}
               </span>

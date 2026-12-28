@@ -107,7 +107,7 @@ export function HallPanel() {
               </div>
               <div className="mt-4">
                 {cert ? (
-                  <Button variant="success" className="w-full" onClick={() => setViewCert(cert)}>
+                  <Button className="w-full" onClick={() => setViewCert(cert)}>
                     🎓 수료증 보기
                   </Button>
                 ) : (
@@ -230,7 +230,7 @@ function CertificateView({ cert }: { cert: Certificate }) {
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={share}>📣 자랑하기</Button>
-        <Button variant="success" onClick={download}>
+        <Button onClick={download}>
           ⬇ 이미지로 저장
         </Button>
       </div>

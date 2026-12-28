@@ -79,7 +79,7 @@ export default function ListeningGame({ onExit }: GameProps) {
             speakEn(cur.en);
             setReplays((r) => r + 1);
           }}
-          className="flex h-24 w-24 items-center justify-center rounded-full bg-sky-500 text-5xl short:h-16 short:w-16 short:text-3xl text-white shadow-lg transition hover:scale-105"
+          className="flex h-24 w-24 items-center justify-center rounded-full bg-accent text-5xl short:h-16 short:w-16 short:text-3xl text-white shadow-lg transition hover:scale-105"
           aria-label="다시 듣기"
         >
           🔊

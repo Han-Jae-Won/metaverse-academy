@@ -119,7 +119,7 @@ function About({ a, got }: { a: Animal; got: boolean }) {
         {got ? (
           <span className="font-semibold text-emerald-700">📖 도감에 있어요</span>
         ) : (
-          <Button variant="success" onClick={() => collect(a.id, ANIMAL_REWARD, ANIMALS.length, ZOO_COMPLETE_REWARD)}>
+          <Button onClick={() => collect(a.id, ANIMAL_REWARD, ANIMALS.length, ZOO_COMPLETE_REWARD)}>
             📖 도감에 등록 (+{ANIMAL_REWARD})
           </Button>
         )}

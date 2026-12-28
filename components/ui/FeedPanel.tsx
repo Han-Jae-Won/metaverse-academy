@@ -171,7 +171,7 @@ function Item({ it, scrap, say }: { it: FeedItem; scrap: boolean; say: (text: st
   const words = it.speak ? wordsIn(it.speak) : [];
   const text = (s: string) => (it.speak ? <English>{s}</English> : s);
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className="flex items-start gap-3 py-5 leading-relaxed">
       {it.badge && <div className="min-w-11 shrink-0 rounded-xl bg-slate-100 px-2 py-1 text-center text-sm font-extrabold tabular-nums text-slate-700">{it.badge}</div>}
       {it.image && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -179,15 +179,15 @@ function Item({ it, scrap, say }: { it: FeedItem; scrap: boolean; say: (text: st
       )}
       <div className="min-w-0 flex-1">
         {it.link ? (
-          <a href={it.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-accent hover:underline">
+          <a href={it.link} target="_blank" rel="noopener noreferrer" className="-my-2.5 block py-2.5 font-semibold text-ink [overflow-wrap:anywhere] hover:text-accent hover:underline">
             {it.ko?.title ?? text(it.title)}
           </a>
         ) : (
           <div className="font-semibold text-ink">{it.ko?.title ?? text(it.title)}</div>
         )}
-        {it.ko?.title && <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{text(it.title)}</div>}
-        {it.sub && <div className="mt-0.5 line-clamp-2 text-sm text-slate-600">{it.ko?.sub ?? text(it.sub)}</div>}
-        {it.meta && <div className="mt-0.5 text-xs text-slate-500">{it.meta}</div>}
+        {it.ko?.title && <div className="mt-1 text-[13px] text-slate-600 [overflow-wrap:anywhere]">{text(it.title)}</div>}
+        {it.sub && <div className="mt-1.5 line-clamp-3 text-[15px] text-slate-600">{it.ko?.sub ?? text(it.sub)}</div>}
+        {it.meta && <div className="mt-1 text-[13px] text-slate-600">{it.meta}</div>}
         {!!it.more?.length && (
           <ul className="mt-1 space-y-0.5 text-sm">
             {it.more.map((m) => (

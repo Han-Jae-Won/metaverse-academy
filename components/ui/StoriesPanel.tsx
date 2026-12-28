@@ -240,11 +240,11 @@ function Pages({ story, onExit, onDone }: { story: LibraryStory; onExit: () => v
           </>
         )}
       </p>
-      <div className="sticky bottom-0 mt-1 flex items-center gap-2 bg-white py-1.5">
-        <Button variant="ghost" disabled={n === 0} onClick={() => turn(n - 1)} className="min-h-14 short:min-h-12">
+      <div className="sticky bottom-0 mt-1 flex items-center gap-3 bg-white py-1.5">
+        <Button variant="ghost" disabled={n === 0} onClick={() => turn(n - 1)} className="min-h-14 !bg-transparent !px-3 !font-medium short:min-h-12">
           이전
         </Button>
-        <span className="flex-1 text-center text-sm font-semibold tabular-nums text-slate-600">
+        <span className="flex-1 whitespace-nowrap text-center text-sm font-semibold tabular-nums text-slate-600">
           {n + 1}/{story.pages.length}쪽
         </span>
         <Button
@@ -253,7 +253,7 @@ function Pages({ story, onExit, onDone }: { story: LibraryStory; onExit: () => v
             hush();
             onDone();
           }}
-          className="min-h-14 short:min-h-12"
+          className="min-h-14 min-w-[55%] text-lg short:min-h-12 short:min-w-40"
         >
           {last ? "문제 풀기" : "다음 쪽"}
         </Button>

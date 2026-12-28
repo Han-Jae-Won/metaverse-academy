@@ -3,7 +3,7 @@
 import { HALL_LIST, HALLS } from "@/lib/halls";
 import { useStore } from "@/lib/store";
 import { useLobbyCounts } from "@/lib/lobby";
-import { HallCard } from "./HallCard";
+import { HALL_GRID, HallCard } from "./HallCard";
 import { Modal } from "./Modal";
 
 /** The door in every hall: pick any other hall to walk into, with live occupancy badges. */
@@ -25,7 +25,7 @@ export function PortalPanel() {
           </span>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className={HALL_GRID}>
         {others.map((h) => {
           const n = counts[h.id] ?? 0;
           const hot = busiest === h.id && n > 0;

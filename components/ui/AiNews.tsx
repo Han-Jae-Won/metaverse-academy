@@ -19,8 +19,8 @@ export const AiNow = () => <LiveNews feed="news-ai-life" words={AI_WORDS} name="
 export function LiveNews({ feed, words, name }: { feed: FeedId; words: NewsWord[]; name: string }) {
   const [tab, setTab] = useState<string>(feed);
   return (
-    <div className="mt-5 space-y-3">
-      <p className="break-keep text-sm text-slate-600">인터넷에서 바로 받아 온 소식이에요. 제목을 누르면 기사로 가고, 책갈피를 누르면 뉴스관 스크랩에 담겨요.</p>
+    <div className="mt-7 space-y-4">
+      <p className="break-keep text-[15px] leading-relaxed text-slate-600">인터넷에서 바로 받아 온 소식이에요. 제목을 누르면 기사로 가고, 책갈피를 누르면 뉴스관 스크랩에 담겨요.</p>
       <div role="tablist" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {FEED_TABS[feed]!.map((t) => (
           <button
@@ -37,10 +37,11 @@ export function LiveNews({ feed, words, name }: { feed: FeedId; words: NewsWord[
       <LiveFeed key={tab} id={tab} onTitle={quiet} />
       <details className="rounded-2xl bg-slate-100 px-4 py-3">
         <summary className="min-h-8 cursor-pointer font-bold text-ink">{name} 풀이 {words.length}개</summary>
-        <dl className="mt-2 space-y-2 text-sm">
+        <dl className="mt-3 space-y-4 pb-2 text-[15px] leading-relaxed">
           {words.map((w) => (
             <div key={w.ko} className="break-keep">
-              <dt className="inline font-bold text-ink">{w.ko}</dt> <dd className="inline text-slate-700">{w.mean}</dd>
+              <dt className="font-bold text-ink">{w.ko}</dt>
+              <dd className="text-slate-700">{w.mean}</dd>
             </div>
           ))}
         </dl>

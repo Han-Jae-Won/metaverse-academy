@@ -135,11 +135,11 @@ export function GuestbookPanel() {
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-sm text-slate-400">칠판 읽어오는 중...</div>
+          <div className="py-8 text-center text-sm text-slate-600">칠판 읽어오는 중...</div>
         ) : failed ? (
           <div className="py-8 text-center text-sm text-slate-500">방명록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</div>
         ) : visible.length === 0 ? (
-          <div className="py-8 text-center text-sm text-slate-400">아직 글이 없어요. 첫 번째 다짐을 남겨 보세요!</div>
+          <div className="py-8 text-center text-sm text-slate-600">아직 글이 없어요. 첫 번째 다짐을 남겨 보세요!</div>
         ) : (
           <div className="space-y-2 sm:max-h-80 sm:overflow-y-auto sm:pr-1 short:max-h-none">
             {visible.map((it) => {
@@ -149,7 +149,7 @@ export function GuestbookPanel() {
                 <div key={it.id} className="rounded-2xl border border-slate-100 bg-amber-50/50 p-3">
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span className="font-bold text-slate-800">
-                      {it.name} <span className="font-normal text-slate-400">· {h ? `${h.emoji} ${h.name}` : ""}</span>
+                      {it.name} <span className="font-normal text-slate-600">· {h ? `${h.emoji} ${h.name}` : ""}</span>
                     </span>
                     <span>{timeAgo(it.createdAt)}</span>
                   </div>

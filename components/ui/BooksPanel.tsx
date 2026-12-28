@@ -35,7 +35,7 @@ export function BooksPanel() {
                   <span className="block w-full border-l-8 border-black/15 p-2 pb-0">
                     <BookPicture scene={b.pages[0].scene} className="rounded-lg" />
                   </span>
-                  <span className="block w-full flex-1 border-l-8 border-black/15 bg-black/30 px-3 py-2">
+                  <span className="block w-full flex-1 border-l-8 border-black/15 bg-black/50 px-3 py-2">
                     <span lang="en" className="block font-bold leading-snug">
                       {b.title}
                     </span>
@@ -214,14 +214,14 @@ function ReadStage({ book, reader, onDone }: { book: Book; reader: Reader; onDon
             우리말
           </button>
         </div>
-        <div className="sticky bottom-0 mt-2 flex items-center gap-2 bg-white py-1.5 short:mt-1.5">
-          <Button variant="ghost" disabled={n === 0} onClick={() => setN(n - 1)} className="min-h-14 short:min-h-12">
+        <div className="sticky bottom-0 mt-2 flex items-center gap-3 bg-white py-1.5 short:mt-1.5">
+          <Button variant="ghost" disabled={n === 0} onClick={() => setN(n - 1)} className="min-h-14 !bg-transparent !px-3 !font-medium short:min-h-12">
             이전
           </Button>
-          <span className="flex-1 text-center text-sm font-semibold tabular-nums text-slate-600">
+          <span className="flex-1 whitespace-nowrap text-center text-sm font-semibold tabular-nums text-slate-600">
             {n + 1}/{book.pages.length}쪽
           </span>
-          <Button onClick={() => (last ? onDone() : setN(n + 1))} className="min-h-14 short:min-h-12">
+          <Button onClick={() => (last ? onDone() : setN(n + 1))} className="min-h-14 min-w-[55%] text-lg short:min-h-12 short:min-w-40">
             {last ? "그림 고르기" : "다음 쪽"}
           </Button>
         </div>

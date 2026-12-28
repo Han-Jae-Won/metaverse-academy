@@ -189,7 +189,7 @@ function Stamps() {
                 <InkStamp l={l} day={days[l.id]} />
               ) : (
                 <span className="flex h-[5.5rem] w-[5.5rem] items-center justify-center rounded-full border-2 border-dashed border-stone-300 px-1">
-                  <span className="line-clamp-3 break-keep text-center text-[11px] font-semibold [overflow-wrap:anywhere] leading-tight text-stone-500">{l.name}</span>
+                  <span className="line-clamp-3 break-keep text-center text-[11px] font-semibold [overflow-wrap:anywhere] leading-tight text-stone-600">{l.name}</span>
                 </span>
               )}
             </button>
