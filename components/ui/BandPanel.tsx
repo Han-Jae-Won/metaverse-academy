@@ -6,6 +6,7 @@ import { SONG_COINS, heldInstrument, hitKey, newTurn, useBand } from "@/lib/band
 import { DRUM_NAMES, INSTRUMENTS, KEYS, KEY_COLORS, NOTE_NAMES, SONGS, bandOf, canPlay, keysOf, phraseAt, type Instrument } from "@/lib/bandNotes";
 import { playNote, startBacking } from "@/lib/bandSound";
 import { usePeers } from "@/lib/multiplayer";
+import { shortBy } from "@/lib/purchase";
 import { useStore } from "@/lib/store";
 
 const LETTERS = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"];
@@ -13,7 +14,6 @@ const LETTERS = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"]
 /** The band stage: pick an instrument and press the keys. The stage stays in view, so this is a strip at the bottom. */
 export function BandPanel() {
   const setPanel = useStore((s) => s.setPanel);
-  const showToast = useStore((s) => s.showToast);
   const owned = useStore((s) => s.owned);
   const inst = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
   const backing = useBand((s) => s.backing);
@@ -25,6 +25,9 @@ export function BandPanel() {
   const [songsOpen, setSongsOpen] = useState(false);
   /** An instrument you do not have yet: listen first, then decide. */
   const [offer, setOffer] = useState<Instrument | null>(null);
+  const [bought, setBought] = useState<string | null>(null);
+  const coins = useStore((s) => s.coins);
+  const missing = offer ? shortBy(coins, offer.price) : 0;
 
   useEffect(() => {
     newTurn();
@@ -34,6 +37,7 @@ export function BandPanel() {
 
   const choose = (i: Instrument) => {
     setSongsOpen(false);
+    setBought(null);
     if (!canPlay(i, owned)) {
       setOffer(i);
       [0, 2, 4, 7].forEach((k, n) => playNote(i.id, k, 1, n * 0.22));
@@ -46,7 +50,7 @@ export function BandPanel() {
   const buy = (i: Instrument) => {
     if (!useBand.getState().pick(i)) return;
     setOffer(null);
-    showToast(`${i.emoji} 이제 ${i.name} 연주를 할 수 있어요!`);
+    setBought(i.name);
   };
 
   return (
@@ -121,13 +125,21 @@ export function BandPanel() {
                   <button onClick={() => choose(offer)} className="min-h-11 rounded-xl bg-slate-200 px-4 font-semibold text-slate-700 hover:bg-slate-300">
                     다시 듣기
                   </button>
-                  <button onClick={() => buy(offer)} className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-white hover:brightness-110">
-                    코인 {offer.price}개로 사기
+                  <button disabled={missing > 0} onClick={() => buy(offer)} className="min-h-11 rounded-xl bg-accent px-4 font-bold text-white enabled:hover:brightness-110 disabled:bg-slate-200 disabled:text-slate-600">
+                    🪙 {offer.price} 사기
                   </button>
                 </span>
+                <p role="status" className="w-full text-sm font-semibold text-slate-700">
+                  {missing > 0 ? `코인이 ${missing}개 모자라서 아직 살 수 없어요. 내 코인은 ${coins}개예요.` : `내 코인 ${coins}개. 사고 나면 ${coins - offer.price}개 남아요.`}
+                </p>
               </div>
             ) : (
               <>
+                {bought && !song && (
+                  <p role="status" className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-900">
+                    {bought} 악기를 샀어요! 남은 코인은 {coins}개예요. 바로 눌러 보세요.
+                  </p>
+                )}
                 {song && <SongLine song={song} step={step} />}
                 <Keys names={inst === "drum" ? DRUM_NAMES : NOTE_NAMES} next={song ? keysOf(song)[step] : undefined} />
               </>

@@ -21,6 +21,7 @@ import { WalkList, WalkStrip } from "./Walks";
 import { CountryLinks, TripStrip } from "./TripStrip";
 import { TrainPlayCard, TrainPlay } from "./TrainPlayCard";
 import { Button, Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 import { RidePicker } from "./RidePicker";
 import { PhraseList } from "./Listen";
 
@@ -72,8 +73,9 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
               role="radio"
               aria-checked={craft === c.id}
               onClick={() => setCraft(c.id)}
-              className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-xs font-bold transition sm:text-sm ${craft === c.id ? "border-accent bg-accent/10 text-ink" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+              className={`relative flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-xs font-bold transition sm:text-sm ${craft === c.id ? PICKED : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
             >
+              {craft === c.id && <PickedMark />}
               <span className="text-2xl leading-tight">{c.emoji}</span>
               {c.name}
             </button>
@@ -254,7 +256,7 @@ export function LandmarkPanel({ id }: { id: string }) {
     );
   const stampButton = (
     <Button
-      variant="success"
+     
       onClick={() => {
         stampPassport(l);
         setFresh(true);
@@ -324,7 +326,7 @@ export function LandmarkPanel({ id }: { id: string }) {
             !quizOpen && stampButton
           ) : (
             <Button
-              variant="success"
+             
               onClick={() => {
                 setQuizOpen(true);
                 quiz.current?.scrollIntoView({ block: "start", behavior: "smooth" });

@@ -7,6 +7,7 @@ import { useAiNotes } from "@/lib/aiNotes";
 import { ROBOT_PARTS, ROBOT_SLOTS, ROBOT_TONES, wearing, type RobotSlot, type RobotStyle } from "@/lib/myRobot";
 import { click } from "./AiParts";
 import { Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 
 const DARK = "#1d2b31";
 const LIGHT = "#9fe6ff";
@@ -83,7 +84,7 @@ export function RobotPanel() {
               </button>
             ))}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-3">
             {ROBOT_PARTS[slot].parts.map((p) => {
               const open = p.need <= done;
               const on = style[slot] === p.id;
@@ -97,8 +98,9 @@ export function RobotPanel() {
                     click();
                     useAiNotes.getState().dress({ [slot]: p.id });
                   }}
-                  className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-1.5 text-left font-semibold ${on ? "border-accent bg-accent/10 text-ink" : open ? "border-slate-200 text-ink hover:border-slate-300" : "border-slate-100 bg-slate-50 text-slate-500"}`}
+                  className={`relative flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-1.5 text-left font-semibold ${on ? PICKED : open ? "border-slate-200 text-ink hover:border-slate-300" : "border-slate-100 bg-slate-50 text-slate-500"}`}
                 >
+                  {on && <PickedMark />}
                   {slot === "color" && <span className="h-5 w-5 shrink-0 rounded-full" style={{ background: ROBOT_TONES[p.id], opacity: open ? 1 : 0.4 }} />}
                   <span className="min-w-0 break-keep leading-tight">
                     {p.name}

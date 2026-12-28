@@ -80,7 +80,7 @@ export function WalkList({ onGo }: { onGo: (l: Landmark) => void }) {
                     </>
                   ) : walkComplete(w, stamps) ? (
                     <Button
-                      variant="success"
+                     
                       onClick={() => {
                         stampWalk(w);
                         setFresh(w.id);
@@ -127,7 +127,7 @@ export function WalkStrip({ l, onGo, onPhoto }: { l: Landmark; onGo: (l: Landmar
         </>
       ) : ready ? (
         <Button
-          variant="success"
+         
           onClick={() => {
             stampWalk(w);
             setFresh(true);

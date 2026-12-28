@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { Check, ChevronRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { FREE_COLORS } from "@/lib/shop";
 import { HALL_LIST, HALLS, hallCourseIds, hallOfCourse, type HallId } from "@/lib/halls";
 import { WELCOME_GIFT, claimWelcomeGift, readInvite, rememberInviter, useShare } from "@/lib/share";
 import { EntranceSearch } from "@/components/ui/EntranceSearch";
-import { HallCard } from "@/components/ui/HallCard";
+import { HALL_GRID, HallCard } from "@/components/ui/HallCard";
 import { InstallButton } from "@/components/ui/InstallButton";
 import { AccountButton, AccountPanel, AccountSync } from "@/components/ui/AccountPanel";
 import { useLobbyCounts } from "@/lib/lobby";
@@ -122,13 +123,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-24 max-w-md sm:mt-20 short:mt-3">
-            <h1 className="break-keep text-[34px] font-bold leading-[1.18] tracking-tight sm:text-5xl short:text-3xl">걸어 다니며 배우는
+          <div className="mt-14 max-w-md sm:mt-20 short:mt-3">
+            <h1 className="break-keep text-[38px] font-extrabold leading-[1.15] tracking-tight sm:text-5xl short:text-3xl">걸어 다니며 배우는
               <br />
               3D 캠퍼스
             </h1>
-            <p className="mt-3 short:hidden break-keep leading-relaxed text-white/85 sm:text-lg">
-              영어와 파이썬 강의를 듣고 수료증을 받아요. 쉬는 시간엔 게임을 하고 세계 명소로 떠나요.
+            <p className="mt-3 break-keep text-[15px] leading-relaxed text-white/90 sm:text-lg short:mt-1">
+              영어와 파이썬을 배우고 게임과 여행도 즐겨요.
             </p>
 
             {invitedBy && (
@@ -144,16 +145,16 @@ export default function Home() {
               </div>
             )}
 
-            <div className="mt-6 short:mt-3">
+            <div className="mt-9 short:mt-3">
               {returning ? (
                 <>
                   <TodayCard onGo={goToday} />
                   <ProgressStrip />
                 </>
               ) : (
-                <h2 className="font-semibold">오늘은 이것 하나! 첫 강의를 골라 보세요</h2>
+                <h2 className="sr-only">첫 강의를 골라 보세요</h2>
               )}
-              <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className={`grid grid-cols-2 gap-3 ${returning ? "mt-3" : ""}`}>
                 {SUBJECTS.map(({ hall, label }) => {
                   const lesson = next(hall)?.lesson;
                   const count = counts[hall] ?? 0;
@@ -162,11 +163,14 @@ export default function Home() {
                       key={hall}
                       onClick={() => learn(hall)}
                       data-learn={hall}
-                      className="flex min-h-28 flex-col justify-end rounded-2xl p-4 text-left shadow-lg transition hover:brightness-110"
+                      className="flex min-h-32 flex-col justify-end rounded-2xl p-3.5 text-left shadow-lg sm:p-4 short:min-h-24 transition hover:brightness-110"
                       style={{ background: HALLS[hall].accent }}
                     >
-                      {count > 0 && <span className="mb-auto text-xs font-semibold">지금 {count}명</span>}
-                      <span className="break-keep text-xl font-bold tracking-tight sm:text-2xl">{label}</span>
+                      <span className="mb-auto flex w-full items-center justify-between text-xs font-semibold">
+                        {count > 0 && `지금 ${count}명`}
+                        <ChevronRight size={22} className="-mr-1 ml-auto shrink-0" aria-hidden />
+                      </span>
+                      <span className="break-keep text-lg font-bold leading-tight tracking-tight sm:text-2xl">{label}</span>
                       <span className="mt-1 line-clamp-2 break-keep text-sm leading-snug">{lesson ? lesson.title : "모든 강의를 들었어요"}</span>
                     </button>
                   );
@@ -193,18 +197,20 @@ export default function Home() {
                 />
                 <button className="h-11 shrink-0 rounded-xl bg-ink/10 px-4 font-semibold text-ink transition hover:bg-ink/15">그냥 둘러보기</button>
               </div>
-              <div className="mt-4 flex items-center gap-3">
-                <span className="text-sm font-medium text-white/85">캐릭터 색</span>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="whitespace-nowrap text-sm font-medium text-white/85">캐릭터 색</span>
                 {Array.from(new Set([...FREE_COLORS, savedColor])).map((c, i) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setColor(c)}
-                    className={`h-9 w-9 rounded-full border-2 transition pointer-coarse:h-11 pointer-coarse:w-11 ${color === c ? "border-white ring-2 ring-white/50" : "border-transparent"}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition pointer-coarse:h-11 pointer-coarse:w-11 ${color === c ? "border-4 border-white text-ink" : ""}`}
                     style={{ background: c }}
                     aria-label={`캐릭터 색 ${i + 1}`}
                     aria-pressed={color === c}
-                  />
+                  >
+                    {color === c && <Check size={18} strokeWidth={3.5} aria-hidden />}
+                  </button>
                 ))}
               </div>
             </form>
@@ -214,21 +220,19 @@ export default function Home() {
 
       <section className="mx-auto max-w-6xl px-5 pb-10 pt-7 sm:px-8 sm:pt-10">
         <h2 className="text-lg font-bold tracking-tight">쉬어 가거나 둘러볼 곳</h2>
-        <div className={`mt-3 grid grid-cols-2 gap-2 sm:gap-3 ${OTHER_HALLS.length % 4 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
+        <div className={`mt-3 lg:grid-cols-3 ${HALL_GRID}`}>
           {OTHER_HALLS.map((h) => (
-            <div key={h.id} className="max-sm:last:odd:col-span-2">
-              <HallCard
-                hall={h}
-                small
-                count={counts[h.id] ?? 0}
-                highlight={invitedHall === h.id}
-                badge={lastHall === h.id && returning ? "최근" : undefined}
-                onClick={() => enter(h.id)}
-              />
-            </div>
+            <HallCard
+              key={h.id}
+              hall={h}
+              count={counts[h.id] ?? 0}
+              highlight={invitedHall === h.id}
+              badge={lastHall === h.id && returning ? "최근" : undefined}
+              onClick={() => enter(h.id)}
+            />
           ))}
         </div>
-        <p className="mt-6 text-center text-sm text-slate-600">회원가입 없이 무료예요. {loggedIn ? "진도와 코인은 학습 코드에 저장돼요." : "진도와 코인은 이 기기에 저장돼요."}</p>
+        <p className="mt-6 break-keep text-center text-sm text-slate-600">회원가입 없이 무료예요. {loggedIn ? "진도와 코인은 학습 코드에 저장돼요." : "진도와 코인은 이 기기에 저장돼요."}</p>
         <InstallButton />
       </section>
       <AccountSync />

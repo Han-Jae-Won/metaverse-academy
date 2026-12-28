@@ -83,7 +83,7 @@ export function StudyPanel() {
               >
                 <div className="font-bold text-slate-800">{d.label}</div>
                 <div className="text-xs text-slate-500">{d.desc}</div>
-                <div className="mt-1 text-xs font-extrabold text-amber-600">완주 보상 🪙 +{STUDY_REWARDS[d.min]}</div>
+                <div className="mt-1 text-xs font-extrabold text-amber-800">완주 보상 🪙 +{STUDY_REWARDS[d.min]}</div>
               </button>
             ))}
           </div>

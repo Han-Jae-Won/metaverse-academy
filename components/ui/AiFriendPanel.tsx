@@ -80,7 +80,7 @@ export function AiFriendPanel() {
             key={l.id}
             onClick={() => setLevel(l.id)}
             aria-pressed={level === l.id}
-            className={`rounded-full px-4 py-2 text-sm font-bold ${level === l.id ? "bg-sky-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+            className={`min-h-11 rounded-full px-4 text-sm font-bold ${level === l.id ? "bg-ink text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
           >
             {l.label}
           </button>
@@ -91,7 +91,7 @@ export function AiFriendPanel() {
           <button
             key={s.id}
             onClick={() => setScenario(s)}
-            className="flex items-center gap-3 rounded-2xl border-2 border-slate-100 p-4 text-left font-bold text-slate-800 hover:border-sky-300 hover:bg-sky-50"
+            className="flex items-center gap-3 rounded-2xl border-2 border-slate-100 p-4 text-left font-bold text-slate-800 hover:border-accent hover:bg-accent/5"
           >
             <span className="text-3xl">{s.emoji}</span>
             {s.title}
@@ -138,7 +138,11 @@ function Chat({ scenario, level, left, onTurn, onBack }: { scenario: Scenario; l
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+    const box = list.current;
+    if (!box) return;
+    // a long answer is shown from its first line, not from its end
+    const answer = box.querySelector<HTMLElement>("[data-friend]:last-child");
+    box.scrollTo({ top: answer ? answer.offsetTop - 12 : box.scrollHeight, behavior: "smooth" });
   }, [lines, busy, notice, care]);
 
   const last = lines[lines.length - 1];
@@ -189,59 +193,63 @@ function Chat({ scenario, level, left, onTurn, onBack }: { scenario: Scenario; l
 
   return (
     <Modal title={`${scenario.emoji} ${scenario.title}`}>
-      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-500">
-        <button onClick={onBack} className="rounded-full bg-slate-100 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-200">
-          ← 다른 상황
-        </button>
-        <span>🤖 AI와 대화 중 · 오늘 {Math.max(0, left)}번 남음</span>
-      </div>
-      <div ref={list} aria-live="polite" className="h-[42vh] space-y-3 overflow-y-auto rounded-2xl bg-slate-50 p-3">
-        {lines.map((l, i) =>
-          l.from === "me" ? (
-            <div key={l.id} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-sky-600 px-4 py-2 break-words text-white">
-              {l.text}
-            </div>
-          ) : (
-            <FriendBubble key={l.id} line={l} said={i > 0 ? lines[i - 1].text : ""} />
-          ),
-        )}
-        {busy && <div className="w-fit animate-pulse rounded-2xl bg-white px-4 py-2 text-slate-500 shadow-sm">{FRIEND_NAME}가 생각하고 있어요...</div>}
-        {notice && <div role="alert" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{notice}</div>}
-        {care && <Care />}
-      </div>
-      {ideas.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {ideas.map((idea) => (
-            <button key={idea} onClick={() => setText(idea)} className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-left text-sm text-sky-900 hover:bg-sky-100">
-              💡 {idea}
-            </button>
-          ))}
-        </div>
-      )}
-      {left > 0 ? (
-        <form
-          className="mt-3 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(text);
-          }}
-        >
-          <input
-            ref={input}
-            value={text}
-            maxLength={MAX_INPUT}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="보낼 말"
-            placeholder="영어나 한국어로 써 보세요"
-            className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 outline-none focus:border-sky-400"
-          />
-          <button disabled={busy || !text.trim()} className="shrink-0 rounded-xl bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700 disabled:opacity-40">
-            보내기
+      {/* As tall as the window allows: only the talk scrolls, so the place to write never leaves the screen. */}
+      <div className="flex h-[calc(min(90dvh,100dvh-var(--kb,0px)-var(--vt,0px)-0.5rem)-6.5rem)] max-h-[40rem] flex-col short:h-[calc(100dvh-var(--kb,0px)-var(--vt,0px)-5.5rem)]">
+        <div className="mb-2 flex items-center justify-between gap-2 text-[13px] text-slate-600">
+          <button onClick={onBack} className="min-h-10 whitespace-nowrap rounded-full bg-slate-100 px-3.5 font-semibold text-slate-700 hover:bg-slate-200">
+            ← 다른 상황
           </button>
-        </form>
-      ) : (
-        <p className="mt-3 rounded-2xl bg-emerald-50 p-3 text-center font-semibold text-emerald-900">오늘은 충분히 이야기했어요! 내일 또 만나요 👋</p>
-      )}
+          <span className="text-right">AI와 대화 중 · 오늘 {Math.max(0, left)}번 남음</span>
+        </div>
+        <div ref={list} aria-live="polite" className="relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain rounded-2xl bg-slate-100 p-3">
+          {lines.map((l, i) =>
+            l.from === "me" ? (
+              <div key={l.id} className="ml-auto w-fit max-w-[80%]">
+                <p className="mb-1 pr-1 text-right text-[13px] font-semibold text-slate-600">나</p>
+                <p className="rounded-2xl rounded-tr-sm bg-accent px-4 py-2.5 leading-relaxed text-white [overflow-wrap:anywhere]">{l.text}</p>
+              </div>
+            ) : (
+              <FriendBubble key={l.id} line={l} said={i > 0 ? lines[i - 1].text : ""} />
+            ),
+          )}
+          {busy && <div className="w-fit animate-pulse rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-2.5 text-slate-600">{FRIEND_NAME}가 생각하고 있어요...</div>}
+          {notice && <div role="alert" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{notice}</div>}
+          {care && <Care />}
+        </div>
+        {ideas.length > 0 && (
+          <div className="mt-2 flex shrink-0 gap-2 overflow-x-auto pb-1">
+            {ideas.map((idea) => (
+              <button key={idea} onClick={() => setText(idea)} className="min-h-10 shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-3.5 text-sm font-semibold text-ink hover:bg-slate-200">
+                💡 {idea}
+              </button>
+            ))}
+          </div>
+        )}
+        {left > 0 ? (
+          <form
+            className="mt-2 flex shrink-0 gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(text);
+            }}
+          >
+            <input
+              ref={input}
+              value={text}
+              maxLength={MAX_INPUT}
+              onChange={(e) => setText(e.target.value)}
+              aria-label="보낼 말"
+              placeholder="영어나 한국어로 써 보세요"
+              className="min-w-0 flex-1 min-h-12 rounded-xl border-2 border-slate-300 px-3 text-base outline-none focus:border-accent"
+            />
+            <button disabled={busy || !text.trim()} className="min-h-12 shrink-0 rounded-xl bg-accent px-4 font-bold text-white enabled:hover:brightness-110 disabled:bg-slate-200 disabled:text-slate-600">
+              보내기
+            </button>
+          </form>
+        ) : (
+          <p className="mt-3 rounded-2xl bg-emerald-50 p-3 text-center font-semibold text-emerald-900">오늘은 충분히 이야기했어요! 내일 또 만나요 👋</p>
+        )}
+      </div>
     </Modal>
   );
 }
@@ -249,27 +257,28 @@ function Chat({ scenario, level, left, onTurn, onBack }: { scenario: Scenario; l
 function FriendBubble({ line, said }: { line: Extract<Line, { from: "friend" }>; said: string }) {
   const [ko, setKo] = useState(false);
   const [hidden, setHidden] = useState(false);
-  if (hidden) return <div className="text-xs text-slate-500">숨긴 답이에요.</div>;
+  if (hidden) return <div className="text-[13px] text-slate-600">숨긴 답이에요.</div>;
   return (
-    <div className="max-w-[85%] space-y-1.5">
+    <div data-friend className="max-w-[85%]">
+      <p className="mb-1 pl-1 text-[13px] font-semibold text-slate-600">{FRIEND_NAME}</p>
       {line.fixed && line.fixed !== said && (
-        <div className="rounded-2xl bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
+        <div className="mb-2 rounded-2xl bg-emerald-100 px-4 py-2.5 text-[15px] leading-relaxed text-emerald-950">
           ✏️ <b>{line.fixed}</b>
           {line.tip && <div className="mt-0.5">{line.tip}</div>}
         </div>
       )}
-      <div className="w-fit rounded-2xl rounded-bl-sm bg-white px-4 py-2 break-words text-slate-800 shadow-sm">
+      <div className="w-fit rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-2.5 leading-relaxed text-ink [overflow-wrap:anywhere]">
         {line.text}
-        {ko && <div className="mt-1 border-t border-slate-100 pt-1 text-sm text-slate-600">{line.ko}</div>}
+        {ko && <div className="mt-2 break-keep border-t border-slate-200 pt-2 text-[15px] text-slate-700">{line.ko}</div>}
       </div>
-      <div className="flex gap-1 text-xs font-semibold text-slate-600">
-        <button onClick={() => speakEn(line.text)} className="rounded-full px-2 py-1 hover:bg-slate-200">
+      <div className="mt-1 flex gap-1 text-[13px] font-semibold text-slate-700">
+        <button onClick={() => speakEn(line.text)} className="min-h-10 whitespace-nowrap rounded-full px-2 hover:bg-slate-200">
           🔊 듣기
         </button>
-        <button onClick={() => setKo(!ko)} aria-expanded={ko} className="rounded-full px-2 py-1 hover:bg-slate-200">
+        <button onClick={() => setKo(!ko)} aria-expanded={ko} className="min-h-10 whitespace-nowrap rounded-full px-2 hover:bg-slate-200">
           {ko ? "뜻 접기" : "뜻 보기"}
         </button>
-        <button onClick={() => setHidden(true)} className="rounded-full px-2 py-1 hover:bg-slate-200">
+        <button onClick={() => setHidden(true)} className="min-h-10 whitespace-nowrap rounded-full px-2 hover:bg-slate-200">
           🙈 숨기기
         </button>
       </div>

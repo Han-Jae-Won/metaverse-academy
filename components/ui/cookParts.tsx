@@ -49,7 +49,7 @@ export function Say({ en, bar = true }: { en: string; bar?: boolean }) {
 }
 
 /** The big button of a step. It stays in sight at the bottom when a small phone has to scroll. */
-export const NEXT = "sticky bottom-0 z-10 mt-2 min-h-14 w-full text-lg disabled:bg-slate-300 disabled:text-slate-600 disabled:opacity-100 short:mt-1.5 short:min-h-12";
+export const NEXT = "sticky bottom-0 z-10 mt-2 min-h-14 w-full text-lg short:mt-1.5 short:min-h-12";
 
 /** Scrolls itself into view above that button when there is something new to read. */
 export function Feedback({ verdict, idle }: { verdict: Verdict | null; idle: string }) {

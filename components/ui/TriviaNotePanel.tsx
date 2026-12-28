@@ -75,16 +75,16 @@ function Pages({ id, onBack }: { id: FieldId; onBack: () => void }) {
       {mine.length > 0 && (
         <ul className="divide-y divide-slate-200">
           {mine.map((c) => (
-            <li key={c.id} className="flex gap-3.5 py-3.5">
+            <li key={c.id} className="flex gap-3.5 px-1 py-6 first:pt-3">
               <span className="text-3xl leading-none" aria-hidden>
                 {c.emoji}
               </span>
               <div className="min-w-0 break-keep">
-                <p className="text-[15px] text-slate-600">{c.q}</p>
-                <p className="font-bold text-ink">{c.options[0]}</p>
-                <p className="mt-1 text-[15px] leading-relaxed text-slate-700">{c.why}</p>
+                <p className="text-[15px] leading-relaxed text-slate-600">{c.q}</p>
+                <p className="mt-1.5 text-lg font-bold leading-snug text-ink">{c.options[0]}</p>
+                <p className="mb-3 mt-3 text-base leading-[1.8] text-slate-700">{c.why}</p>
                 <Say en={c.en} bar={false} />
-                <p className="text-sm text-slate-600">{c.ko}</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{c.ko}</p>
               </div>
             </li>
           ))}

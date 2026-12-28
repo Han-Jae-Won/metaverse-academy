@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronDown, Pencil } from "lucide-react";
 import { TREASURE_COUNT, treasureGotToday, treasureRegion, useAdventure } from "@/lib/adventure";
 import { AI_MISSIONS } from "@/lib/aiLessons";
 import { useAiNotes } from "@/lib/aiNotes";
@@ -66,22 +66,30 @@ export function HudCard() {
 
   return (
     <div
-      className={`glass fixed left-2 top-2 max-h-[calc(100dvh-1rem)] w-auto overflow-y-auto rounded-2xl px-3 py-1 sm:left-4 sm:top-4 sm:w-60 sm:px-4 sm:py-2 short:left-2 short:top-2 short:w-auto short:px-3 short:py-1 ${cardOpen ? "z-[31] pointer-coarse:!bg-white/95" : "z-20"}`}
+      className={`glass fixed left-2 top-2 max-[349px]:left-1 max-h-[calc(100dvh-1rem)] w-auto overflow-y-auto rounded-2xl p-0.5 sm:left-4 sm:top-4 sm:w-60 sm:p-1 short:left-2 short:top-2 short:w-auto short:p-0.5 ${cardOpen ? "z-[31] pointer-coarse:!bg-white/95" : "z-20"}`}
     >
-      <button
-        onClick={() => setCardOpen(!cardOpen)}
-        className="flex h-10 w-full items-center justify-between gap-2 text-sm font-bold"
-        aria-expanded={cardOpen}
-      >
-        <span className="whitespace-nowrap">
-          <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
-          {hall.name}
-        </span>
-        {!cardOpen && <CoinCount n={coins} />}
-        <ChevronDown size={16} className={`text-slate-400 max-[389px]:hidden transition ${cardOpen ? "rotate-180" : ""}`} />
-      </button>
+      <div className="flex items-center gap-1 max-[349px]:gap-0">
+        {/* the same way out in every hall, next to its name */}
+        <button
+          onClick={() => (window.location.href = "/")}
+          data-exit
+          aria-label="입구로 돌아가기"
+          title="입구로 돌아가기"
+          className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-ink/7 text-[11px] font-bold leading-tight hover:bg-ink/15"
+        >
+          <ArrowLeft size={18} strokeWidth={2.5} />
+          입구
+        </button>
+        <button onClick={() => setCardOpen(!cardOpen)} className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1 pl-1 pr-1.5 text-left max-[349px]:px-0.5" aria-expanded={cardOpen}>
+          <span className="whitespace-nowrap">
+            <span className="block text-[15px] font-extrabold leading-tight tracking-tight max-[349px]:w-min max-[349px]:whitespace-normal max-[349px]:break-keep max-[349px]:text-[13px] sm:text-lg short:text-[15px]">{hall.name}</span>
+            {!cardOpen && <CoinCount n={coins} />}
+          </span>
+          <ChevronDown size={16} className={`shrink-0 text-slate-500 transition max-[389px]:hidden ${cardOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
       {cardOpen && (
-        <div className="w-52 pb-3 sm:w-auto sm:pb-2 short:w-56">
+        <div className="w-56 px-2.5 pb-3 pt-2 sm:w-auto sm:px-3 sm:pb-2 short:w-60">
           <LevelBadge />
           {editingName ? (
             <form
@@ -300,8 +308,8 @@ const isPhone = () => window.matchMedia("(width < 40rem), ((height < 30rem) and 
 
 function CoinCount({ n }: { n: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold tabular-nums" aria-label={`코인 ${n}개`}>
-      <span className="h-3.5 w-3.5 rounded-full border-2 border-amber-300 bg-amber-500" /> {n}
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] font-bold tabular-nums" aria-label={`코인 ${n}개`}>
+      <span className="h-3 w-3 rounded-full border-2 border-amber-300 bg-amber-500" /> {n}
     </span>
   );
 }

@@ -62,11 +62,11 @@ export function DailyPanel() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`relative rounded-full px-4 py-2 font-semibold transition ${tab === t.id ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+            className={`relative min-h-11 whitespace-nowrap rounded-full px-4 py-2 font-semibold transition max-[349px]:px-2.5 max-[349px]:text-[15px] ${tab === t.id ? "bg-ink text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
           >
             {t.label}
             {t.dot > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-xs text-white">{t.dot}</span>
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs text-white">{t.dot}</span>
             )}
           </button>
         ))}
@@ -95,7 +95,7 @@ export function DailyPanel() {
                 >
                   <div className="whitespace-nowrap text-xs font-bold text-slate-500">{day}일</div>
                   <div className="text-2xl">{done ? "✅" : day === 7 ? "🎁" : "🪙"}</div>
-                  <div className="text-xs font-bold text-amber-600">{coins}</div>
+                  <div className="text-xs font-bold text-amber-800">{coins}</div>
                 </div>
               );
             })}
@@ -103,10 +103,10 @@ export function DailyPanel() {
           <div className="text-center">
             {checkedToday ? (
               <p className="text-slate-600">
-                오늘 출석 완료! 내일 오면 <b className="text-amber-600">🪙 {tomorrowReward}</b> 를 받아요. (다음 출석까지 {untilMidnight()})
+                오늘 출석 완료! 내일 오면 <b className="text-amber-800">🪙 {tomorrowReward}</b> 를 받아요. (다음 출석까지 {untilMidnight()})
               </p>
             ) : (
-              <Button variant="success" className="px-8 py-3 text-lg" onClick={() => useRetention.getState().checkIn()}>
+              <Button className="px-8 py-3 text-lg" onClick={() => useRetention.getState().checkIn()}>
                 출석 체크하고 🪙 {ATTENDANCE_REWARDS[weekDay - 1]} 받기
               </Button>
             )}
@@ -132,9 +132,9 @@ export function DailyPanel() {
                 </div>
               </div>
               {m.claimed ? (
-                <span className="w-24 text-center font-bold text-emerald-600">완료 ✓</span>
+                <span className="w-24 text-center font-bold text-emerald-800">완료 ✓</span>
               ) : (
-                <Button className="w-24" variant="success" disabled={!m.done} onClick={() => useRetention.getState().claimMission(m.id)}>
+                <Button className="w-24" disabled={!m.done} onClick={() => useRetention.getState().claimMission(m.id)}>
                   🪙 {MISSION_REWARD}
                 </Button>
               )}
@@ -147,7 +147,7 @@ export function DailyPanel() {
               <div className="text-sm text-slate-600">미션 3개를 모두 끝내면 열 수 있어요.</div>
             </div>
             {r.bonusClaimed ? (
-              <span className="font-bold text-emerald-600">받음 ✓</span>
+              <span className="font-bold text-emerald-800">받음 ✓</span>
             ) : (
               <Button disabled={!allClaimed} onClick={() => useRetention.getState().claimBonus()}>
                 열기 🪙 {MISSION_BONUS}
@@ -179,16 +179,16 @@ export function DailyPanel() {
                     {!claimed && !ready && (
                       <div className="mt-1 flex items-center gap-2">
                         <ProgressBar value={v / a.goal} color="bg-slate-400" />
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-slate-600">
                           {v}/{a.goal}
                         </span>
                       </div>
                     )}
                   </div>
                   {claimed ? (
-                    <span className="text-sm font-bold text-amber-600">획득!</span>
+                    <span className="text-sm font-bold text-amber-800">획득!</span>
                   ) : (
-                    <Button variant="success" disabled={!ready} onClick={() => useRetention.getState().claimAchievement(a.id)} className="text-sm">
+                    <Button disabled={!ready} onClick={() => useRetention.getState().claimAchievement(a.id)} className="text-sm">
                       🪙 {a.reward}
                     </Button>
                   )}
@@ -226,7 +226,7 @@ export function LevelBadge() {
       </div>
       <div className="mt-1 flex items-center gap-1.5">
         <ProgressBar value={(xp - lo) / (hi - lo)} color="bg-ink" />
-        <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+        <span className="whitespace-nowrap text-[11px] font-semibold text-slate-600">
           {xp - lo}/{hi - lo}
         </span>
       </div>

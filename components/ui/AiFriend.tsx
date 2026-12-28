@@ -32,7 +32,7 @@ export function AiFriend() {
   return (
     <button
       onClick={() => setPanel("ai-friend")}
-      className="fixed bottom-40 right-2 z-20 whitespace-nowrap rounded-full bg-sky-600 px-4 py-2 text-sm font-bold text-white shadow-lg hover:bg-sky-700 sm:bottom-4 sm:right-3"
+      className="fixed bottom-40 right-2 z-20 whitespace-nowrap min-h-11 rounded-full bg-accent px-4 text-sm font-bold text-white shadow-lg hover:brightness-110 sm:bottom-4 sm:right-3"
     >
       🤖 {FRIEND_NAME}와 영어 대화
     </button>

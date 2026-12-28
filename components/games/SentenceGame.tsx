@@ -71,7 +71,7 @@ export default function SentenceGame({ onExit }: GameProps) {
     <div className="space-y-4">
       <TopBar left={`문제 ${idx + 1}/${items.length}`} mid={<span className="text-indigo-700">{cur.ko}</span>} right={`⭐ ${score}`} />
       <div className="flex min-h-16 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50 p-3">
-        {picked.length === 0 && <span className="text-sm text-slate-400">아래 단어를 순서대로 눌러요</span>}
+        {picked.length === 0 && <span className="text-sm text-slate-600">아래 단어를 순서대로 눌러요</span>}
         {picked.map((p) => (
           <button
             key={p.id}
@@ -81,7 +81,7 @@ export default function SentenceGame({ onExit }: GameProps) {
               setPool([...pool, p]);
               setResult(null);
             }}
-            className="rounded-xl bg-indigo-500 px-3 py-2 font-semibold text-white shadow"
+            className="rounded-xl bg-indigo-600 px-3 py-2 font-semibold text-white shadow"
           >
             {p.w}
           </button>
@@ -106,7 +106,7 @@ export default function SentenceGame({ onExit }: GameProps) {
       <div className="flex justify-center gap-2">
         {result === "right" ? (
           <>
-            <span className="self-center font-bold text-emerald-600">정답! 🎉</span>
+            <span className="self-center font-bold text-emerald-800">정답! 🎉</span>
             <Button onClick={next}>{idx + 1 >= items.length ? "결과 보기" : "다음 문제"}</Button>
           </>
         ) : (

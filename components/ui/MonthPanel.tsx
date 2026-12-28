@@ -7,7 +7,9 @@ import { BackTitle, NEXT, good, tock } from "./cookParts";
 import { EconScore, Habits } from "./econParts";
 import { Button, Modal, ProgressBar } from "./Modal";
 
-const man = (n: number) => `${n}만 원`;
+/** The space never breaks, so a sum stays on one line. */
+const joined = (text: string) => text.replace(/만 원/g, "만\u00a0원");
+const man = (n: number) => `${n}만\u00a0원`;
 const nameOf = (id: string) => (id === "card" ? "카드" : PURSES.find((p) => p.id === id)!.ko);
 const EMPTY: Purses = { save: 0, rainy: 0, fun: 0 };
 
@@ -58,17 +60,17 @@ function OneMonth({ onBack, onAgain }: { onBack: () => void; onAgain: () => void
     return (
       <Modal title={title()}>
         <div className="short:grid short:grid-cols-2 short:gap-x-5">
-          <div>
+          <div className="@container">
             <p className="break-keep text-slate-700">
               월급 {man(PAY)}을 받았어요. 꼭 나가는 돈을 빼면 <b className="text-ink">{man(LEFT)}</b>이 남아요.
             </p>
-            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 rounded-2xl bg-slate-100 px-4 py-2 text-[15px] text-slate-700">
+            <ul className="mt-2 grid gap-x-4 gap-y-0.5 rounded-2xl @[18.5rem]:grid-cols-2 bg-slate-100 px-4 py-2 text-[15px] text-slate-700">
               {FIXED.map((f) => (
                 <li key={f.ko} className="flex justify-between gap-2">
                   <span className="whitespace-nowrap">
                     {f.emoji} {f.ko}
                   </span>
-                  <span className="tabular-nums">{f.cost}만</span>
+                  <span className="shrink-0 tabular-nums">{f.cost}만</span>
                 </li>
               ))}
             </ul>
@@ -80,7 +82,7 @@ function OneMonth({ onBack, onAgain }: { onBack: () => void; onAgain: () => void
                   <b className="text-ink">
                     {p.emoji} {p.ko}
                   </b>
-                  <b className="text-lg tabular-nums text-ink">{man(plan[p.id])}</b>
+                  <b className="shrink-0 text-lg tabular-nums text-ink">{man(plan[p.id])}</b>
                 </span>
                 <span className="block break-keep text-sm text-slate-600">{p.line}</span>
                 <input
@@ -131,7 +133,7 @@ function OneMonth({ onBack, onAgain }: { onBack: () => void; onAgain: () => void
         <span className="text-4xl leading-none" aria-hidden>
           {h.emoji}
         </span>
-        {h.q}
+        {joined(h.q)}
       </p>
       {!said ? (
         <div className="mt-3 grid gap-2 short:mt-2 short:grid-cols-2">
@@ -145,7 +147,7 @@ function OneMonth({ onBack, onAgain }: { onBack: () => void; onAgain: () => void
       ) : (
         <div aria-live="polite" className="rise mt-3 short:mt-2">
           <p className={`break-keep rounded-2xl px-4 py-3 leading-relaxed ${said.option.skip || said.option.debt || other.length ? "bg-amber-50 text-amber-950" : "bg-emerald-50 text-emerald-950"}`}>
-            {said.option.after}
+            {joined(said.option.after)}
             {other.length > 0 && (
               <span className="mt-1 block font-semibold">
                 {nameOf(h.purse)} 봉투가 모자라 {other.map((t) => `${nameOf(t.from)}에서 ${man(t.n)}`).join(", ")}을 냈어요.
@@ -163,10 +165,10 @@ function OneMonth({ onBack, onAgain }: { onBack: () => void; onAgain: () => void
 
 function Envelopes({ purses, debt }: { purses: Purses; debt: number }) {
   return (
-    <>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-center short:mt-2">
+    <div className="@container">
+      <dl className="mt-3 grid gap-1.5 @[18.5rem]:grid-cols-3 @[18.5rem]:gap-2 @[18.5rem]:text-center short:mt-2">
         {PURSES.map((p) => (
-          <div key={p.id} className="rounded-xl bg-yellow-50 px-1 py-1.5">
+          <div key={p.id} className="flex items-baseline justify-between rounded-xl bg-yellow-50 px-3 py-1.5 @[18.5rem]:block @[18.5rem]:px-1">
             <dt className="whitespace-nowrap text-[13px] text-slate-700">
               {p.emoji} {p.ko}
             </dt>
@@ -175,6 +177,6 @@ function Envelopes({ purses, debt }: { purses: Purses; debt: number }) {
         ))}
       </dl>
       {debt > 0 && <p className="mt-2 break-keep text-sm font-semibold text-amber-900">다음 달부터 갚을 돈 {man(debt)}. 늦게 갚으면 이자가 붙어요.</p>}
-    </>
+    </div>
   );
 }

@@ -9,7 +9,8 @@ import { shortBy } from "@/lib/purchase";
 import { ROOM_THEMES, THEME_GOAL, themeProgress } from "@/lib/roomThemes";
 import { useStore } from "@/lib/store";
 import { shareLink } from "@/lib/share";
-import { pickEarnTarget } from "./BuyConfirm";
+import { BuyResult, pickEarnTarget } from "./BuyConfirm";
+import { PICKED, PickedMark } from "./Picked";
 
 const RoomScene = dynamic(() => import("@/components/scene/RoomScene"), {
   ssr: false,
@@ -57,6 +58,8 @@ export function MyRoomPanel() {
 
   const [tab, setTab] = useState<Tab>("furniture");
   const [selected, setSelected] = useState<string | null>(null);
+  /** Just paid for: said where the buy button was, until something else is picked. */
+  const [bought, setBought] = useState<string | null>(null);
   const [using, setUsing] = useState<string | null>(null);
   /** Something not bought yet, standing in the room to see how it looks. */
   const [trial, setTrial] = useState<{ thing: RoomItem | RoomSurface; spot?: Spot } | null>(null);
@@ -131,6 +134,7 @@ export function MyRoomPanel() {
   };
 
   const pick = (thing: RoomItem | RoomSurface) => {
+    setBought(null);
     const have = isMine(owned, thing);
     if (isSurface(thing)) {
       setSelected(null);
@@ -170,7 +174,7 @@ export function MyRoomPanel() {
     else editRoom({ roomItems: [...roomItems, thing.value] });
     clear();
     [523, 659, 784].forEach((f, i) => tap(f, 0.2, i * 0.09));
-    toast(`${thing.emoji} 이제 내 거예요! ${thing.name}`);
+    setBought(thing.name);
   };
 
   const share = () =>
@@ -221,7 +225,9 @@ export function MyRoomPanel() {
             selected: trial ? (isSurface(trial.thing) ? null : trial.thing.value) : selected,
             onSelect: (v) => {
               // a tap elsewhere keeps the thing on trial until it is bought or cancelled
-              if (!trial) setSelected(v);
+              if (trial) return;
+              setBought(null);
+              setSelected(v);
             },
             onMove: move,
           }}
@@ -246,19 +252,31 @@ export function MyRoomPanel() {
 
         <div className="pointer-events-none absolute inset-x-2 bottom-2 flex justify-center sm:bottom-4 [&>*]:pointer-events-auto">
           {trial ? (
-            <Bar label={`${trial.thing.emoji} ${trial.thing.name}`} hint={short > 0 ? `코인 ${short}개가 모자라요` : isSurface(trial.thing) || !trial.spot ? "미리 보는 중" : "끌어서 자리를 정해 보세요"}>
+            <Bar label={`${trial.thing.emoji} ${trial.thing.name}`} note={
+                earn ? (
+                  <>
+                    코인이 {short}개 모자라요.{" "}
+                    <button onClick={earn.go} className="min-h-11 px-1 font-bold text-accent underline underline-offset-4">
+                      코인 모으러 가기
+                    </button>
+                  </>
+                ) : (
+                  `사고 나면 코인이 ${coins - trial.thing.price}개 남아요`
+                )
+              }
+              hint={isSurface(trial.thing) || !trial.spot ? "미리 보는 중" : "끌어서 자리를 정해 보세요"}>
               {turnable && <Tool onClick={turn} label="돌리기" icon={<RotateCw size={18} />} />}
               <Tool onClick={clear} label="그만두기" icon={<X size={18} />} />
-              {earn ? (
-                <button onClick={earn.go} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-500 px-3.5 text-sm font-bold text-white">
-                  코인 모으러 가기
-                </button>
-              ) : (
-                <button onClick={purchase} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-4 font-bold text-white">
-                  <Coin /> {trial.thing.price} 사기
-                </button>
-              )}
+              <button onClick={purchase} disabled={short > 0} className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-4 font-bold text-white disabled:bg-slate-200 disabled:text-slate-600">
+                <Coin /> {trial.thing.price} 사기
+              </button>
             </Bar>
+          ) : bought ? (
+            <div className="glass rise max-w-full rounded-2xl !bg-white/95 px-2 pb-2">
+              <BuyResult ok>
+                {bought} 샀어요! 남은 코인은 {coins}개예요.
+              </BuyResult>
+            </div>
           ) : chosen ? (
             <Bar label={`${chosen.item.emoji} ${chosen.item.name}`} hint="끌어서 옮겨요">
               {turnable && <Tool onClick={turn} label="돌리기" icon={<RotateCw size={18} />} />}
@@ -299,7 +317,7 @@ export function MyRoomPanel() {
         </div>
         <div
           key={tab}
-          className="flex gap-2 overflow-x-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1.5 sm:grid sm:min-h-0 sm:flex-1 sm:auto-rows-min sm:grid-cols-2 sm:overflow-y-auto sm:overflow-x-hidden short:grid short:min-h-0 short:flex-1 short:auto-rows-min short:grid-cols-2 short:overflow-y-auto short:overflow-x-hidden"
+          className="flex gap-3 overflow-x-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:grid sm:min-h-0 sm:flex-1 sm:auto-rows-min sm:grid-cols-2 sm:overflow-y-auto sm:overflow-x-hidden short:grid short:min-h-0 short:flex-1 short:auto-rows-min short:grid-cols-2 short:overflow-y-auto short:overflow-x-hidden"
         >
           {tab === "themes" &&
             ROOM_THEMES.map((t) => {
@@ -340,8 +358,9 @@ export function MyRoomPanel() {
                 data-room={x.id}
                 onClick={() => pick(x)}
                 aria-pressed={on}
-                className={`w-28 shrink-0 rounded-2xl border-2 px-2 py-2.5 text-center sm:w-auto short:w-auto ${now ? "border-accent bg-accent/8" : on ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                className={`relative w-28 shrink-0 rounded-2xl border-2 px-2 py-2.5 text-center sm:w-auto short:w-auto ${now ? PICKED : on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
               >
+                {now && <PickedMark />}
                 <div className="text-3xl leading-none">{x.emoji}</div>
                 <div className="mt-1.5 truncate text-[13px] font-semibold text-slate-800">{x.name}</div>
                 <div className="mt-0.5 flex h-5 items-center justify-center gap-1 text-xs font-semibold">
@@ -350,7 +369,7 @@ export function MyRoomPanel() {
                   ) : have ? (
                     <span className="text-slate-500">{isSurface(x) ? "바꾸기" : "놓기"}</span>
                   ) : (
-                    <span className={`flex items-center gap-1 ${coins >= x.price ? "text-amber-700" : "text-slate-500"}`}>
+                    <span className={`flex items-center gap-1 text-[15px] font-bold tabular-nums ${coins >= x.price ? "text-ink" : "text-slate-600"}`}>
                       <Coin /> {x.price}
                     </span>
                   )}
@@ -373,7 +392,8 @@ function layoutOf(placed: Placed[], before: Record<string, string>, extra?: { va
 
 const Coin = () => <span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border-2 border-amber-300 bg-amber-500" />;
 
-function Bar({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+/** `note` stands right under the buttons. */
+function Bar({ label, hint, note, children }: { label: string; hint: string; note?: ReactNode; children: ReactNode }) {
   return (
     <div className="glass rise flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl !bg-white/95 p-2 pl-4">
       <div className="min-w-0">
@@ -381,6 +401,11 @@ function Bar({ label, hint, children }: { label: string; hint: string; children:
         <div className="text-xs text-slate-500">{hint}</div>
       </div>
       <div className="flex gap-1.5">{children}</div>
+      {note && (
+        <div role="status" className="w-full pr-2 text-center text-sm font-semibold text-slate-700">
+          {note}
+        </div>
+      )}
     </div>
   );
 }

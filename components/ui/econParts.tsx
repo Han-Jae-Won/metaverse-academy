@@ -9,8 +9,8 @@ import { Stars, tock } from "./cookParts";
 export function EconScore({ result, best }: { result: EconResult; best: number }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="whitespace-nowrap">
           <div className="text-3xl font-bold tabular-nums text-ink">{result.score}점</div>
           <div className="text-sm text-slate-600">최고 {best}점</div>
         </div>
@@ -36,9 +36,9 @@ export function Habits({ list }: { list: { ko: string; points: number; max: numb
     <ul className="mt-4 space-y-2">
       {list.map((h) => (
         <li key={h.ko} className="rounded-2xl bg-slate-100 px-4 py-2.5">
-          <span className="flex justify-between font-bold text-ink">
+          <span className="flex justify-between gap-3 break-keep font-bold text-ink">
             {h.ko}
-            <span className="tabular-nums">
+            <span className="shrink-0 tabular-nums">
               {h.points}/{h.max}
             </span>
           </span>

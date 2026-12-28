@@ -130,7 +130,7 @@ export function DinoPanel({ id }: { id: string }) {
           {met ? (
             <span className="font-bold text-emerald-700">📖 도감 등록 완료</span>
           ) : (
-            <Button variant="success" onClick={() => meetDino(d.id)}>
+            <Button onClick={() => meetDino(d.id)}>
               📖 도감에 기록하기 (+{DINO_REWARD})
             </Button>
           )}
@@ -247,7 +247,7 @@ export function DinoBookPanel() {
               </button>
               <button
                 onClick={() => (has && onDinoIsland ? setPanel(`dino:${d.id}`) : visitDino(d))}
-                className="mt-2 min-h-9 rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+                className="mt-2 min-h-11 rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100"
               >
                 {onDinoIsland ? (has ? "자세히 · 이동" : "전망대로 이동") : "🦖 공룡섬 가기"}
               </button>

@@ -143,7 +143,7 @@ function LoggedOut({ onCode, expired }: { onCode: (c: string) => void; expired: 
         ) : (
           <button
             disabled={busy || code.length !== CODE_LENGTH}
-            className="mt-3 min-h-11 w-full rounded-xl bg-accent px-5 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-3 min-h-11 w-full rounded-xl bg-accent px-5 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
           >
             이어하기
           </button>

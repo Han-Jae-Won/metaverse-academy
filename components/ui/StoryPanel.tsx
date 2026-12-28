@@ -113,7 +113,7 @@ function ChapterWindow({ c, from, onExit }: { c: Chapter; from: "talk" | "errand
           <Says v={v} lines={c.closing} />
           <div className="flex justify-end">
             <Button
-              variant="success"
+             
               onClick={() => {
                 if (replay) return leave();
                 story.finish(c.id);

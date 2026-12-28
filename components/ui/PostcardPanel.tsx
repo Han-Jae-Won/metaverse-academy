@@ -12,7 +12,9 @@ import { inviteUrl, shareLink } from "@/lib/share";
 import { shortBy, shortMessage } from "@/lib/purchase";
 import { today, useStore } from "@/lib/store";
 import { walkWith } from "@/lib/walks";
+import { BuyResult } from "./BuyConfirm";
 import { Button, Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 
 export function downloadImage(image: Blob, name: string) {
   download(image, `엽서_${name}.jpg`);
@@ -50,6 +52,7 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bought, setBought] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const style = CARD_STYLES.find((s) => s.id === styleId)!;
   const short = shortBy(coins, style.price);
@@ -113,18 +116,19 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
 
         <div>
           <h3 className="mb-2 text-sm font-bold text-ink">엽서 틀</h3>
-          <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="엽서 틀">
+          <div className="-mx-2 flex gap-3 overflow-x-auto px-2 pb-2 pt-2" role="radiogroup" aria-label="엽서 틀">
             {CARD_STYLES.map((s) => (
               <button
                 key={s.id}
                 role="radio"
                 aria-checked={s.id === styleId}
                 onClick={() => setStyleId(s.id)}
-                className={`flex min-h-16 shrink-0 flex-col items-center justify-center rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${s.id === styleId ? "border-accent bg-accent/10 text-ink" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
+                className={`relative flex min-h-16 shrink-0 flex-col items-center justify-center rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${s.id === styleId ? PICKED : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
               >
+                {s.id === styleId && <PickedMark />}
                 <span className="mb-1 h-5 w-9 rounded border-2" style={{ background: s.paper, borderColor: s.accents[0] }} />
                 {s.name}
-                {!hasStyle(s, owned) && <span className="text-xs text-amber-700">🪙 {s.price}</span>}
+                {!hasStyle(s, owned) && <b className="text-[15px] tabular-nums text-ink">🪙 {s.price}</b>}
               </button>
             ))}
           </div>
@@ -160,6 +164,11 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
 
         {mine ? (
           <div className="flex flex-wrap justify-end gap-2">
+            {bought === style.name && (
+              <div className="-mt-3 w-full">
+                <BuyResult ok>{style.name} 틀을 샀어요! 이제 계속 쓸 수 있어요. 남은 코인은 {coins}개예요.</BuyResult>
+              </div>
+            )}
             <Button variant="ghost" onClick={() => takePhoto(l.id)}>
               다시 찍기
             </Button>
@@ -174,18 +183,17 @@ function Maker({ url, l }: { url: string; l: Landmark }) {
             </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <span className="text-sm text-slate-600">
-              {short ? shortMessage(short, "다른 틀을 골라 보세요.") : `내 코인 ${coins}개`}
-            </span>
+          <div>
             <Button
+              className="min-h-14 w-full text-lg"
               disabled={short > 0}
               onClick={() => {
-                if (buy(styleItem(style.id), style.price)) showToast(`${style.name} 엽서 틀을 샀어요. 이제 계속 쓸 수 있어요!`);
+                if (buy(styleItem(style.id), style.price)) setBought(style.name);
               }}
             >
-              🪙 {style.price}개로 {style.name} 틀 사기
+              🪙 {style.price} {style.name} 틀 사기
             </Button>
+            <BuyResult ok={short ? false : null}>{short ? shortMessage(short, "다른 틀을 골라 보세요.") : `내 코인 ${coins}개. 사고 나면 ${coins - style.price}개 남아요.`}</BuyResult>
           </div>
         )}
       </div>

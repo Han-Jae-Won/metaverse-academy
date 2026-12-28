@@ -157,7 +157,7 @@ export function HatcheryPanel() {
                   key={b.id}
                   disabled={!has}
                   onClick={() => speakEn(b.en, 0.85)}
-                  className={`rounded-xl border p-2 text-center text-xs ${has ? "border-amber-200 bg-white font-bold text-slate-800" : "border-slate-200 bg-slate-100 text-slate-500"}`}
+                  className={`rounded-xl border p-2 text-center text-xs ${has ? "border-amber-200 bg-white font-bold text-slate-800" : "border-slate-200 bg-slate-100 text-slate-600"}`}
                 >
                   <span className="block text-2xl">{has ? b.emoji : "🥚"}</span>
                   {has ? b.name.replace("아기 ", "") : "아직 알이에요"}

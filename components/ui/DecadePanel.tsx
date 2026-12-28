@@ -9,8 +9,8 @@ import { BackTitle, Choices, Feedback, NEXT, Stars, tock, useAnswer } from "./co
 import { CoinsLeft, EconScore } from "./econParts";
 import { Button, Modal, ProgressBar } from "./Modal";
 
-/** Money here is in units of 10,000 won. */
-const man = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}만 원`;
+/** Money here is in units of 10,000 won. The space never breaks, so a sum stays on one line. */
+const man = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}만\u00a0원`;
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}%`;
 const MADE_UP = "회사와 숫자는 모두 지어낸 것이고, 투자를 권하는 놀이가 아니에요.";
 
@@ -118,7 +118,7 @@ function Decade({ onAgain, onExit }: { onAgain: () => void; onExit: () => void }
   return (
     <Modal title={title}>
       <ProgressBar value={played.length / YEARS} />
-      <div className="mt-3 flex items-end justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3">
         <div>
           <p className="text-sm text-slate-600">올해 넣은 {man(YEARLY)}까지 모두</p>
           <p className="text-2xl font-bold tabular-nums text-ink">{man(all)}</p>
@@ -128,27 +128,29 @@ function Decade({ onAgain, onExit }: { onAgain: () => void; onExit: () => void }
       <div className="mt-2 flex h-4 gap-0.5 overflow-hidden rounded-full bg-slate-200" aria-hidden>
         {BASKETS.map((b) => split[b.id] > 0 && <span key={b.id} className="h-full transition-all" style={{ width: `${split[b.id] * 10}%`, background: b.color }} />)}
       </div>
-      <div className="mt-3 grid gap-2 short:grid-cols-3">
+      <div className="@container mt-3 grid gap-2 short:grid-cols-3">
         {BASKETS.map((b) => {
           const v = split[b.id];
           const btn = "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-ink shadow-sm transition hover:bg-slate-50 disabled:opacity-35";
           const canAdd = v < 10 && (left > 0 || (b.id !== "deposit" && split.deposit > 0));
           return (
-            <div key={b.id} data-basket={b.id} className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3 py-2.5 short:flex-wrap short:justify-center">
-              <div className="min-w-0 flex-1 short:w-full short:flex-none">
+            <div key={b.id} data-basket={b.id} className="rounded-2xl bg-slate-100 px-3 py-2.5 @[18.5rem]:flex @[18.5rem]:items-center @[18.5rem]:gap-2 short:flex-wrap short:justify-center">
+              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2 @[18.5rem]:block short:w-full short:flex-none">
                 <p className="flex items-center gap-2 font-bold text-ink">
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: b.color }} aria-hidden />
                   <span className="break-keep leading-tight">{b.ko}</span>
                 </p>
-                <p className="mt-0.5 text-sm tabular-nums text-slate-600">{man((all * v) / 10)}</p>
+                <p className="mt-0.5 shrink-0 text-sm tabular-nums text-slate-600">{man((all * v) / 10)}</p>
               </div>
-              <button onClick={() => change(b.id, -1)} disabled={v === 0} aria-label={`${b.ko} 줄이기`} className={btn}>
-                <Minus size={20} />
-              </button>
-              <span className="w-12 text-center font-bold tabular-nums text-ink">{v * 10}%</span>
-              <button onClick={() => change(b.id, 1)} disabled={!canAdd} aria-label={`${b.ko} 늘리기`} className={btn}>
-                <Plus size={20} />
-              </button>
+              <div className="mt-1.5 flex items-center justify-between gap-2 @[18.5rem]:mt-0">
+                <button onClick={() => change(b.id, -1)} disabled={v === 0} aria-label={`${b.ko} 줄이기`} className={btn}>
+                  <Minus size={20} />
+                </button>
+                <span className="w-12 text-center font-bold tabular-nums text-ink">{v * 10}%</span>
+                <button onClick={() => change(b.id, 1)} disabled={!canAdd} aria-label={`${b.ko} 늘리기`} className={btn}>
+                  <Plus size={20} />
+                </button>
+              </div>
             </div>
           );
         })}
@@ -194,14 +196,14 @@ function YearEnd({ year, result }: Played & { year: Year }) {
           <tbody>
             {BASKETS.map((b) => (
               <tr key={b.id} className="border-b border-slate-100">
-                <td className="py-2">
+                <td className="break-keep py-2">
                   <span className="flex items-center gap-2 text-ink">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: b.color }} aria-hidden />
                     {b.ko}
                   </span>
                 </td>
-                <td className={`py-2 text-right font-semibold ${rate[b.id] < 0 ? "text-rose-700" : "text-emerald-800"}`}>{pct(rate[b.id])}</td>
-                <td className="py-2 text-right text-slate-700">{start[b.id] ? man(end[b.id]) : "없음"}</td>
+                <td className={`whitespace-nowrap py-2 pl-2 text-right font-semibold ${rate[b.id] < 0 ? "text-rose-700" : "text-emerald-800"}`}>{pct(rate[b.id])}</td>
+                <td className="whitespace-nowrap py-2 pl-3 text-right text-slate-700">{start[b.id] ? man(end[b.id]) : "없음"}</td>
               </tr>
             ))}
             <tr>
@@ -247,9 +249,9 @@ function DecadeEnd({ years, played, right, result, best, onAgain, onExit }: { ye
         <ul className="mt-4 space-y-2">
           {habitsOf(played, right).map((h) => (
             <li key={h.id} className="rounded-2xl bg-slate-100 px-4 py-2.5">
-              <span className="flex justify-between font-bold text-ink">
+              <span className="flex justify-between gap-3 break-keep font-bold text-ink">
                 {h.ko}
-                <span className="tabular-nums">
+                <span className="shrink-0 tabular-nums">
                   {h.points}/{h.max}
                 </span>
               </span>
@@ -268,7 +270,7 @@ function DecadeEnd({ years, played, right, result, best, onAgain, onExit }: { ye
                 <td className="py-2 text-slate-800">
                   {b.emoji} {b.ko}
                 </td>
-                <td className="py-2 text-right font-semibold text-ink">{man(alone(b.id, years)[YEARS - 1])}</td>
+                <td className="whitespace-nowrap py-2 pl-3 text-right font-semibold text-ink">{man(alone(b.id, years)[YEARS - 1])}</td>
               </tr>
             ))}
           </tbody>

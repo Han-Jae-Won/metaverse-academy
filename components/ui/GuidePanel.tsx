@@ -145,7 +145,7 @@ function BookPage({ book, onBack }: { book: GuideBook; onBack: () => void }) {
         </div>
       </div>
       <div className="sticky bottom-0 mt-2 grid grid-cols-2 gap-2 bg-white py-1.5">
-        <Button variant={wished ? "success" : "primary"} onClick={() => useLibrary.getState().toggleWish(book.id)} className="min-h-14 !px-2 short:min-h-12">
+        <Button variant={wished ? "ghost" : "primary"} onClick={() => useLibrary.getState().toggleWish(book.id)} className="min-h-14 !px-2 short:min-h-12">
           <span className="inline-flex items-center gap-1.5">
             {wished ? <BookmarkCheck size={20} /> : <Bookmark size={20} />} {wished ? "담았어요" : "읽고 싶어요"}
           </span>

@@ -37,7 +37,7 @@ export function SqlRunner({ initial, expected }: { initial: string; expected?: s
           <Button variant="ghost" onClick={() => setCode(initial)} className="!py-1 text-sm">
             되돌리기
           </Button>
-          <Button variant="success" onClick={run} disabled={busy} className="!py-1 text-sm">
+          <Button onClick={run} disabled={busy} className="!py-1 text-sm">
             {busy ? "실행 중..." : "실행"}
           </Button>
         </div>

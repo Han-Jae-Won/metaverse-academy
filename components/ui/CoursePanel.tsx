@@ -120,7 +120,7 @@ function CourseView({ courseId, first, onBack }: { courseId: CourseId; first?: L
         {progress === 1 ? (
           <div className="flex items-center justify-between gap-3">
             <span>모든 강의를 마쳤어요! 수료증 홀에서 기말 시험을 보세요.</span>
-            <Button variant="success" onClick={() => setPanel(null)}>
+            <Button onClick={() => setPanel(null)}>
               캠퍼스로
             </Button>
           </div>

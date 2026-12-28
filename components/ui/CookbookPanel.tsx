@@ -108,7 +108,7 @@ function Page({ r, onBack }: { r: Recipe; onBack: () => void }) {
         ))}
       </ol>
       <p className="mt-4 break-keep rounded-2xl bg-slate-100 px-4 py-3 text-[15px] leading-relaxed text-slate-700">💡 {r.tip}</p>
-      <Button variant={done ? "success" : "ghost"} onClick={() => toggle(r.id)} className="mt-4 min-h-14 w-full">
+      <Button variant={done ? "primary" : "ghost"} onClick={() => toggle(r.id)} className="mt-4 min-h-14 w-full">
         <span className="inline-flex items-center gap-2">
           {done ? <Check size={20} /> : <House size={20} />} 집에서 만들어 봤어요
         </span>

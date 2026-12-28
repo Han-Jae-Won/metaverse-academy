@@ -106,7 +106,7 @@ export function TrainPlay({ onBack }: { onBack: () => void }) {
               onClick={() => go(i)}
               disabled={busy || !missionOpen(i, done)}
               aria-current={i === at ? "step" : undefined}
-              className={`flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition pointer-coarse:min-h-11 ${i === at ? "bg-ink text-white" : "bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 disabled:text-slate-400"}`}
+              className={`flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition pointer-coarse:min-h-11 ${i === at ? "bg-ink text-white" : "bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 disabled:text-slate-600"}`}
             >
               {done.includes(x.id) && <Check size={14} strokeWidth={3} aria-label="성공" />}
               {x.title}

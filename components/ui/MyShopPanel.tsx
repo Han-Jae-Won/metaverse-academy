@@ -8,6 +8,7 @@ import { josa } from "@/lib/cookRecipes";
 import { useStore } from "@/lib/store";
 import { tock } from "./cookParts";
 import { Button, Modal } from "./Modal";
+import { PICKED, PickedMark } from "./Picked";
 
 const star = (x: number, y: number, r: number) => Array.from({ length: 10 }, (_, i) => [x + Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.45 : r), y - Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.45 : r)].map((n) => n.toFixed(1)).join()).join(" ");
 const SIGNS: Record<string, React.ReactNode> = {
@@ -131,7 +132,7 @@ export function MyShopPanel() {
               </button>
             ))}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-3">
             {SHOP_PARTS[slot].parts.map((p) => {
               const open = p.need <= stars;
               const on = style[slot] === p.id;
@@ -145,8 +146,9 @@ export function MyShopPanel() {
                     tock(560);
                     useEcon.getState().dress(slot, p.id);
                   }}
-                  className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-3 text-left font-semibold ${on ? "border-accent bg-accent/10 text-ink" : open ? "border-slate-200 text-ink hover:border-slate-300" : "border-slate-100 bg-slate-50 text-slate-500"}`}
+                  className={`relative flex min-h-14 items-center gap-2 rounded-xl border-2 px-3 text-left font-semibold ${on ? PICKED : open ? "border-slate-200 text-ink hover:border-slate-300" : "border-slate-100 bg-slate-50 text-slate-500"}`}
                 >
+                  {on && <PickedMark />}
                   {slot === "awning" && <span className="h-5 w-5 shrink-0 rounded-full" style={{ background: AWNINGS[p.id], opacity: open ? 1 : 0.4 }} />}
                   <span className="min-w-0 break-keep leading-tight">
                     {p.name}

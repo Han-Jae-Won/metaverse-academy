@@ -78,3 +78,9 @@ test("missions, picture books and the story point at real lessons and places", (
   for (const [from, l] of links) assert.ok(lessonIds.get(l.courseId)?.has(l.id), `${from} points at missing lesson ${l.courseId}/${l.id}`);
   assert.deepEqual(doubles(VILLAGERS.map((v) => v.id)), []);
 });
+
+test("every hall has a short line of its own that fits on one row of a phone", () => {
+  const lines = HALL_IDS.map((id) => HALLS[id].brief);
+  for (const line of lines) assert.ok(line.length >= 8 && line.length <= 16, line);
+  assert.equal(new Set(lines).size, lines.length);
+});

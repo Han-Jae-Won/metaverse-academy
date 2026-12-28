@@ -1,37 +1,34 @@
 import Image from "next/image";
 import type { Hall } from "@/lib/halls";
 
-/** A hall as a picture of its own campus. Used on the entrance page and at the portal. */
-export function HallCard({ hall, count = 0, badge, highlight, large, small, onClick }: { hall: Hall; count?: number; badge?: string; highlight?: boolean; large?: boolean; small?: boolean; onClick: () => void }) {
+/** Lists of halls: one column on phones, so every name starts on the same line. */
+export const HALL_GRID = "grid gap-2.5 sm:grid-cols-2";
+
+/** One hall in a list. Every list uses this one shape: picture, name, one short line. */
+export function HallCard({ hall, count = 0, badge, highlight, onClick }: { hall: Hall; count?: number; badge?: string; highlight?: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className={`group relative isolate flex w-full flex-col justify-end overflow-hidden rounded-2xl text-left text-white shadow-md transition hover:shadow-xl ${
-        large ? "aspect-[16/10] sm:aspect-auto sm:h-full" : small ? "h-24 sm:h-32" : "aspect-[4/3]"
-      } ${highlight ? "ring-4 ring-amber-400" : ""}`}
+      data-hall={hall.id}
+      className={`flex min-h-20 w-full items-center gap-3.5 rounded-2xl border bg-white p-2.5 pr-3.5 text-left text-ink transition hover:border-slate-400 ${highlight ? "border-amber-500 ring-2 ring-amber-500" : "border-slate-200"}`}
     >
-      <Image
-        src={`/scenes/${hall.id}.jpg`}
-        alt=""
-        fill
-        sizes={large ? "(min-width: 640px) 50vw, 50vw" : "(min-width: 640px) 25vw, 50vw"}
-        className="-z-10 object-cover transition duration-500 group-hover:scale-105"
-      />
-      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/95 via-ink/45 via-45% to-transparent" />
+      <span className="relative h-15 w-20 shrink-0 overflow-hidden rounded-xl">
+        <Image src={`/scenes/${hall.id}.jpg`} alt="" fill sizes="80px" className="object-cover" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold leading-snug tracking-tight">{hall.name}</span>
+        <span className="mt-0.5 block break-keep text-sm leading-snug text-slate-600">{hall.brief}</span>
+      </span>
       {(badge || count > 0) && (
-        <span className="absolute left-3 top-3 flex gap-1.5 text-xs font-semibold">
-          {badge && <span className="rounded-full bg-white px-2.5 py-1 text-ink">{badge}</span>}
+        <span className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
+          {badge && <span className="rounded-full bg-ink px-2 py-0.5 text-white">{badge}</span>}
           {count > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {count}명
+            <span className="inline-flex items-center gap-1.5 text-slate-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> {count}명
             </span>
           )}
         </span>
       )}
-      <span className={`block ${small ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"}`}>
-        <span className={`block font-bold tracking-tight ${large ? "text-xl sm:text-3xl" : small ? "text-[15px] sm:text-base" : "text-lg"}`}>{hall.name}</span>
-        {!small && <span className={`mt-0.5 block break-keep leading-snug text-white/85 ${large ? "text-[13px] sm:text-base" : "text-[13px]"}`}>{hall.tagline}</span>}
-      </span>
     </button>
   );
 }

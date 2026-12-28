@@ -354,17 +354,18 @@ function SeedShelf() {
   const grown = useLab((s) => s.grown);
   return (
     <>
-      <p className="break-keep text-slate-600">어떤 씨앗을 심을까요? 하루에 한 번 물을 주면 날마다 조금씩 자라요.</p>
+      <p className="break-keep text-slate-600">어떤 씨앗을 심을까요? 하루에 한 번 물을 주면 날마다 조금씩 자라요. 내 코인은 {coins}개예요.</p>
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {SEEDS.map((s) => (
-          <button key={s.id} disabled={shortBy(coins, s.price) > 0} onClick={() => (click(), useLab.getState().sow(s.id))} className={`${ROW} disabled:opacity-50`}>
+          <button key={s.id} disabled={shortBy(coins, s.price) > 0} onClick={() => (click(), useLab.getState().sow(s.id))} className={`${ROW}`}>
             <span className="w-20 shrink-0">
               <PlantPicture seed={s} day={s.days.length} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[17px] font-bold text-ink">{s.name}</span>
               <span className="block text-sm text-slate-600">물 {s.days.length}번이면 다 자라요</span>
-              <span className="block text-sm font-semibold text-amber-800">{s.price ? `씨앗 ${s.price}코인` : "씨앗 공짜"}</span>
+              <b className="block text-[17px] text-ink">{s.price ? `🪙 ${s.price} 심기` : "공짜로 심기"}</b>
+              {shortBy(coins, s.price) > 0 && <span className="block text-sm font-semibold text-amber-900">코인이 {shortBy(coins, s.price)}개 모자라요</span>}
               {!!grown[s.id] && <span className="block text-sm font-semibold text-emerald-700">{grown[s.id]}번 키웠어요</span>}
             </span>
           </button>
