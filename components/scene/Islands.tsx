@@ -209,6 +209,9 @@ function airportParts(h: Hub) {
   k.box(12, 2.9, 4.4, WALL, 0, 1.65);
   g.box(10.6, 1.9, 4.5, "#fff", 0, 1.7);
   for (let i = 0; i <= 8; i++) k.box(0.1, 1.9, 4.6, METAL, -5.3 + i * 1.325, 1.7);
+  // sliding doors in the middle of the front
+  k.box(2.5, 2.3, 0.1, METAL, 0, 1.35, 2.3);
+  for (const e of [-1, 1]) g.box(1.05, 2.05, 0.06, "#fff", e * 0.57, 1.3, 2.37);
   // upswept roof
   k.box(13.4, 0.22, 3.4, "#3f7d92", 0, 3.45, 1.4, -0.16);
   k.box(13.4, 0.22, 3, "#3f7d92", 0, 3.42, -1.5, 0.12);
@@ -239,6 +242,12 @@ function stationParts(h: Hub) {
   // clock tower
   k.box(2.4, 5.4, 2.4, "#e6c7a4", 0, 2.9, 1);
   k.box(2.7, 0.2, 2.7, WALL, 0, 5.6, 1);
+  // double door at its foot
+  k.box(1.9, 2.4, 0.1, WALL, 0, 1.4, 2.22);
+  for (const e of [-1, 1]) {
+    k.box(0.78, 2.15, 0.08, "#2f7f79", e * 0.42, 1.28, 2.27);
+    g.box(0.5, 0.8, 0.04, "#fff", e * 0.42, 1.75, 2.32);
+  }
   k.add(new CylinderGeometry(0.8, 0.8, 0.12, 24).rotateX(Math.PI / 2), "#fdfaf1", 0, 4.6, 2.24);
   k.box(0.08, 0.55, 0.05, METAL, 0, 4.8, 2.32);
   k.box(0.4, 0.08, 0.05, METAL, 0.18, 4.6, 2.32);

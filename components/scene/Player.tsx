@@ -21,6 +21,8 @@ import { nearestMonster } from "./Monsters";
 import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
+import { doorAhead, outside, touches, type Door } from "./doors";
+import { usePhoto } from "./PhotoBooth";
 import { BAND_ENTRY, BAND_SEATS, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY } from "./villagePlan";
 import { currentFocusStatus, useStudy } from "@/lib/study";
 import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisure } from "@/lib/leisure";
@@ -97,6 +99,10 @@ export function Player() {
   const surfLook = useRef(3);
   const snapView = useRef(false);
   const parkTurn = useRef(0);
+  /** The door you walked in by, until you come out again. */
+  const enteredBy = useRef<Door | null>(null);
+  /** Set on coming out, until you let go of the keys or stick, so a held key does not take you straight back in. */
+  const justOut = useRef(false);
 
   const name = useStore((s) => s.name);
   const color = useStore((s) => s.bodyColor);
@@ -396,6 +402,16 @@ export function Player() {
       club.current = clubAngle();
     }
     golfing.current = golfOn;
+    // Closing the window you walked into brings you out in front of the door.
+    if (enteredBy.current && !st.panel) {
+      const d = enteredBy.current;
+      enteredBy.current = null;
+      if (touches(d, ...pos.current)) {
+        pos.current = outside(d);
+        heading.current = Math.atan2(d.out[0], d.out[1]);
+        justOut.current = true;
+      }
+    }
     let dx = 0,
       dz = 0;
     // Opening a window ends the walk, so closing it does not send you off again.
@@ -445,6 +461,7 @@ export function Player() {
       }
     }
     const len = Math.hypot(dx, dz);
+    if (len <= 0.05) justOut.current = false;
     const running = k.ShiftLeft || k.ShiftRight || joystick.run || farTap;
     const v = (running ? RUN : WALK) * Math.min(1, Math.max(len, moveTarget.current ? 1 : 0.35));
     if (len > 0.05) {
@@ -562,7 +579,7 @@ export function Player() {
     camera.position.copy(camTarget.current).add(camOffset.current);
     camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
 
-    // Which place are we standing next to? It only offers a button (or E); nothing opens until you choose it.
+    // Which place are we standing next to? It only offers a button (or E). Doors further down also open by walking into them.
     let near: PanelId = null;
     for (const b of BUILDINGS) {
       const [x, z] = doorPoint(b);
@@ -665,6 +682,15 @@ export function Player() {
     if (!near && monster && monster.d < 3) near = "monster";
 
     st.setNearby(near);
+
+    // Walking into the door of a building takes you in.
+    if (len > 0.05 && !st.panel && !justOut.current && !usePhoto.getState().aim) {
+      const d = doorAhead(...pos.current, dx, dz);
+      if (d) {
+        enteredBy.current = d;
+        st.setPanel(d.id);
+      }
+    }
   });
 
   const isFishing = useStore((s) => s.panel === "fishing");

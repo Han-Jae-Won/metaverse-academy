@@ -75,6 +75,7 @@ export function PlazaPanel() {
           <ul className="hidden gap-1 text-sm pointer-coarse:grid">
             <li>🕹️ 왼쪽 아래를 누른 채 밀기: 걷기, 끝까지 더 밀면 달리기</li>
             <li>👆 바닥이나 지도 누르기: 그곳으로 이동</li>
+            <li>🚪 건물 문까지 걸어가기: 바로 들어가기</li>
             <li>🙂 오른쪽 아래 버튼: 동작과 친구 초대</li>
             <li>↩️ 뒤로 가기나 제목을 아래로 끌기: 창 닫기</li>
           </ul>
@@ -82,6 +83,7 @@ export function PlazaPanel() {
             <li>⌨️ WASD / 방향키: 이동</li>
             <li>⇧ Shift: 달리기</li>
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
+            <li>🚪 건물 문까지 걸어가면 바로 들어가요</li>
             <li>⭕ 빛나는 원에 서면 버튼이 나와요. 누르거나 E 키로 들어가기</li>
             <li>Enter: 채팅</li>
             <li>M: 미니맵 열기/접기 (지도 누르면 이동)</li>

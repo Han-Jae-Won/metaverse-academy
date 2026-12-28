@@ -129,8 +129,8 @@ function syncSpatialEngine() {
     ...BENCHES.map(([x, z]) => ({ x, z, r: 0.7 })),
     ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[1], r: LANDMARK_RADIUS })),
     ...SOLIDS.map(([x, z, r]) => ({ x, z, r })),
-    // stations and terminals are long, so two circles each
-    ...HUBS.flatMap((h) => [-3.4, 3.4].map((s) => ({ x: h.building[0] - h.out[1] * s, z: h.building[1] + h.out[0] * s, r: 2.9 }))),
+    // stations and terminals are long, so a circle for each end and one behind the door
+    ...HUBS.flatMap((h) => [-3.4, 0, 3.4].map((s) => ({ x: h.building[0] - h.out[1] * s, z: h.building[1] + h.out[0] * s, r: s ? 2.9 : 2.25 }))),
     ...PENS.map((p) => ({ x: p.pos[0], z: p.pos[1], r: p.r })),
   ];
   spatial.setObstacles(boxes, circles);
