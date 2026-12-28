@@ -60,7 +60,7 @@ export function ControlsModal({ onClose }: { onClose: () => void }) {
               가고 싶은 바닥이나 오른쪽 위 지도를 톡 누르면 그곳으로 바로 뛰어가요.
             </Row>
             <Row icon={<MessageCircle size={20} className="text-amber-600" />} title="말 걸기 · 들어가기">
-              빛나는 원이나 주민 앞에 서면 아래에 큰 버튼이 떠요. 눌러서 들어가거나 대화해요.
+              건물은 문까지 걸어가면 바로 들어가요. 빛나는 원이나 주민 앞에서는 아래에 뜨는 큰 버튼을 눌러요.
             </Row>
           </div>
         ) : (
@@ -72,7 +72,7 @@ export function ControlsModal({ onClose }: { onClose: () => void }) {
               바닥을 클릭하면 그곳으로 이동해요. <b>M</b> 키로 지도를 열고 접어요.
             </Row>
             <Row icon={<MessageCircle size={20} className="text-amber-600" />} title="말 걸기 · 들어가기">
-              빛나는 원에서 <b>E</b> 키로 들어가고, <b>Enter</b> 키로 채팅해요. <b>1~4</b>는 동작!
+              건물은 문까지 걸어가면 바로 들어가요. 빛나는 원에서는 <b>E</b> 키를 누르고, <b>Enter</b> 키로 채팅해요. <b>1~4</b>는 동작!
             </Row>
           </div>
         )}

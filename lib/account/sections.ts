@@ -38,6 +38,7 @@ export const SECTIONS = {
   code: { key: STORAGE_KEYS.code, label: "코딩관 그림·알고리즘" },
   econ: { key: STORAGE_KEYS.econ, label: "경제관·저금 목표" },
   trivia: { key: STORAGE_KEYS.trivia, label: "상식관" },
+  extras: { key: STORAGE_KEYS.extras, label: "체험 마당" },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

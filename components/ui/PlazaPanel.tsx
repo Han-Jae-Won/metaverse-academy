@@ -1,6 +1,7 @@
 "use client";
 
 import { courseList, useContent } from "@/lib/content-client";
+import { extrasOf } from "@/lib/extras/list";
 import { HALLS } from "@/lib/halls";
 import { progressOf, useStore } from "@/lib/store";
 import { goFishing } from "./FishLine";
@@ -41,6 +42,11 @@ export function PlazaPanel() {
           {hall.kind === "math" && <p>🛒 생활 수학 장터에서 할인과 약속 시간, 나눠 내기처럼 바로 써먹는 수학을 해요. 창 위쪽에서 중등(요금제, 높이 재기, 자료 읽기)과 고등(함수, 미적분, 확률과 통계)도 고를 수 있어요. 🧮 수 놀이 교실에서 카드로 수를 만들고 저울로 모르는 수를 찾아요. 📐 도형 놀이 교실에서는 거울에 비친 그림을 그리고 쌓기나무를 세요. 🎲 규칙과 확률 연구실에서는 숨은 규칙을 찾고 주사위를 300번 굴려 봐요. 놀이마다 새싹, 솜씨, 달인 세 단계가 있고 한 판은 다섯 문제예요. 분수와 거스름돈은 광장 동북쪽 🍕 피자 가게에서 배워요.</p>}
         </section>
         <section>
+          <h3 className="mb-2 font-bold">🪁 체험 마당</h3>
+          <p className="mb-3">광장 서쪽 체험 마당에는 이 관에서 직접 해 보는 활동이 있어요: {extrasOf(hallId).map((e) => `${e.emoji} ${e.name}`).join(", ")}. 별을 모으면 코인을 받아요.</p>
+          <Button onClick={() => setPanel("fun")}>체험 마당 열기</Button>
+        </section>
+        <section>
           <h3 className="mb-2 font-bold">📖 마을 이야기: 꺼진 등대</h3>
           <p className="mb-3">머리 위에 노란 느낌표가 뜬 주민을 찾아가 보세요. 영어와 파이썬으로 부탁을 들어주면 이야기가 이어지고, 마지막에는 등대가 다시 켜져요. 지도에도 느낌표로 보여요.</p>
           <Button onClick={() => setPanel("story")}>이야기 책 열기</Button>
@@ -75,6 +81,7 @@ export function PlazaPanel() {
           <ul className="hidden gap-1 text-sm pointer-coarse:grid">
             <li>🕹️ 왼쪽 아래를 누른 채 밀기: 걷기, 끝까지 더 밀면 달리기</li>
             <li>👆 바닥이나 지도 누르기: 그곳으로 이동</li>
+            <li>🚪 건물 문까지 걸어가기: 바로 들어가기</li>
             <li>🙂 오른쪽 아래 버튼: 동작과 친구 초대</li>
             <li>↩️ 뒤로 가기나 제목을 아래로 끌기: 창 닫기</li>
           </ul>
@@ -82,6 +89,7 @@ export function PlazaPanel() {
             <li>⌨️ WASD / 방향키: 이동</li>
             <li>⇧ Shift: 달리기</li>
             <li>🖱️ 바닥 클릭·터치: 그곳으로 이동</li>
+            <li>🚪 건물 문까지 걸어가면 바로 들어가요</li>
             <li>⭕ 빛나는 원에 서면 버튼이 나와요. 누르거나 E 키로 들어가기</li>
             <li>Enter: 채팅</li>
             <li>M: 미니맵 열기/접기 (지도 누르면 이동)</li>

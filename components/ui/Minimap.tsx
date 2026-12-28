@@ -15,7 +15,7 @@ import { HALF_HOLE, HOLES, teeOf } from "@/lib/golf";
 import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/park";
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { BAND_POS } from "@/lib/bandNotes";
-import { BOOK_POS, CAROUSEL, FERRIS, FESTIVAL_POS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
+import { BOOK_POS, CAROUSEL, FERRIS, FESTIVAL_POS, FUN_POS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
 import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY, bottlesOf, debrisOf, shellsOf, whalesOf } from "@/lib/sea";
 import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
@@ -328,6 +328,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
       g.fillText("🎵", X(BAND_POS[0]), Z(BAND_POS[1]));
       g.fillText("🧪", X(LAB_POS[0]), Z(LAB_POS[1]));
       g.fillText("🎪", X(FESTIVAL_POS[0]), Z(FESTIVAL_POS[1]));
+      g.fillText("🪁", X(FUN_POS[0]), Z(FUN_POS[1]));
       g.fillText("🎡", X(FERRIS[0]), Z(FERRIS[1]));
       g.fillText("🎠", X(CAROUSEL[0]), Z(CAROUSEL[1]));
       g.fillText("🌷", X(WINDMILL[0]), Z(WINDMILL[1]));
