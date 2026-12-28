@@ -1,4 +1,4 @@
-export type AnimalKind = "lion" | "elephant" | "giraffe" | "panda" | "penguin" | "monkey" | "zebra" | "rabbit" | "bear" | "flamingo" | "tiger" | "hippo" | "kangaroo" | "koala" | "crocodile" | "seal";
+export type AnimalKind = "lion" | "elephant" | "giraffe" | "panda" | "penguin" | "monkey" | "zebra" | "rabbit" | "bear" | "flamingo" | "tiger" | "hippo" | "kangaroo" | "koala" | "crocodile" | "seal" | "cheetah" | "rhino" | "gorilla" | "wolf";
 
 /** Part of the zoo guide the animal is listed in. */
 export type Habitat = "savanna" | "forest" | "water";
@@ -288,6 +288,70 @@ export const ANIMALS: Animal[] = [
     sentences: [
       { en: "The seal is lying on the ice.", ko: "물범이 얼음 위에 누워 있어요." },
       { en: "Seals can hold their breath for a long time.", ko: "물범은 숨을 오래 참을 수 있어요." },
+    ],
+  },
+  {
+    id: "cheetah",
+    name: "치타",
+    en: "cheetah",
+    emoji: "🐆",
+    pen: [38, 10],
+    habitat: "savanna",
+    home: "아프리카의 초원과 이란",
+    sound: { ko: "짹!", en: "Chirp!", line: "Cheetahs chirp like birds.", lineKo: "치타는 새처럼 짹짹거려요." },
+    baby: { en: "cub", ko: "아기 치타" },
+    facts: ["땅에서 가장 빠른 동물이에요. 시속 100km 안팎으로 달려요.", "사자처럼 크게 으르렁거리지 못하고, 새소리처럼 짹짹거려요."],
+    sentences: [
+      { en: "The cheetah is the fastest land animal.", ko: "치타는 땅에서 가장 빠른 동물이에요." },
+      { en: "Look at all the spots!", ko: "저 많은 점무늬 좀 보세요!" },
+    ],
+  },
+  {
+    id: "rhino",
+    name: "코뿔소",
+    en: "rhino",
+    emoji: "🦏",
+    pen: [27, 18],
+    habitat: "savanna",
+    home: "아프리카와 아시아의 초원과 숲",
+    sound: { ko: "푸르릉!", en: "Snort!", line: "Rhinos snort.", lineKo: "코뿔소는 콧김을 내뿜어요." },
+    baby: { en: "calf", ko: "아기 코뿔소" },
+    facts: ["뿔은 뼈가 아니라 손톱과 같은 물질로 되어 있어요.", "흰코뿔소는 넓적한 입술로 풀을 잔디 깎듯 뜯어 먹어요."],
+    sentences: [
+      { en: "The rhino has two horns on its nose.", ko: "코뿔소는 코에 뿔이 두 개 있어요." },
+      { en: "We must protect rhinos.", ko: "우리는 코뿔소를 지켜야 해요." },
+    ],
+  },
+  {
+    id: "gorilla",
+    name: "고릴라",
+    en: "gorilla",
+    emoji: "🦍",
+    pen: [-31, -21],
+    habitat: "forest",
+    home: "아프리카 한가운데의 숲",
+    sound: { ko: "둥둥둥!", en: "Thump, thump!", line: "Gorillas beat their chests.", lineKo: "고릴라는 가슴을 둥둥 두드려요." },
+    baby: { en: "infant", ko: "아기 고릴라" },
+    facts: ["코의 주름 무늬가 저마다 달라서 사람의 지문처럼 구별할 수 있어요.", "가지와 잎을 모아 잠자리를 만들어 자요."],
+    sentences: [
+      { en: "The gorilla is strong but gentle.", ko: "고릴라는 힘이 세지만 온순해요." },
+      { en: "It is sitting and eating leaves.", ko: "앉아서 나뭇잎을 먹고 있어요." },
+    ],
+  },
+  {
+    id: "wolf",
+    name: "늑대",
+    en: "wolf",
+    emoji: "🐺",
+    pen: [-37, 12],
+    habitat: "forest",
+    home: "북아메리카, 유럽, 아시아의 숲과 벌판",
+    sound: { ko: "아우~!", en: "Awoo!", line: "Wolves howl.", lineKo: "늑대는 길게 울부짖어요." },
+    baby: { en: "pup", ko: "아기 늑대" },
+    facts: ["울음소리는 16km 떨어진 곳에서도 들릴 때가 있어요.", "엄마, 아빠와 새끼들이 한 무리를 이루어 함께 살아요."],
+    sentences: [
+      { en: "Wolves live in packs.", ko: "늑대는 무리를 지어 살아요." },
+      { en: "Can you hear the wolf howling?", ko: "늑대가 우는 소리가 들려요?" },
     ],
   },
 ];

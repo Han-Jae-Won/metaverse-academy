@@ -17,8 +17,8 @@ const DAYS = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2027, 0, 1 +
 
 test("every pen has room: off the lanes, buildings and other places, and you can stand in front of it", () => {
   layout.setHallLayout(HALLS.zoo);
-  assert.equal(ANIMALS.length, 16);
-  assert.equal(new Set(ANIMALS.map((a) => a.id)).size, 16);
+  assert.equal(ANIMALS.length, 20);
+  assert.equal(new Set(ANIMALS.map((a) => a.id)).size, 20);
   const lanes = villageLanes(false);
   for (const a of ANIMALS) {
     const view = penViewPoint(a);

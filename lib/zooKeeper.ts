@@ -48,6 +48,10 @@ export const DIETS: Record<AnimalKind, { food: FoodId; also: FoodId[]; tip: stri
   koala: { food: "leaves", also: ["grass"], tip: "코알라는 거의 유칼립투스 잎만 먹어요. 다른 동물에게는 독이 될 수 있는 잎이에요." },
   crocodile: { food: "chicken", also: ["meat", "fish", "squid", "shrimp"], tip: "악어는 씹지 못해서 먹이를 찢거나 통째로 삼켜요." },
   seal: { food: "squid", also: ["fish", "shrimp"], tip: "물범은 물고기와 오징어를 잡으러 깊이 잠수해요." },
+  cheetah: { food: "meat", also: ["chicken", "fish"], tip: "치타는 주로 낮에, 짧고 빠르게 달려서 사냥해요." },
+  rhino: { food: "hay", also: ["grass", "leaves", "carrot", "banana", "bamboo"], tip: "코뿔소는 그 큰 몸을 풀과 잎만 먹고 키워요." },
+  gorilla: { food: "leaves", also: ["grass", "hay", "bamboo", "banana", "carrot"], tip: "고릴라는 잎과 줄기, 열매를 먹어요. 수컷은 하루에 20kg 가까이 먹기도 해요." },
+  wolf: { food: "meat", also: ["chicken", "fish"], tip: "늑대는 한 번에 고기를 9kg까지 먹을 수 있어요." },
 };
 
 const NUMBERS = ["", "one", "two", "three", "four", "five"];

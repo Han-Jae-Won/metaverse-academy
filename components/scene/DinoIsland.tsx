@@ -33,7 +33,7 @@ import { useStore } from "@/lib/store";
 import { movingSolids } from "@/lib/traffic";
 import { clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { BoneGate, DinoFlowers, Footprints, Geysers, Hatchery, PachyDuel } from "./DinoExtras";
-import { dinoSkinMat, RealisticDino } from "./DinoModels";
+import { Dino } from "./Dino";
 import { Hubs, Land, Lanes, NearLabel } from "./Islands";
 import { Kit } from "./kit";
 import { clearOfLamps, lampsOf } from "./lampPlan";
@@ -246,8 +246,8 @@ function DinoDeck({ d }: { d: Dinosaur }) {
   );
 }
 
-const SPEED: Partial<Record<DinoId, number>> = { raptor: 2.6, gallimimus: 4.2, brachio: 0.85, ankylo: 1, therizino: 0.8, trex: 1.55 };
-const GIRTH: Partial<Record<DinoId, number>> = { brachio: 2.4, raptor: 1.1, gallimimus: 1.1 };
+const SPEED: Partial<Record<DinoId, number>> = { raptor: 2.6, gallimimus: 4.2, brachio: 0.85, ankylo: 1, therizino: 0.8, trex: 1.55, diplodocus: 0.8, dilophosaurus: 2, carnotaurus: 1.9, allosaurus: 1.6, styraco: 1.1 };
+const GIRTH: Partial<Record<DinoId, number>> = { brachio: 2.4, raptor: 1.1, gallimimus: 1.1, diplodocus: 2.4, dilophosaurus: 1.3 };
 
 /** Companions that keep their place beside the one that leads: sideways, behind, size. Calmer graphics draw only the first. */
 const HERDS: Partial<Record<DinoId, [side: number, back: number, scale: number][]>> = {
@@ -262,6 +262,7 @@ const HERDS: Partial<Record<DinoId, [side: number, back: number, scale: number][
   ],
   triceratops: [[2.8, 1.8, 0.4]],
   raptor: [[-1.9, 1.8, 0.92]],
+  styraco: [[2.9, 1.9, 0.45]],
 };
 
 type Walk = { x: number; z: number; yaw: number };
@@ -294,7 +295,7 @@ function Companion({ kind, id, lead, spot: [side, back, scale], speed, seed }: {
   });
   return (
     <group ref={group} scale={scale}>
-      <RealisticDino kind={kind} movingRef={movingRef} seed={seed} />
+      <Dino kind={kind} movingRef={movingRef} seed={seed} young={scale < 0.5} />
     </group>
   );
 }
@@ -360,7 +361,7 @@ function RoamingLandDino({ d, index }: { d: Dinosaur; index: number }) {
   return (
     <group>
       <group ref={group} position={[d.home[0], 0, d.home[1]]}>
-        <RealisticDino kind={d.id} movingRef={movingRef} seed={index + 1} />
+        <Dino kind={d.id} movingRef={movingRef} seed={index + 1} />
       </group>
       {herd.map((spot, i) => (
         <Companion key={i} kind={d.id} id={`dino-${d.id}-${i}`} lead={st} spot={spot} speed={speed} seed={index * 5 + i + 30} />
@@ -402,10 +403,10 @@ function SoaringPteranodons({ d }: { d: Dinosaur }) {
     <group>
       <mesh geometry={cragGeo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <group ref={flierA}>
-        <RealisticDino kind="pteranodon" seed={8} />
+        <Dino kind="pteranodon" seed={8} />
       </group>
       <group ref={flierB} scale={0.84}>
-        <RealisticDino kind="pteranodon" seed={15} />
+        <Dino kind="pteranodon" seed={15} />
       </group>
       <DinoDeck d={d} />
     </group>
@@ -485,9 +486,6 @@ function PrehistoricScenery() {
 
     return { trees: treeList, rocks: k.bake() };
   }, [zone]);
-
-  // Ensure shared dinoSkinMat stays warm-toned
-  void dinoSkinMat;
 
   return (
     <>
