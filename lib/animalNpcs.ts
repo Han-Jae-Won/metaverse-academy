@@ -11,7 +11,7 @@ export type AnimalHome = { id: string; zone: string; kind: NpcAnimalKind; home: 
 export const ANIMAL_HOMES: AnimalHome[] = [
   { id: "dog", zone: "village", kind: "dog", home: [0, 6], roam: 8 }, // plaza
   { id: "cat", zone: "village", kind: "cat", home: [7, 20], roam: 3 }, // campfire
-  { id: "rabbit", zone: "village", kind: "rabbit", home: [-12, 1], roam: 4 }, // start of the west lane
+  { id: "rabbit", zone: "village", kind: "rabbit", home: [-11, 7.5], roam: 3 }, // start of the west lane, south of the hands-on yard
   { id: "squirrel", zone: "village", kind: "squirrel", home: [-4, -14], roam: 2.5 }, // lawn behind the plaza
   { id: "duck", zone: "village", kind: "duck", home: [26.5, 14], roam: 3.5 }, // on the way to the fishing pond
   { id: "deer", zone: "village", kind: "deer", home: [-13, -34], roam: 6 }, // north lane

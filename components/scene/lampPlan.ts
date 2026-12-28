@@ -8,7 +8,7 @@ import { SURF_ENTRY } from "@/lib/sea";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
 import { DINOSAURS, DINO_CLEARINGS } from "@/lib/dinosaurs";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, LEMON_CART, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasStands, hasNewsStand, hasYard, inGarden, inRelics } from "./layout";
-import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
+import { BAND_ENTRY, BOOK_ENTRY, FESTIVAL_ENTRY, FUN_ENTRY, LAB_ENTRY, MY_HOUSE_ENTRY, PIZZA_ENTRY, RETRO_ENTRY, SOLIDS } from "./villagePlan";
 
 /**
  * Where the street lamps stand.
@@ -86,6 +86,7 @@ function villageLamps(hall: Hall): Lamp[] {
     far(x, z, SURF_ENTRY, 3) &&
     far(x, z, BAND_ENTRY, 3) &&
     far(x, z, FESTIVAL_ENTRY, 5) &&
+    far(x, z, FUN_ENTRY, 4) &&
     far(x, z, [0, JETTY.to], 1.8) &&
     !(hasStands(hall) && !far(x, z, ROBOT_POS, 3)) &&
     !(hasNewsStand(hall) && !far(x, z, NEWS_POS, 3.4)) &&

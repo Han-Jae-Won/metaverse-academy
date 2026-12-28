@@ -1,6 +1,7 @@
 "use client";
 
 import { courseList, useContent } from "@/lib/content-client";
+import { extrasOf } from "@/lib/extras/list";
 import { HALLS } from "@/lib/halls";
 import { progressOf, useStore } from "@/lib/store";
 import { goFishing } from "./FishLine";
@@ -39,6 +40,11 @@ export function PlazaPanel() {
           {hall.kind === "history" && <p>⏳ 시간 여행에서 신석기 마을부터 1919년 서울, 이집트와 로마까지 열두 곳으로 떠나 그때 없던 물건을 찾아요. 🏺 유물 복원실에서는 조각난 유물 9점을 맞춰 나의 박물관에 전시해요. 📜 연표 놀이에서는 사건 카드를 일어난 차례대로 끼워 넣어요. 건물 옆에는 고인돌과 측우기도 있어요.</p>}
           {hall.kind === "ai" && <p>🧠 AI 가르치기 교실에서 그림과 과일을 가르쳐 보고, 💬 말 잇기 AI 연구실에서 AI가 글을 쓰는 방법을 알아보고, 🔍 AI 사용 연습실에서 부탁하기와 답 확인하기를 연습해요. 📡 전광판의 AI 소식실에서 오늘 올라온 소식을 읽고, 🐕 로봇 놀이터에서 로봇 강아지를 훈련시켜요. 활동 11가지를 처음 마칠 때마다 코인을 받고, 모두 마치면 보너스가 있어요. 마칠 때마다 🤖 내 로봇을 꾸밀 부품도 열려요.</p>}
           {hall.kind === "math" && <p>🛒 생활 수학 장터에서 할인과 약속 시간, 나눠 내기처럼 바로 써먹는 수학을 해요. 창 위쪽에서 중등(요금제, 높이 재기, 자료 읽기)과 고등(함수, 미적분, 확률과 통계)도 고를 수 있어요. 🧮 수 놀이 교실에서 카드로 수를 만들고 저울로 모르는 수를 찾아요. 📐 도형 놀이 교실에서는 거울에 비친 그림을 그리고 쌓기나무를 세요. 🎲 규칙과 확률 연구실에서는 숨은 규칙을 찾고 주사위를 300번 굴려 봐요. 놀이마다 새싹, 솜씨, 달인 세 단계가 있고 한 판은 다섯 문제예요. 분수와 거스름돈은 광장 동북쪽 🍕 피자 가게에서 배워요.</p>}
+        </section>
+        <section>
+          <h3 className="mb-2 font-bold">🪁 체험 마당</h3>
+          <p className="mb-3">광장 서쪽 체험 마당에는 이 관에서 직접 해 보는 활동이 있어요: {extrasOf(hallId).map((e) => `${e.emoji} ${e.name}`).join(", ")}. 별을 모으면 코인을 받아요.</p>
+          <Button onClick={() => setPanel("fun")}>체험 마당 열기</Button>
         </section>
         <section>
           <h3 className="mb-2 font-bold">📖 마을 이야기: 꺼진 등대</h3>

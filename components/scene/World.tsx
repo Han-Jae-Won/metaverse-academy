@@ -57,6 +57,7 @@ import { CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY } from "@/lib/sea"
 import { BandStage } from "./BandStage";
 import { Waves } from "./Waves";
 import { StreetLamps } from "./StreetLamps";
+import { FunYard } from "./FunYard";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { Trees, type Tree } from "./Trees";
 import { Bridge, Park } from "./Park";
@@ -148,6 +149,7 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <BandStage lampsOn={lampsOn} />
       <ScienceLab lampsOn={lampsOn} />
       <Trees items={trees} leaves={hall.theme.leaves} snowy={snowy} />
+      <FunYard hall={hall} />
       <FestivalGround free={free} lampsOn={lampsOn} />
       <Npcs hall={hall} />
       <AnimalNpcs zone="village" />

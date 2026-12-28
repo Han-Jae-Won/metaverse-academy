@@ -15,6 +15,7 @@ import {
   PlaneGeometry,
   RingGeometry,
   SphereGeometry,
+  Vector3,
   type Group,
   type InstancedMesh,
   type Mesh,
@@ -292,12 +293,24 @@ export function SpotRing({ at, r = 1.25, near, color = "#fff6dd" }: { at: [numbe
 }
 const pinGeo = new ConeGeometry(0.16, 0.26, 4);
 
+const plateAt = new Vector3();
+const PLATE_NEAR = 8;
 /** Name plate floating over a place. One look for every building, landmark and corner. */
 export function PlaceLabel({ position, scale = 22, children }: { position: [number, number, number]; scale?: number; children: ReactNode }) {
+  const spot = useRef<Group>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  // a plate right in front of the camera would fill the screen
+  useFrame(({ camera }) => {
+    if (spot.current && plate.current) plate.current.style.visibility = camera.position.distanceTo(spot.current.getWorldPosition(plateAt)) < PLATE_NEAR ? "hidden" : "";
+  });
   return (
-    <Html position={position} center distanceFactor={scale} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-      <div className="place-label">{children}</div>
-    </Html>
+    <group ref={spot} position={position}>
+      <Html center distanceFactor={scale} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+        <div ref={plate} className="place-label">
+          {children}
+        </div>
+      </Html>
+    </group>
   );
 }
 
