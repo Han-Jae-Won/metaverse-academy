@@ -37,9 +37,10 @@ const n = new Vector3();
 
 /**
  * Texture coordinates in world units, projected from whichever side each triangle faces, and the
- * surface it shows. Boards run along the part's longest side. Read by `detailed` materials only.
+ * surface it shows. Boards run along the part's longest side. A `hipped` roof slopes to all four sides, so its
+ * tiles follow each slope. `round` is the radius of a drum, so courses run round it unbroken. Read by `detailed` materials only.
  */
-function layDetail(g: BufferGeometry, surf: Surface) {
+export function layDetail(g: BufferGeometry, surf: Surface, hipped = false, round = 0) {
   const p = g.getAttribute("position");
   const uv = new Float32Array(p.count * 2);
   const kind = new Float32Array(p.count);
@@ -59,9 +60,18 @@ function layDetail(g: BufferGeometry, surf: Surface) {
     const axis = nx > ny && nx > nz ? 0 : ny > nz ? 1 : 2;
     let [u, v] = axis === 0 ? [2, 1] : axis === 1 ? [0, 2] : [0, 1];
     if (surf === "wood" && u === long) [u, v] = [v, u];
+    if (hipped && surf === "roof") [u, v] = nx > nz ? [2, 0] : [0, 2];
     // the ends of a pitched roof are wall, not tiles
-    const id = SURFACE[surf === "roof" && axis === 0 ? "plaster" : surf];
+    const id = SURFACE[surf === "roof" && !hipped && axis === 0 ? "plaster" : surf];
+    const turn = Math.atan2(p.getX(i), p.getZ(i));
     for (let k = i; k < i + 3; k++) {
+      if (round && ny < 0.96) {
+        const a = Math.atan2(p.getX(k), p.getZ(k)) - turn;
+        uv[k * 2] = (turn + Math.atan2(Math.sin(a), Math.cos(a))) * round;
+        uv[k * 2 + 1] = p.getY(k) + shift;
+        kind[k] = id;
+        continue;
+      }
       uv[k * 2] = p.getComponent(k, u) + shift;
       uv[k * 2 + 1] = p.getComponent(k, v) + shift;
       kind[k] = id;

@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Color, Float32BufferAttribute, Object3D, type InstancedMesh } from "three";
 import { useGraphics } from "@/lib/graphics";
-import { foliage, windTime } from "./foliage";
+import { foliage } from "./foliage";
 import { seeded } from "./layout";
+import { windTime } from "./materials";
 
 /** Drives the swaying of leaves and grass. */
 export function Wind() {

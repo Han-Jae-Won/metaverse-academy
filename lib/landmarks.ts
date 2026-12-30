@@ -36,20 +36,15 @@ export type Landmark = {
   flag: string;
   emoji: string;
   pos: [number, number]; // x, z
-  /** Label height above the ground. */
-  height: number;
   facts: string[];
   phrases: { en: string; ko: string }[];
-  /** Shape script for world-tour landmarks (components/scene/shapeKit.ts); the first 14 have hand-made models. */
-  model?: string;
 };
 
-/** The 14 best-known places, with hand-made models. Each stands on the inner ring of its continent. Visiting stamps your travel passport. */
+/** The 14 best-known places. Each stands on the inner ring of its continent. Visiting stamps your travel passport. */
 const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "eiffel",
     region: "europe",
-    height: 22,
     name: "에펠탑",
     city: "프랑스 파리",
     flag: "🇫🇷",
@@ -64,7 +59,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "liberty",
     region: "namerica",
-    height: 15,
     name: "자유의 여신상",
     city: "미국 뉴욕",
     flag: "🇺🇸",
@@ -79,7 +73,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "namsan",
     region: "asia",
-    height: 19,
     name: "남산서울타워",
     city: "대한민국 서울",
     flag: "🇰🇷",
@@ -94,7 +87,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "pyramid",
     region: "africa",
-    height: 9,
     name: "기자 피라미드",
     city: "이집트 기자",
     flag: "🇪🇬",
@@ -109,7 +101,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "bigben",
     region: "europe",
-    height: 17,
     name: "빅벤",
     city: "영국 런던",
     flag: "🇬🇧",
@@ -124,7 +115,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "greatwall",
     region: "asia",
-    height: 8,
     name: "만리장성",
     city: "중국 베이징",
     flag: "🇨🇳",
@@ -139,7 +129,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "taj",
     region: "asia",
-    height: 12,
     name: "타지마할",
     city: "인도 아그라",
     flag: "🇮🇳",
@@ -154,7 +143,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "fuji",
     region: "asia",
-    height: 13,
     name: "후지산",
     city: "일본 시즈오카·야마나시",
     flag: "🇯🇵",
@@ -169,7 +157,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "opera",
     region: "oceania",
-    height: 9,
     name: "시드니 오페라 하우스",
     city: "호주 시드니",
     flag: "🇦🇺",
@@ -184,7 +171,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "baobab",
     region: "africa",
-    height: 9,
     name: "바오밥나무 거리",
     city: "마다가스카르 모론다바",
     flag: "🇲🇬",
@@ -199,7 +185,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "christ",
     region: "samerica",
-    height: 14,
     name: "구세주 그리스도상",
     city: "브라질 리우데자네이루",
     flag: "🇧🇷",
@@ -214,7 +199,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "machu",
     region: "samerica",
-    height: 10,
     name: "마추픽추",
     city: "페루 쿠스코",
     flag: "🇵🇪",
@@ -229,7 +213,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "chichen",
     region: "namerica",
-    height: 9,
     name: "치첸이트사",
     city: "멕시코 유카탄",
     flag: "🇲🇽",
@@ -244,7 +227,6 @@ const CORE: Omit<Landmark, "pos">[] = [
   {
     id: "colosseum",
     region: "europe",
-    height: 8,
     name: "콜로세움",
     city: "이탈리아 로마",
     flag: "🇮🇹",
@@ -295,7 +277,7 @@ function placeRegion(region: Region, list: (Omit<Landmark, "pos">)[]): Landmark[
 
 const WORLD: Spot[] = [...EUROPE, ...ASIA, ...OCEANIA, ...SAMERICA, ...NAMERICA, ...AFRICA];
 const PLACED = new Map(
-  REGIONS.flatMap((g) => placeRegion(g.id, [...CORE.filter((l) => l.region === g.id), ...WORLD.filter((l) => l.region === g.id).map((l) => ({ ...l, height: 0 }))])).map((l) => [l.id, l]),
+  REGIONS.flatMap((g) => placeRegion(g.id, [...CORE.filter((l) => l.region === g.id), ...WORLD.filter((l) => l.region === g.id)])).map((l) => [l.id, l]),
 );
 export const LANDMARKS: Landmark[] = [...CORE, ...WORLD].map((l) => PLACED.get(l.id)!);
 

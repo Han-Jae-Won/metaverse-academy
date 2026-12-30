@@ -1,9 +1,6 @@
 import { DoubleSide, MeshStandardMaterial, type MeshStandardMaterialParameters } from "three";
 import { isWebGPUActive } from "@/lib/graphics";
-import { SEE_THROUGH, painted, walkerAt } from "./materials";
-
-/** Seconds, for everything that sways. Set once a frame by <Wind>. */
-export const windTime = { value: 0 };
+import { SEE_THROUGH, painted, walkerAt, windTime } from "./materials";
 
 let leafTex: ReturnType<typeof painted> | undefined;
 

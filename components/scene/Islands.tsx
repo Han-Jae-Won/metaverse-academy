@@ -5,6 +5,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, RingGeometry, type Group, type InstancedMesh, type Mesh } from "three";
 import { LANDMARKS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
 import { useStore } from "@/lib/store";
+import { SHAPES } from "@/lib/world/shapes";
 import { useZone } from "@/lib/zone";
 import {
   HUBS,
@@ -29,6 +30,7 @@ import { seeded } from "./layout";
 import { ground, weathered } from "./materials";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { moveTarget } from "./Player";
+import { siteOf } from "./shapeKit";
 import { Trees, type Tree, type TreeKind } from "./Trees";
 import { isFlight, trip } from "./Trip";
 
@@ -375,7 +377,13 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
   const lamps = lampsOf(region);
   const rnd = seeded(42 + Math.round(Math.abs(zone.pos[0]) + zone.r));
   const out: Tree[] = [];
-  for (let guard = 0; out.length < count && guard < 9000; guard++) {
+  // first the trees that belong to a landmark, turned with it
+  for (const l of LANDMARKS.filter((q) => q.region === region)) {
+    const [fx, fz] = viewDir(l);
+    for (const t of siteOf(SHAPES[l.id]).trees) out.push({ x: l.pos[0] + t.x * fz + t.z * fx, z: l.pos[1] - t.x * fx + t.z * fz, s: t.s, kind: t.kind, rot: rnd() * Math.PI * 2 });
+  }
+  const own = out.length;
+  for (let guard = 0; out.length < count + own && guard < 9000; guard++) {
     const a = rnd() * Math.PI * 2;
     const r = 13 + Math.sqrt(rnd()) * (coastR(zone, a) - 16);
     if (roads.some((q) => Math.abs(q - r) < 2.8)) continue;

@@ -13,6 +13,7 @@ import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
 import { LANDMARKS, viewDir, viewPoint } from "@/lib/landmarks";
 import { ANIMALS, penCamera, penViewPoint } from "@/lib/animals";
 import { LIFE_ENTRY, PENS, SPOTS, SHARE_ENTRY } from "./layout";
+import { SHAPES } from "@/lib/world/shapes";
 import { modelTop } from "./shapeKit";
 import { myEmotes } from "@/lib/shop";
 import { useGardenWalk } from "@/lib/gardenWalk";
@@ -547,7 +548,7 @@ export function Player() {
     } else if (lm) {
       const [fx, fz] = viewDir(lm);
       // Pull back just enough for this monument's height.
-      const h = lm.height || (lm.model ? modelTop(lm.model) : 12);
+      const h = modelTop(SHAPES[lm.id]);
       const back = Math.min(CAM_FAR_BACK, Math.max(17, 9 + h * 1.05));
       const up = Math.min(CAM_FAR_UP, back * 0.55);
       farOffset.set(fx * back, up, fz * back);
