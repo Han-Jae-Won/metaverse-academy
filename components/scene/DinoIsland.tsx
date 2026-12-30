@@ -63,10 +63,10 @@ if (!isWebGPUActive())
       .replace("#include <common>", "#include <common>\nuniform sampler2D uWater; uniform float uFlow; varying vec2 vRun;")
       .replace(
         "#include <emissivemap_fragment>",
-        `float crack = texture2D(uWater, vRun * 0.13 + vec2(0.0, uFlow * 0.010)).b;
+        `float crack = texture2D(uWater, vRun * 0.27 + vec2(0.0, uFlow * 0.010)).b;
         float heat = texture2D(uWater, vRun * 0.05 - vec2(uFlow * 0.006, 0.0)).r;
-        float open = smoothstep(0.16, 0.55, crack + (heat - 0.5) * 0.9);
-        totalEmissiveRadiance = mix(vec3(0.05, 0.006, 0.002), mix(vec3(1.5, 0.22, 0.03), vec3(2.4, 1.1, 0.25), open * open), open);`,
+        float open = smoothstep(0.30, 0.85, crack + (heat - 0.5) * 1.1);
+        totalEmissiveRadiance = mix(vec3(0.05, 0.006, 0.002), mix(vec3(0.9, 0.09, 0.01), vec3(1.7, 0.6, 0.10), open * open), open);`,
       );
   };
 const smokeMat = puffMat("#8b8580", { glow: 0.05 });
@@ -97,7 +97,7 @@ function Volcano() {
     const pos: number[] = [];
     const uv: number[] = [];
     for (let i = 0; i + 1 < run.length; i++) {
-      const w = (n: number) => 0.95 - 0.5 * (n / 14) + Math.sin(n * 1.9) * 0.1;
+      const w = (n: number) => 0.8 - 0.68 * (n / 14) + Math.sin(n * 1.9) * 0.1;
       const [a, b] = [run[i], run[i + 1]];
       const q = (at: [number, number, number], n: number, e: number) => {
         pos.push(at[0] + e * w(n) * 0.9, at[1], at[2] + e * w(n) * 0.42);
@@ -113,13 +113,14 @@ function Volcano() {
     return { body, lava: k.bake() };
   }, []);
 
+  const plenty = useGraphics((s) => s.quality) === "high";
   const smoke = useRef<InstancedMesh>(null);
   useFrame(() => {
     const m = smoke.current;
     if (!m) return;
-    for (let i = 0; i < SMOKE; i++) {
+    for (let i = 0; i < m.count; i++) {
       // rises, spreads and leans away with the wind
-      const u = (windTime.value * 0.035 + i / SMOKE) % 1;
+      const u = (windTime.value * 0.035 + i / m.count) % 1;
       const a = i * 2.4;
       putPuff(m, i, Math.cos(a) * (1.6 + u * 2.6) + u * u * 9, RIM_Y + 0.4 + u * 17, Math.sin(a) * (1.6 + u * 2.4), 1.7 + u * 5.2, Math.min(1, u * 9) * (1 - u) ** 1.3 * 0.75);
     }
@@ -131,7 +132,7 @@ function Volcano() {
       <mesh geometry={body} material={natureMat} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} castShadow receiveShadow raycast={none} />
       <mesh geometry={lava} material={lavaMat} raycast={none} />
       <pointLight position={[VOLCANO_POS[0], RIM_Y + 2.5, VOLCANO_POS[1]]} color="#ff7a2e" intensity={60} distance={20} decay={2} />
-      <instancedMesh ref={smoke} args={[puffGeo, smokeMat, SMOKE]} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} frustumCulled={false} raycast={none} />
+      <instancedMesh ref={smoke} key={String(plenty)} args={[puffGeo, smokeMat, plenty ? SMOKE : SMOKE / 2]} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} frustumCulled={false} raycast={none} />
       <NearLabel at={VOLCANO_POS} y={14.4} within={56}>
         🌋 백악기 화산 분화구
       </NearLabel>
@@ -452,7 +453,7 @@ function PrehistoricScenery() {
 
     // Ancient conifers, palms and acacias around the island margins & valleys
     const kinds: Tree["kind"][] = ["palm", "pine", "acacia", "palm", "pine"];
-    for (let guard = 0; treeList.length < 125 && guard < 7000; guard++) {
+    for (let guard = 0; treeList.length < 110 && guard < 7000; guard++) {
       const a = rnd() * Math.PI * 2;
       const maxR = coastR(zone, a) - 8.5;
       const r = 10 + Math.sqrt(rnd()) * (maxR - 10);
@@ -472,7 +473,7 @@ function PrehistoricScenery() {
       const z = DINO_CENTER[1] + Math.sin(a) * r;
       if (!clear(x, z, 2.4)) continue;
       k.frame([x, z], rnd() * 6.28);
-      const s = 0.7 + rnd() * 1.1;
+      const s = 0.5 + rnd() * 0.7;
       k.add(boulder(s, n, 2).scale(1.3, 0.85, 1.05), n % 2 ? ROCK : "#7d7466", 0, s * 0.3, 0, "rock");
       for (let i = 0; i < 3; i++) k.add(boulder(s * 0.3, n * 4 + i, 1).scale(1.2, 0.8, 1), ROCK, Math.cos(i * 2 + n) * s * 1.5, s * 0.06, Math.sin(i * 2 + n) * s * 1.4, "rock");
       n++;

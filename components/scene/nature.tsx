@@ -144,18 +144,21 @@ const plantMat = foliage({ sway: 0.05, fade: [48, 68] });
 const TILE = 26;
 /** Low plants, drawn in map tiles near the camera only. They shrink away with distance, so nothing pops. */
 export function Undergrowth({ items }: { items: Plant[] }) {
+  const high = useGraphics((s) => s.quality) === "high";
   const lean = useGraphics((s) => s.lean);
   const tiles = useMemo(() => {
     const map = new Map<string, Plant[]>();
-    for (const p of items) {
+    for (const [i, p] of items.entries()) {
+      // half as many on phones
+      if (!high && i % 2) continue;
       const k = `${p.kind},${Math.floor(p.x / TILE)},${Math.floor(p.z / TILE)}`;
       const list = map.get(k);
       if (list) list.push(p);
       else map.set(k, [p]);
     }
     return [...map.entries()];
-  }, [items]);
-  return tiles.map(([k, list], i) => <PlantTile key={k} items={list} seed={i} shadows={!lean} />);
+  }, [items, high]);
+  return tiles.map(([k, list], i) => <PlantTile key={k} items={list} seed={i} shadows={high && !lean} />);
 }
 
 function PlantTile({ items, seed, shadows }: { items: Plant[]; seed: number; shadows: boolean }) {

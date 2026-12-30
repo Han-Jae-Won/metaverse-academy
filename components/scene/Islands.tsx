@@ -86,12 +86,13 @@ const seaMat = water(SEA);
 /** Over the reef you can look down through the surface. */
 const divingMat = water({ ...SEA, clear: [SNORKEL_SPOT[0], SNORKEL_SPOT[1], LAGOON_R + 8] });
 
+/** Drawn after everything solid, and the lawn just before it, so that no pixel hidden behind something is worked out. */
 export function Sea() {
   const m = useRef<Mesh>(null);
   const diving = useStore((s) => s.panel === "snorkel");
   useFrame(({ camera }) => m.current?.position.set(camera.position.x, SEA_Y, camera.position.z));
   return (
-    <mesh ref={m} rotation={flat} material={diving ? divingMat : seaMat} receiveShadow frustumCulled={false} raycast={() => null}>
+    <mesh ref={m} rotation={flat} material={diving ? divingMat : seaMat} receiveShadow renderOrder={2} frustumCulled={false} raycast={() => null}>
       <circleGeometry args={[320, 48]} />
     </mesh>
   );
@@ -149,7 +150,7 @@ export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: strin
   };
   return (
     <group position={[zone.pos[0], 0, zone.pos[1]]}>
-      <mesh geometry={land} material={snowy ? snowyLandMat : landMat} receiveShadow onClick={walk} />
+      <mesh geometry={land} material={snowy ? snowyLandMat : landMat} receiveShadow renderOrder={1} onClick={walk} />
     </group>
   );
 }
@@ -392,7 +393,7 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
   return out;
 }
 
-const pavingMat = ground("slabs", { vertexColors: true });
+const pavingMat = ground("slabs", { vertexColors: true, color: "#cbc5b9" });
 
 /** Round paved square in the middle of a continent, with flags in its colour. */
 function Square({ zone, accent }: { zone: Zone; accent: string }) {
