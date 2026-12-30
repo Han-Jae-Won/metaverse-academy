@@ -104,7 +104,7 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
         >
           <span>🦖 공룡섬 가기</span>
           <span className="text-sm font-medium text-amber-900">
-            공룡 12종 · 알 부화 · 화석 발굴 · {dinoMode.emoji} {dinoMode.name}
+            공룡 17종 · 알 부화 · 화석 발굴 · {dinoMode.emoji} {dinoMode.name}
           </span>
         </button>
       )}

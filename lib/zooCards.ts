@@ -30,6 +30,10 @@ export const ZOO_CARDS: Record<AnimalKind, ZooCard> = {
   koala: { clue: { en: "It is gray, and it sleeps in a tree almost all day.", ko: "회색이고 거의 하루 종일 나무에서 자요." }, others: ["elephant", "monkey", "hippo"], say: { en: "The koala is sleepy.", ko: "코알라는 졸려요." } },
   crocodile: { clue: { en: "It has a long mouth with many sharp teeth.", ko: "긴 입에 날카로운 이빨이 많아요." }, others: ["flamingo", "rabbit", "elephant"], say: { en: "The crocodile has big teeth.", ko: "악어는 이빨이 커요." } },
   seal: { clue: { en: "It has flippers and whiskers, and it swims in cold water.", ko: "지느러미발과 수염이 있고 차가운 물에서 헤엄쳐요." }, others: ["crocodile", "koala", "flamingo"], say: { en: "The seal likes fish.", ko: "물범은 물고기를 좋아해요." } },
+  cheetah: { clue: { en: "It has black spots, and it runs very fast.", ko: "검은 점무늬가 있고 아주 빨리 달려요." }, others: ["tiger", "elephant", "koala"], say: { en: "The cheetah is so fast!", ko: "치타는 정말 빨라요!" } },
+  rhino: { clue: { en: "It has thick gray skin and horns on its nose.", ko: "피부가 두꺼운 회색이고 코에 뿔이 있어요." }, others: ["hippo", "giraffe", "monkey"], say: { en: "The rhino has a big horn.", ko: "코뿔소는 뿔이 커요." } },
+  gorilla: { clue: { en: "It is a big black ape, and it beats its chest.", ko: "커다란 검은 유인원이고 가슴을 두드려요." }, others: ["wolf", "lion", "flamingo"], say: { en: "The gorilla is very strong.", ko: "고릴라는 힘이 아주 세요." } },
+  wolf: { clue: { en: "It looks like a big dog, and it howls at night.", ko: "커다란 개처럼 생겼고 밤에 길게 울어요." }, others: ["gorilla", "rhino", "rabbit"], say: { en: "The wolf is howling.", ko: "늑대가 울고 있어요." } },
 };
 
 /** The clue as a question for the review monsters, with names in place of pictures. */

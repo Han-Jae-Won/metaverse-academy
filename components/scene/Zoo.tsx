@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { CircleGeometry, MeshStandardMaterial, type BufferGeometry, type Group, type Mesh } from "three";
+import { CircleGeometry, MathUtils, MeshStandardMaterial, type BufferGeometry, type Group, type Mesh } from "three";
 import { ANIMALS, penViewPoint, type Animal, type AnimalKind } from "@/lib/animals";
 import { reducedMotion } from "@/lib/motion";
 import { myPos } from "@/lib/multiplayer";
@@ -11,8 +11,9 @@ import { today, useStore } from "@/lib/store";
 import { FOODS, hasBaby, hungryOn } from "@/lib/zooKeeper";
 import { HABITS, newMover, stepBaby, stepMover, type Mover } from "@/lib/zooMoves";
 import { fedToday, useMeal, useZooNotes } from "@/lib/zooNotes";
-import { fur } from "./animalKit";
-import { ZOO_PENS, fenceGeometry, penGeometry, zooModel, type Pen as PenSpec, type ZooModel } from "./zooModels";
+import { useActor, type Actor } from "./actor";
+import { still, type Pose, type Rig } from "./creature";
+import { ZOO_PENS, fenceGeometry, penGeometry, type Pen as PenSpec } from "./zooPens";
 
 /** Beyond these distances the name is hidden, and the animal stands still and is not drawn. */
 const LABEL = 26;
@@ -62,26 +63,9 @@ function Pen({ a, fence }: { a: Animal; fence: BufferGeometry }) {
 }
 
 // ── animals ──────────────────────────────────────────────────────────────
-type Parts = { root: Group | null; body: Group | null; head: Group | null; tail: Mesh | null; mouth: Mesh | null; legs: (Mesh | null)[] };
-const noParts = (): Parts => ({ root: null, body: null, head: null, tail: null, mouth: null, legs: [] });
-
-function Body({ model, parts, headScale = 1 }: { model: ZooModel; parts: Parts; headScale?: number }) {
-  return (
-    <group ref={(g) => void (parts.root = g)}>
-      <group ref={(g) => void (parts.body = g)}>
-        <mesh geometry={model.body} material={fur} castShadow />
-        <group ref={(g) => void (parts.head = g)} position={model.head.at} scale={headScale}>
-          <mesh geometry={model.head.geo} material={fur} castShadow />
-          {model.mouth && <mesh ref={(m) => void (parts.mouth = m)} geometry={model.mouth.geo} material={fur} position={model.mouth.at} castShadow />}
-        </group>
-        {model.tail && <mesh ref={(m) => void (parts.tail = m)} geometry={model.tail.geo} material={fur} position={model.tail.at} castShadow />}
-        {model.leg?.hips.map((p, i) => (
-          <mesh key={i} ref={(m) => void (parts.legs[i] = m)} geometry={model.leg!.geo} material={fur} position={p} castShadow />
-        ))}
-      </group>
-    </group>
-  );
-}
+/** Young that wear another coat than their parents; the others look the same, only smaller and with a bigger head. */
+const OWN_COAT = new Set<AnimalKind>(["penguin", "flamingo", "seal"]);
+const YOUNG = 0.5;
 
 /** How high it stands here: down in the pond, or up on its perch. */
 function heightAt(x: number, z: number, pen: PenSpec): number {
@@ -94,8 +78,7 @@ function heightAt(x: number, z: number, pen: PenSpec): number {
   return 0;
 }
 
-type Pose = { y: number; pitch: number; roll: number; headX: number; headY: number; mouth: number; tail: number; legs: number; fold: number };
-const { sin, abs, min, max } = Math;
+const { sin, abs, min, max, PI } = Math;
 const ease = (u: number) => {
   const c = min(1, max(0, u));
   return c * c * (3 - 2 * c);
@@ -103,114 +86,109 @@ const ease = (u: number) => {
 /** 0 → 1 → 0 over `dur`, `edge` seconds at each end. */
 const hold = (t: number, dur: number, edge: number) => ease(t / edge) * ease((dur - t) / edge);
 
-/** How far the head goes down to reach the ground: long necks bend more. */
-const REACH: Partial<Record<AnimalKind, number>> = { giraffe: 1.75, flamingo: 1.95, zebra: 1.05, penguin: 0.35, koala: 0.3, crocodile: 0.05, seal: 0.45, hippo: 0.4, kangaroo: 0.7 };
-/** Moves by hopping, both legs together. */
-const HOPS = new Set<AnimalKind>(["kangaroo", "rabbit"]);
+/** Moves by hopping, both legs together: how high. */
+const HOPS: Partial<Record<AnimalKind, number>> = { kangaroo: 0.3, rabbit: 0.1 };
 /** Walks with a side-to-side roll. */
-const WADDLES = new Set<AnimalKind>(["penguin", "seal"]);
+const WADDLES: Partial<Record<AnimalKind, number>> = { penguin: 0.13, seal: 0.05 };
 /** Never folds its legs: it has none to fold, or sleeps standing. */
 const STANDS = new Set<AnimalKind>(["penguin", "seal", "flamingo", "koala", "giraffe"]);
 
-function poseOf(kind: AnimalKind, s: Pick<Mover, "mode" | "act" | "t" | "dur" | "v">, stride: number, t: number, calm: boolean): Pose {
-  const p: Pose = { y: 0, pitch: 0, roll: 0, headX: 0, headY: 0, mouth: 0, tail: sin(t * 2.4) * 0.2, legs: 0, fold: 0 };
+/** Where it is in its stride, and how fully it walks: 0 standing, 1 walking. */
+type Gait = { x: number; z: number; stride: number; walk: number };
+const newGait = (): Gait => ({ x: NaN, z: NaN, stride: 0, walk: 0 });
+
+function poseOf(kind: AnimalKind, s: Pick<Mover, "mode" | "act" | "t" | "dur" | "v">, g: Gait, rig: Rig, t: number, calm: boolean): Pose {
+  const p = still();
   if (calm) return p;
-  if (s.v > 0) {
-    if (HOPS.has(kind)) {
-      const up = abs(sin(stride * 1.4));
-      p.y = up * (kind === "kangaroo" ? 0.42 : 0.22);
-      p.pitch = 0.18 - up * 0.2;
-      p.legs = up * 0.7;
-    } else {
-      p.y = abs(sin(stride)) * 0.035;
-      p.legs = sin(stride) * (kind === "crocodile" ? 0.7 : 0.45);
-      p.headX = sin(stride * 2) * 0.03;
-    }
-    if (WADDLES.has(kind)) p.roll = sin(stride) * (kind === "penguin" ? 0.16 : 0.06);
-    return p;
+  p.tail = sin(t * 2.1) * 0.14;
+  p.stride = g.stride;
+  p.walk = g.walk;
+  const hop = HOPS[kind];
+  if (hop) {
+    // in the air for the part of the stride in which the feet swing forward
+    const u = ((g.stride % 1) - 0.62) / 0.38;
+    const air = u > 0 ? sin(u * PI) * g.walk : 0;
+    p.up = air * hop;
+    p.pitch = g.walk * 0.06 - air * 0.12;
   }
-  const reach = REACH[kind] ?? 0.75;
+  p.roll = (WADDLES[kind] ?? 0) * sin(g.stride * PI * 2) * g.walk;
+  p.headX = sin(g.stride * PI * 4) * 0.03 * g.walk;
+  if (s.v > 0) return p;
+
+  const reach = rig.graze;
   if (s.mode === "eat") {
-    const down = hold(s.t, s.dur, 0.5);
-    p.headX = down * (reach + sin(t * 7) * 0.07);
-    p.mouth = down * abs(sin(t * 7)) * (kind === "elephant" ? -0.25 : 0.35);
-    p.tail = sin(t * 9) * 0.45;
+    const down = hold(s.t, s.dur, 0.7);
+    p.headX += down * (reach + sin(t * 7) * 0.04);
+    p.mouth = down * abs(sin(t * 7)) * (kind === "elephant" ? 0.3 : 0.4);
+    p.tail = sin(t * 7) * 0.3;
     return p;
   }
-  const on = hold(s.t, s.dur, 0.5);
-  if (s.act === "graze") p.headX = on * (reach + sin(t * 4) * 0.05);
-  else if (s.act === "look") p.headY = on * sin(t * 0.9) * 0.6;
+  const on = hold(s.t, s.dur, 0.7);
+  if (s.act === "graze") {
+    p.headX += on * (reach + sin(t * 4) * 0.03);
+    p.mouth = on * abs(sin(t * 4)) * 0.2;
+  } else if (s.act === "look") p.headY = on * sin(t * 0.9) * 0.5;
   else if (s.act === "nap") {
     p.fold = STANDS.has(kind) ? 0 : on;
-    p.headX = on * (0.28 + sin(t * 1.3) * 0.03);
-    p.tail = sin(t * 0.8) * 0.08;
+    if (kind === "koala") p.sit = on; // dozes sitting up in its tree
+    p.headX += on * (0.24 + sin(t * 1.3) * 0.02);
+    p.tail = sin(t * 0.8) * 0.06;
   } else if (s.act === "sit") {
-    p.pitch = -on * 0.62;
-    p.headX = on * 0.55;
+    p.sit = on;
+    p.headX += on * 0.4;
     p.headY = on * sin(t * 0.7) * 0.3;
   } else {
     // calls: head up, mouth or trunk wide open
-    p.headX = -on * (kind === "giraffe" || kind === "flamingo" ? 0.12 : 0.32) + on * sin(t * 26) * 0.012;
+    p.headX += -on * (kind === "giraffe" || kind === "flamingo" ? 0.1 : 0.26) + on * sin(t * 26) * 0.01;
     p.mouth = on;
-    p.tail = sin(t * 8) * 0.4;
-    if (kind === "monkey" || kind === "penguin" || kind === "rabbit") p.y = abs(sin(t * 7)) * 0.2 * on;
-    if (kind === "kangaroo") p.y = abs(sin(t * 5)) * 0.35 * on;
-    if (kind === "panda" || kind === "bear") p.pitch = -on * 0.35;
+    p.tail = sin(t * 7) * 0.3;
+    if (kind === "monkey" || kind === "penguin" || kind === "rabbit") p.up = abs(sin(t * 7)) * 0.1 * on;
+    if (kind === "kangaroo") p.up = abs(sin(t * 5)) * 0.2 * on;
+    if (kind === "gorilla") p.sit = on * 0.6;
   }
   return p;
 }
 
-function place(parts: Parts, model: ZooModel, kind: AnimalKind, at: { x: number; z: number; h: number }, y: number, p: Pose, size: number) {
-  const { root, body, head, tail, mouth, legs } = parts;
-  if (!root || !body || !head) return;
-  const hip = model.leg?.hips[0][1] ?? 0;
-  root.position.set(at.x, y, at.z);
-  root.rotation.y = at.h;
-  root.scale.setScalar(size);
-  // leaning back, it sits down on its hind end instead of hanging in the air
-  const back = model.leg ? (model.leg.hips[2]?.[2] ?? 0) : 0;
-  body.position.y = p.y - p.fold * hip * 0.72 + sin(p.pitch) * back * 0.9;
-  body.rotation.set(p.pitch, 0, p.roll);
-  head.rotation.set(p.headX, p.headY, 0);
-  if (tail) tail.rotation.y = p.tail;
-  if (mouth && model.mouth) mouth.rotation.x = p.mouth * model.mouth.open;
-  legs.forEach((l, i) => {
-    if (!l) return;
-    // diagonal pairs step together
-    const swing = HOPS.has(kind) || i === 0 || i === 3 ? p.legs : -p.legs;
-    l.rotation.x = swing + (i > 1 ? -p.pitch * 1.6 : 0) - p.fold * 1.25;
-    l.scale.y = 1 - p.fold * 0.45;
-  });
+/** Puts it on the spot, and moves its legs on by as much ground as it has covered. */
+function place(actor: Actor, rig: Rig, kind: AnimalKind, s: Pick<Mover, "mode" | "act" | "t" | "dur" | "v" | "x" | "z" | "h">, y: number, g: Gait, size: number, t: number, dt: number, calm: boolean, headSize = 1) {
+  const gone = Math.hypot(s.x - g.x, s.z - g.z) || 0;
+  g.stride = (g.stride + gone / (rig.strideLength * size)) % 1;
+  g.walk = MathUtils.damp(g.walk, s.v > 0 ? 1 : 0, 7, dt);
+  [g.x, g.z] = [s.x, s.z];
+  actor.group.position.set(s.x, y, s.z);
+  actor.group.rotation.y = s.h;
+  actor.group.scale.setScalar(size);
+  rig.pose(poseOf(kind, s, g, rig, t, calm), t, headSize);
 }
 
 /** The animal of a pen with its name, what it says, and its baby once you are friends. */
 function Resident({ a, near }: { a: Animal; near: boolean }) {
-  const model = zooModel(a.id);
   const pen = ZOO_PENS[a.id];
   const got = useStore((s) => s.animals.includes(a.id));
   const hungry = useZooNotes((s) => hungryOn(today()).includes(a.id) && !fedToday(s).includes(a.id));
   const baby = useZooNotes((s) => hasBaby(s.feeds, a.id));
-  const child = zooModel(a.id, true);
-  const mine = useRef<Parts>(noParts());
-  const young = useRef<Parts>(noParts());
+  const mine = useActor(a.id);
+  const young = useActor(OWN_COAT.has(a.id) ? `${a.id}-baby` : a.id);
   const tag = useRef<Group>(null);
   const mover = useRef<Mover | null>(null);
   const kid = useRef({ x: 0.9, z: 0.4, h: 0, v: 0 });
-  const stride = useRef(0);
+  const gait = useRef(newGait());
+  const kidGait = useRef(newGait());
   const eaten = useRef(useMeal.getState().meal?.n ?? 0);
   const [label, setLabel] = useState(false);
   const [mood, setMood] = useState<"" | "call" | "eat" | "nap">("");
   const [left, setLeft] = useState(0);
 
-  useFrame(({ clock }, rawDt) => {
-    const { root } = mine.current;
-    if (!root) return;
+  useFrame(({ clock, camera }, rawDt) => {
     const dist = Math.hypot(myPos.x - a.pen[0], myPos.z - a.pen[1]);
     const seen = dist < SEEN;
-    root.visible = seen;
-    if (young.current.root) young.current.root.visible = seen;
+    mine.group.visible = young.group.visible = seen;
     if (label !== dist < LABEL) setLabel(dist < LABEL);
     if (!seen) return;
+    const away = Math.hypot(camera.position.x - a.pen[0], camera.position.y, camera.position.z - a.pen[1]);
+    const rig = mine.at(away);
+    if (!rig) return;
+    const { nose, top, scale } = rig.model.head;
 
     const s = (mover.current ??= newMover());
     const dt = min(rawDt, 0.05);
@@ -218,19 +196,18 @@ function Resident({ a, near }: { a: Animal; near: boolean }) {
     const served = !!meal && meal.id === a.id && meal.n !== eaten.current;
     if (served) eaten.current = meal.n;
     const k = HABITS[a.id];
-    stepMover(s, { ...k, nose: model.nose * model.scale }, dt, near, served);
+    stepMover(s, { ...k, nose: nose * scale }, dt, near, served);
     const calm = reducedMotion();
     const t = clock.elapsedTime + a.pen[0];
-    stride.current += dt * (3 + s.v * 5);
-
-    const pose = poseOf(a.id, s, stride.current, t, calm);
-    place(mine.current, model, a.id, s, heightAt(s.x, s.z, pen), pose, model.scale);
-    if (tag.current) tag.current.position.set(s.x, heightAt(s.x, s.z, pen) + model.top * model.scale, s.z);
-    if (baby) {
+    place(mine, rig, a.id, s, heightAt(s.x, s.z, pen), gait.current, scale, t, dt, calm);
+    if (tag.current) tag.current.position.set(s.x, heightAt(s.x, s.z, pen) + top * scale, s.z);
+    const small = baby && young.at(away);
+    if (small) {
       const b = kid.current;
-      stepBaby(b, s, model.nose > 1.3 ? 1.15 : 0.9, max(0.6, k.walk), dt);
+      stepBaby(b, s, nose * scale > 1.3 ? 1.15 : 0.9, max(0.6, k.walk), dt);
       const same = b.v ? { ...s, mode: "roam" as const, v: b.v } : { ...s, v: 0, mode: s.mode === "roam" ? ("rest" as const) : s.mode };
-      place(young.current, child, a.id, b, heightAt(b.x, b.z, pen) * 0.55, poseOf(a.id, same, stride.current * 1.5, t + 1, calm), child.scale * 0.5);
+      const head = a.id === "giraffe" || a.id === "flamingo" ? 1 : 1.22;
+      place(young, small, a.id, { ...same, x: b.x, z: b.z, h: b.h }, heightAt(b.x, b.z, pen) * 0.55, kidGait.current, small.model.head.scale * YOUNG, t + 1, dt, calm, head);
     }
 
     const arrived = s.v === 0;
@@ -243,8 +220,8 @@ function Resident({ a, near }: { a: Animal; near: boolean }) {
   const meal = useMeal((s) => (s.meal?.id === a.id ? s.meal : null));
   return (
     <>
-      <Body model={model} parts={mine.current} />
-      {baby && <Body model={child} parts={young.current} headScale={a.id === "giraffe" || a.id === "flamingo" ? 1 : 1.22} />}
+      <primitive object={mine.group} />
+      {baby && <primitive object={young.group} />}
       {left > 0 && meal && (
         <Html position={[0, 0.45, 2.75]} center distanceFactor={10} zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
           <div className="whitespace-nowrap text-2xl">{FOODS[meal.food].emoji.repeat(left)}</div>

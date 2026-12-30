@@ -40,6 +40,10 @@ export const HABITS: Record<AnimalKind, { walk: number; acts: Act[] }> = {
   koala: { walk: 0.35, acts: ["nap", "nap", "look"] },
   crocodile: { walk: 0.4, acts: ["nap", "call", "look"] },
   seal: { walk: 0.6, acts: ["nap", "call", "look"] },
+  cheetah: { walk: 1.1, acts: ["look", "sit", "nap"] },
+  rhino: { walk: 0.55, acts: ["graze", "graze", "look"] },
+  gorilla: { walk: 0.6, acts: ["sit", "sit", "look"] },
+  wolf: { walk: 1, acts: ["look", "call", "nap"] },
 };
 
 /** Tall plants and rocks stand at the back, so animals keep to this box in front of them. */

@@ -35,7 +35,12 @@ export type DinoId =
   | "parasauro"
   | "pachy"
   | "gallimimus"
-  | "therizino";
+  | "therizino"
+  | "allosaurus"
+  | "carnotaurus"
+  | "dilophosaurus"
+  | "diplodocus"
+  | "styraco";
 
 export type Dinosaur = {
   id: DinoId;
@@ -382,6 +387,141 @@ export const DINOSAURS: Dinosaur[] = [
       answer: 1,
     },
   },
+  {
+    id: "allosaurus",
+    name: "알로사우루스",
+    en: "Allosaurus",
+    latin: "Allosaurus fragilis",
+    emoji: "🦴",
+    era: "쥐라기 후기 (약 1억 5,500만~1억 5,000만 년 전)",
+    diet: "육식",
+    size: "길이 약 8.5m · 무게 약 1.5톤",
+    home: [330, -345],
+    roam: 6,
+    view: [325, -333.5],
+    facts: [
+      "이름은 '다른 도마뱀'이라는 뜻으로, 티라노사우루스보다 훨씬 먼저 살았던 큰 사냥꾼이에요.",
+      "두 눈 바로 앞 위쪽에 작은 뿔이 하나씩 솟아 있었어요.",
+      "톱날 같은 이빨은 쉽게 빠지고 평생 새로 나서, 이빨 화석이 많이 발견돼요.",
+    ],
+    sentences: [
+      { en: "Allosaurus had a small horn above each eye.", ko: "알로사우루스는 두 눈 위에 작은 뿔이 하나씩 있었어요." },
+      { en: "It grew new teeth all its life.", ko: "평생 새 이빨이 났어요." },
+    ],
+    quiz: {
+      q: "알로사우루스의 이빨 화석이 많이 발견되는 까닭은 무엇일까요?",
+      choices: ["이빨이 돌로 되어 있어서", "이빨이 자주 빠지고 새로 나서", "이빨을 땅에 묻어 두어서"],
+      answer: 1,
+    },
+  },
+  {
+    id: "carnotaurus",
+    name: "카르노타우루스",
+    en: "Carnotaurus",
+    latin: "Carnotaurus sastrei",
+    emoji: "🐂",
+    era: "백악기 후기 (약 6,900만~6,600만 년 전)",
+    diet: "육식",
+    size: "길이 약 7.5~8m · 무게 약 1.3~2.1톤",
+    home: [277, -272],
+    roam: 5.5,
+    view: [287.5, -268],
+    facts: [
+      "이름은 '고기를 먹는 황소'라는 뜻으로, 두 눈 위에 굵은 뿔이 있었어요.",
+      "앞다리가 아주 짧아서, 짧기로 유명한 티라노사우루스보다도 더 작았어요.",
+      "피부 자국 화석이 남아 있어, 작은 비늘 사이에 큰 돌기가 줄지어 난 것을 알 수 있어요.",
+    ],
+    sentences: [
+      { en: "Carnotaurus had two thick horns like a bull.", ko: "카르노타우루스는 황소처럼 굵은 뿔이 두 개 있었어요." },
+      { en: "Its arms were very short.", ko: "앞다리가 아주 짧았어요." },
+    ],
+    quiz: {
+      q: "카르노타우루스의 이름에 '황소'가 들어간 까닭은 무엇일까요?",
+      choices: ["풀을 되새김질해서", "발굽이 있어서", "눈 위에 굵은 뿔이 있어서"],
+      answer: 2,
+    },
+  },
+  {
+    id: "dilophosaurus",
+    name: "딜로포사우루스",
+    en: "Dilophosaurus",
+    latin: "Dilophosaurus wetherilli",
+    emoji: "🐔",
+    era: "쥐라기 전기 (약 1억 8,300만 년 전)",
+    diet: "육식",
+    size: "길이 약 6m · 무게 약 400kg",
+    home: [408, -284],
+    roam: 5.5,
+    view: [398, -284],
+    facts: [
+      "이름은 '볏이 두 개인 도마뱀'이라는 뜻으로, 머리 위에 얇은 볏 두 장이 나란히 있었어요.",
+      "영화에서는 독을 뱉고 목 주름을 펼치지만, 그랬다는 화석 증거는 없어요.",
+      "그 시대에 살던 북아메리카의 땅 위 동물 가운데 가장 큰 편이었어요.",
+    ],
+    sentences: [
+      { en: "Dilophosaurus had two crests on its head.", ko: "딜로포사우루스는 머리에 볏이 두 개 있었어요." },
+      { en: "It did not spit venom like in the movie.", ko: "영화에서처럼 독을 뱉지는 않았어요." },
+    ],
+    quiz: {
+      q: "화석으로 알 수 있는 딜로포사우루스의 진짜 모습은 무엇일까요?",
+      choices: ["머리에 볏이 두 개 있었다", "독을 멀리 뱉었다", "목에 펼치는 주름이 있었다"],
+      answer: 0,
+    },
+  },
+  {
+    id: "diplodocus",
+    name: "디플로도쿠스",
+    en: "Diplodocus",
+    latin: "Diplodocus",
+    emoji: "🦕",
+    era: "쥐라기 후기 (약 1억 5,000만 년 전)",
+    diet: "초식",
+    size: "길이 약 24~28m",
+    home: [280, -292],
+    roam: 6,
+    view: [291.5, -289],
+    facts: [
+      "몸길이가 버스 두 대를 이어 놓은 만큼 길었어요.",
+      "꼬리뼈가 80개쯤 이어져 끝으로 갈수록 채찍처럼 가늘어졌어요.",
+      "연필처럼 가는 이빨이 입 앞쪽에만 있어서, 가지에서 잎을 훑어 먹은 것으로 보여요.",
+    ],
+    sentences: [
+      { en: "Diplodocus had a very long tail like a whip.", ko: "디플로도쿠스는 채찍처럼 아주 긴 꼬리가 있었어요." },
+      { en: "Its teeth were shaped like pencils.", ko: "이빨이 연필처럼 생겼어요." },
+    ],
+    quiz: {
+      q: "디플로도쿠스의 이빨은 무엇을 닮았을까요?",
+      choices: ["톱날", "연필", "맷돌"],
+      answer: 1,
+    },
+  },
+  {
+    id: "styraco",
+    name: "스티라코사우루스",
+    en: "Styracosaurus",
+    latin: "Styracosaurus albertensis",
+    emoji: "👑",
+    era: "백악기 후기 (약 7,500만 년 전)",
+    diet: "초식",
+    size: "길이 약 5~5.5m · 무게 약 1.8~2.7톤",
+    home: [406, -262],
+    roam: 5.5,
+    view: [396, -259],
+    facts: [
+      "이름은 '뾰족한 가시가 달린 도마뱀'이라는 뜻이에요.",
+      "목 방패 둘레에 50cm가 넘는 긴 가시들이 왕관처럼 뻗어 있었어요.",
+      "여러 마리의 뼈가 한곳에서 나와, 무리 지어 살았다고 보는 학자가 많아요.",
+    ],
+    sentences: [
+      { en: "Styracosaurus had long spikes around its frill.", ko: "스티라코사우루스는 목 방패 둘레에 긴 가시가 있었어요." },
+      { en: "It had one big horn on its nose.", ko: "코 위에 큰 뿔이 하나 있었어요." },
+    ],
+    quiz: {
+      q: "스티라코사우루스와 트리케라톱스를 가장 쉽게 구별하는 방법은 무엇일까요?",
+      choices: ["날개가 있는지 보기", "목 방패 둘레의 긴 가시 보기", "두 발로 걷는지 보기"],
+      answer: 1,
+    },
+  },
 ];
 
 export const dinoOf = (id: string) => DINOSAURS.find((d) => d.id === id);
@@ -440,6 +580,29 @@ export const DINO_LANES: Vec2[][] = [
     [299, -308],
     [307, -321],
     [327.5, -315.5],
+  ],
+  // West coast (Therizinosaurus -> Diplodocus -> Carnotaurus -> airport)
+  [
+    [299, -308],
+    [291.5, -299],
+    [291.5, -289],
+    [287.5, -268],
+    [290, -254],
+    [293, -241],
+  ],
+  // East coast (Pachycephalosaurus path -> Styracosaurus -> Dilophosaurus -> plain)
+  [
+    [385, -262],
+    [396, -259],
+    [398, -272],
+    [398, -284],
+    [393, -302],
+  ],
+  // North cape (Allosaurus)
+  [
+    [327.5, -315.5],
+    [323.5, -324],
+    [325, -333.5],
   ],
 ];
 

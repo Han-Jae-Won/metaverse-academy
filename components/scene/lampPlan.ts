@@ -181,7 +181,7 @@ function dinoLamps(): Lamp[] {
     16,
     (x, z) =>
       DINO_CLEARINGS.every(([cx, cz, r]) => !(Math.hypot(x - cx, z - cz) < r)) &&
-      DINOSAURS.every((d) => far(x, z, d.view, 2.4)) &&
+      DINOSAURS.every((d) => far(x, z, d.view, 2.4) && far(x, z, d.home, d.id === "pteranodon" ? 4 : d.roam + 1)) &&
       TRACK_SPOTS.every((t) => far(x, z, t.at, 3)) &&
       clearOfTransit(x, z, 2) &&
       Math.hypot(x - zone.pos[0], z - zone.pos[1]) < coastR(zone, Math.atan2(z - zone.pos[1], x - zone.pos[0])) - 9,

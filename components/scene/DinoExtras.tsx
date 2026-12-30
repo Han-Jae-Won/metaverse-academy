@@ -9,7 +9,7 @@ import { BONE_GATE, GEYSERS, NEST_ENTRY, NEST_POS, NEST_RADIUS, dinoOf, type Din
 import { useStore } from "@/lib/store";
 import { today } from "@/lib/store-parts/days";
 import { movingSolids } from "@/lib/traffic";
-import { RealisticDino } from "./DinoModels";
+import { Dino } from "./Dino";
 import { NearLabel } from "./Islands";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
@@ -181,10 +181,10 @@ export function PachyDuel({ d }: { d: Dinosaur }) {
   return (
     <>
       <group ref={a}>
-        <RealisticDino kind="pachy" movingRef={moving} seed={3} />
+        <Dino kind="pachy" movingRef={moving} seed={3} />
       </group>
       <group ref={b} scale={0.94}>
-        <RealisticDino kind="pachy" movingRef={moving} seed={6} />
+        <Dino kind="pachy" movingRef={moving} seed={6} />
       </group>
     </>
   );
@@ -297,7 +297,7 @@ function BabyDino({ id, index }: { id: DinoId; index: number }) {
   });
   return (
     <group ref={g} scale={BABY_SIZE[id] ?? 0.25}>
-      <RealisticDino kind={id} movingRef={moving} seed={index + 20} />
+      <Dino kind={id} movingRef={moving} seed={index + 20} young />
     </group>
   );
 }

@@ -21,9 +21,9 @@ import { BABIES, CARES, CARE_STEPS, PRINTS, TRACKS_A_DAY, TRACK_SPOTS, careSteps
 import { clearOfTransit, distToSegment, onLand, zoneAt } from "../lib/world/map.ts";
 
 test("every dinosaur territory, viewing deck and base camp spot stands on Dinosaur Island clear of the airport", () => {
-  assert.equal(DINOSAURS.length, 12);
+  assert.equal(DINOSAURS.length, 17);
   const ids = new Set(DINOSAURS.map((d) => d.id));
-  assert.equal(ids.size, 12);
+  assert.equal(ids.size, 17);
 
   for (const spot of [DINO_ARRIVAL, DINO_CAMP_POS, FOSSIL_ENTRY, DINOBOOK_ENTRY, NEST_ENTRY, VOLCANO_POS, LAGOON_POS]) {
     assert.equal(zoneAt(spot[0], spot[1]).id, "dino");
