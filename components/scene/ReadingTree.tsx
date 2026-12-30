@@ -2,11 +2,13 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, SphereGeometry, type Group } from "three";
+import { BoxGeometry, Color, CylinderGeometry, MeshStandardMaterial, SphereGeometry, type Group } from "three";
 import { BOOKS } from "@/lib/bookStories";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { boughMat } from "./foliage";
+import { leafy, type Blob } from "./Trees";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { BOOK_ENTRY, BOOK_POS } from "./villagePlan";
 
@@ -16,6 +18,7 @@ const PAPER = "#fbf5e6";
 const COVERS = BOOKS.map((b) => b.cover);
 
 /** An old tree with a lit door-shaped nook, bookshelves on both sides and cushions round a rug. Local front is +z. */
+const OLIVE = new Color("#6f8038");
 function build(leaves: [number, number]) {
   const k = new Kit().frame(BOOK_POS);
   const lit = new Kit().frame(BOOK_POS);
@@ -31,10 +34,11 @@ function build(leaves: [number, number]) {
   for (const [x, z, tilt] of [[-1.5, 0.2, 0.75], [1.5, 0.1, -0.75], [0.1, -0.9, 0.1]] as const) k.add(new CylinderGeometry(0.28, 0.5, 3, 8).rotateZ(tilt), BARK, x, 4.7, z);
   const leaf = new Color();
   const puffs: [number, number, number, number][] = [[0, 7.7, 0, 2.5], [-2.5, 6.6, 0.3, 1.9], [2.5, 6.5, 0.2, 2], [-1.2, 6.7, -1.6, 1.9], [1.4, 6.8, -1.6, 1.9], [0.2, 6.3, 1.5, 1.7], [-1.3, 8.5, 0.5, 1.5], [1.5, 8.4, 0.4, 1.6], [-3.7, 6, -0.4, 1.2], [3.8, 6, -0.4, 1.2]];
-  for (const [x, y, z, r] of puffs) {
-    leaf.setHSL(leaves[0] + rnd() * 0.05 - 0.02, leaves[1] * (0.75 + rnd() * 0.2), 0.27 + rnd() * 0.08);
-    k.add(new IcosahedronGeometry(r, 1), `#${leaf.getHexString()}`, x, y, z);
-  }
+  const boughs = puffs.map(([x, y, z, r]): Blob => {
+    leaf.setHSL(leaves[0] + rnd() * 0.05 - 0.02, leaves[1] * (0.75 + rnd() * 0.2), 0.32 + rnd() * 0.08);
+    if (leaves[0] < 0.6) leaf.lerp(OLIVE, 0.6);
+    return [x + BOOK_POS[0], y, z + BOOK_POS[1], r, leaf.clone()];
+  });
   // the nook in the trunk, glowing, with one open book
   k.box(1.36, 2, 0.3, OAK, 0, 1.35, 1.28).add(new CylinderGeometry(0.68, 0.68, 0.3, 20).rotateX(Math.PI / 2), OAK, 0, 2.35, 1.28);
   lit.box(1.06, 1.85, 0.3, "#ffdc9a", 0, 1.33, 1.33).add(new CylinderGeometry(0.53, 0.53, 0.3, 20).rotateX(Math.PI / 2), "#ffdc9a", 0, 2.27, 1.33);
@@ -70,7 +74,7 @@ function build(leaves: [number, number]) {
     k.pole(0.015, 0.015, 1.4, "#4a4038", x, y + 0.15, z, 4);
     lit.add(new SphereGeometry(0.18, 10, 8), "#fff1cf", x, y, z);
   }
-  return [k.bake(), lit.bake()];
+  return [k.bake(), lit.bake(), leafy(boughs, 40, 0.95, 0.9)];
 }
 
 /** An open book flapping its pages like wings. */
@@ -109,12 +113,13 @@ function FlyingBook({ r, y, speed, from }: { r: number; y: number; speed: number
 
 export function ReadingTree({ lampsOn = false, leaves }: { lampsOn?: boolean; leaves: [number, number] }) {
   const near = useStore((s) => s.nearby === "books");
-  const [solid, lit] = useMemo(() => build(leaves), [leaves]);
+  const [solid, lit, crown] = useMemo(() => build(leaves), [leaves]);
   glow.emissiveIntensity = lampsOn ? 0.95 : 0.3;
   const [x, z] = BOOK_POS;
   return (
     <>
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <mesh geometry={crown} material={boughMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={lit} material={glow} raycast={() => null} />
       <FlyingBook r={4.4} y={5} speed={0.5} from={0} />
       <FlyingBook r={3.6} y={4.3} speed={0.42} from={2.6} />

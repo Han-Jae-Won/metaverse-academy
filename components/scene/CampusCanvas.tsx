@@ -8,6 +8,7 @@ import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
 import { SkyDome } from "./SkyDome";
+import { Wind } from "./Grass";
 import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
@@ -18,6 +19,7 @@ const Effects = lazy(() => import("./Effects"));
 export default function CampusCanvas({ hall }: { hall: Hall }) {
   const t = hall.theme;
   const quality = useGraphics((s) => s.quality);
+  const lean = useGraphics((s) => s.lean);
   const engine = useGraphics((s) => s.engine);
   const webgpuSupported = useGraphics((s) => s.webgpuSupported);
   const probeGpu = useGraphics((s) => s.probeGpu);
@@ -86,17 +88,17 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
     <Canvas
       key={wantWebGPU ? "webgpu" : "webgl2"}
       shadows={{ type: PCFSoftShadowMap }}
-      dpr={high ? [1, 1.75] : [1, 1.25]}
+      dpr={high ? [1, 1.75] : lean ? 1 : [1, 1.25]}
       gl={glProp}
       camera={{ fov: 50, near: 0.1, far: 300, position: [0, 9, 25] }}
     >
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 60, 185]} />
-      <SkyDome horizon={skyColor} zenith={palette.zenith} />
+      <fog attach="fog" args={[skyColor, 22, 200]} />
+      <SkyDome horizon={skyColor} zenith={palette.zenith} sun={sunPos} sunColor={palette.sunColor} night={palette.phase === "night"} />
       {palette.stars && <NightStars count={high ? 1800 : 700} />}
       {/* Image-based light adapted to time-of-day */}
       {!wantWebGPU && (
-        <Environment frames={1} resolution={128} environmentIntensity={palette.phase === "night" ? 0.16 : 0.4}>
+        <Environment frames={1} resolution={128} environmentIntensity={palette.phase === "night" ? 0.16 : 0.3}>
           {palette.phase !== "night" ? (
             <Sky sunPosition={sunPos} turbidity={palette.turbidity} rayleigh={palette.rayleigh} />
           ) : (
@@ -110,6 +112,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       )}
       <hemisphereLight args={[palette.hemiSky, palette.hemiGround, wantWebGPU ? palette.hemiIntensity * 1.45 : palette.hemiIntensity]} />
       <Sun sun={sunPos} color={palette.sunColor} intensity={palette.sunIntensity} high={high} />
+      <Wind />
       <World hall={hall} lampsOn={palette.lampsOn} />
       <Player />
       <RemotePlayers />
@@ -122,6 +125,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       )}
       {/* If high quality cannot keep up on this device, drop to the light mode once. */}
       {high && <PerformanceMonitor flipflops={1} onDecline={() => useGraphics.getState().setQuality("low", true)} />}
+      {!high && <PerformanceMonitor key="light" flipflops={1} bounds={() => [27, 60]} onDecline={() => useGraphics.setState({ lean: true })} />}
     </Canvas>
   );
 }

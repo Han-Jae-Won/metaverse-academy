@@ -196,3 +196,15 @@ export function seeded(seed: number) {
     return (s - 1) / 2147483646;
   };
 }
+
+/** Is anything as tall as a house within `reach` behind this spot, in the direction (dx, dz)? */
+export function wallBehind(x: number, z: number, dx: number, dz: number, reach: number) {
+  for (let k = 1.5; k <= reach + 1; k += 1) {
+    const px = x + dx * k;
+    const pz = z + dz * k;
+    if (BUILDINGS.some((b) => Math.abs(px - b.pos[0]) < b.size[0] / 2 + 0.6 && Math.abs(pz - b.pos[1]) < b.size[2] / 2 + 0.6)) return true;
+    if (SOLIDS.some(([sx, sz, r]) => r > 1.4 && Math.hypot(px - sx, pz - sz) < r)) return true;
+    if (LANDMARKS.some((l) => Math.hypot(px - l.pos[0], pz - l.pos[1]) < LANDMARK_RADIUS)) return true;
+  }
+  return false;
+}

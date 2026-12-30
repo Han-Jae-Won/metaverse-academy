@@ -26,7 +26,7 @@ import { bake, type Part } from "./bake";
 import { Kit } from "./kit";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { seeded } from "./layout";
-import { weathered } from "./materials";
+import { ground, weathered } from "./materials";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { moveTarget } from "./Player";
 import { Trees, type Tree, type TreeKind } from "./Trees";
@@ -88,10 +88,11 @@ export function Sea() {
   );
 }
 
-const landMat = weathered({ vertexColors: true, roughness: 1 }, { scale: 7, strength: 0.16, tint: "#7a7a3a" });
+const landMat = ground("lawn", { vertexColors: true });
+const snowyLandMat = ground("lawn", { vertexColors: true }, 1);
 
 /** An island: lawn, a strip of beach, and a slope that dips under the water. */
-export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
+export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: string; snowy?: boolean }) {
   const { land, foam } = useMemo(() => {
     const N = 144;
     const g = new Color(grass ?? zone.grass);
@@ -107,6 +108,7 @@ export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
     ];
     const pos = [0, 0, 0];
     const col = [g.r, g.g, g.b];
+    const lawn = [1];
     const rim: number[] = [];
     for (const [off, y, c] of rows)
       for (let i = 0; i < N; i++) {
@@ -114,6 +116,7 @@ export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
         const r = coastR(zone, a) + off;
         pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
         col.push(c.r, c.g, c.b);
+        lawn.push(c === g ? 1 : 0);
       }
     const idx: number[] = [];
     for (let i = 0; i < N; i++) {
@@ -133,6 +136,7 @@ export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
     const land = new BufferGeometry();
     land.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
     land.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+    land.setAttribute("aLawn", new BufferAttribute(new Float32Array(lawn), 1));
     land.setIndex(idx);
     land.computeVertexNormals();
     const foam = new BufferGeometry();
@@ -147,7 +151,7 @@ export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
   };
   return (
     <group position={[zone.pos[0], 0, zone.pos[1]]}>
-      <mesh geometry={land} material={landMat} receiveShadow onClick={walk} />
+      <mesh geometry={land} material={snowy ? snowyLandMat : landMat} receiveShadow onClick={walk} />
       <mesh ref={surf} geometry={foam} position={[0, SEA_Y + 0.03, 0]} raycast={() => null}>
         <meshBasicMaterial color="#f4fbfb" transparent opacity={0.55} depthWrite={false} />
       </mesh>
@@ -156,7 +160,7 @@ export function Land({ zone, grass }: { zone: Zone; grass?: string }) {
 }
 
 // ── roads ────────────────────────────────────────────────────────────────
-const roadMat = weathered({ color: "#dccfae", roughness: 1 }, { scale: 1.2, strength: 0.2, tint: "#8a7350" });
+const roadMat = ground("earth", { color: "#bfae8c" });
 
 /** Smooth footpaths along bent lines. */
 export function Lanes({ lines, width = 2.4 }: { lines: Vec2[][]; width?: number }) {

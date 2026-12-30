@@ -33,6 +33,8 @@ function savedEngine(): RenderEngine {
 type GraphicsState = {
   quality: Quality;
   autoLowered: boolean;
+  /** The light mode still could not keep up on this device: leave out grass tufts and leaf shadows. */
+  lean: boolean;
   engine: RenderEngine;
   activeBackend: "webgl2" | "webgpu";
   webgpuSupported: boolean;
@@ -53,6 +55,7 @@ let probed = false;
 export const useGraphics = create<GraphicsState>((set) => ({
   quality: guess(),
   autoLowered: false,
+  lean: false,
   engine: savedEngine(),
   activeBackend: "webgl2",
   webgpuSupported: false,
@@ -66,7 +69,7 @@ export const useGraphics = create<GraphicsState>((set) => ({
         window.localStorage.setItem(KEY, quality);
       } catch {}
     }
-    set({ quality, autoLowered: auto });
+    set({ quality, autoLowered: auto, lean: false });
   },
   setEngine: (engine) => {
     try {

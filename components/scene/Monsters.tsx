@@ -147,7 +147,7 @@ function MonsterModel({ m, at }: { m: Monster; at: Spot }) {
       </mesh>
       <mesh position={[0, 6, 0]} raycast={() => null}>
         <cylinderGeometry args={[0.25, 0.8, 12, 12, 1, true]} />
-        <meshBasicMaterial color="#c084fc" transparent opacity={0.22} depthWrite={false} blending={AdditiveBlending} />
+        <meshBasicMaterial color="#c084fc" transparent opacity={0.22} fog={false} depthWrite={false} blending={AdditiveBlending} />
       </mesh>
       <Html position={[0, 2.7, 0]} center distanceFactor={14} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
         <div className="whitespace-nowrap rounded-full bg-violet-700/85 px-3 py-0.5 text-sm font-bold text-white">

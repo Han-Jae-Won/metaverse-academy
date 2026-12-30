@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, type Group } from "three";
+import { type Group } from "three";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { myPos } from "@/lib/multiplayer";
 
@@ -41,7 +41,7 @@ export function Treasures() {
             {/* light beam */}
             <mesh position={[0, 6, 0]} raycast={() => null}>
               <cylinderGeometry args={[0.25, 0.7, 12, 12, 1, true]} />
-              <meshBasicMaterial color="#fde68a" transparent opacity={0.28} depthWrite={false} blending={AdditiveBlending} />
+              <meshBasicMaterial color="#ffd873" transparent opacity={0.2} depthWrite={false} />
             </mesh>
           </group>
         ),
