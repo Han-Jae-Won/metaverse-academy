@@ -1,5 +1,6 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, type BufferGeometry } from "three";
 import { bake, type Part } from "./bake";
+import type { Surface } from "./surface";
 
 /** Collects coloured parts in the local frame of whatever is being built, then bakes them into one mesh. */
 export class Kit {
@@ -12,9 +13,9 @@ export class Kit {
     this.yaw = yaw;
     return this;
   }
-  add(geo: BufferGeometry, color: string, x = 0, y = 0, z = 0) {
+  add(geo: BufferGeometry, color: string, x = 0, y = 0, z = 0, surf?: Surface) {
     geo.translate(x, y, z);
-    this.parts.push({ geo, color, at: this.at, rot: [0, this.yaw, 0] });
+    this.parts.push({ geo, color, at: this.at, rot: [0, this.yaw, 0], surf });
     return this;
   }
   box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, tilt = 0) {
@@ -29,7 +30,7 @@ export class Kit {
     return this.add(new ConeGeometry(r, h, seg), color, x, y + h / 2, z);
   }
   /** Pitched roof with its ridge along local x, resting on height y. */
-  gable(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0) {
+  gable(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, surf: Surface = "roof") {
     const s = new Shape();
     s.moveTo(-d / 2, 0);
     s.lineTo(d / 2, 0);
@@ -38,7 +39,7 @@ export class Kit {
     const g = new ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
     g.translate(0, 0, -w / 2);
     g.rotateY(Math.PI / 2);
-    return this.add(g, color, x, y, z);
+    return this.add(g, color, x, y, z, surf);
   }
   get size() {
     return this.parts.length;

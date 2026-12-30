@@ -42,7 +42,7 @@ export type Hall = {
 
 const SHOP: BuildingSpec = { panel: "shop", label: "상점", emoji: "🛍️", color: "#fbcfe8", roof: "#db2777", lot: "southeast" };
 const PORTAL: BuildingSpec = { panel: "portal", label: "다른 관 가는 문", emoji: "🚪", color: "#e0e7ff", roof: "#4338ca", lot: "southwest" };
-const DAY_SUN: [number, number, number] = [40, 30, 20];
+const DAY_SUN: [number, number, number] = [46, 27, -9];
 
 export const HALLS: Record<HallId, Hall> = {
   conversation: {

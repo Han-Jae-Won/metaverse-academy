@@ -2,7 +2,8 @@
 
 import { forwardRef, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Quaternion, Shape, Vector3, type Group } from "three";
+import { BoxGeometry, CapsuleGeometry, CylinderGeometry, DoubleSide, LatheGeometry, MeshStandardMaterial, Quaternion, Shape, SphereGeometry, Vector2, Vector3, type Group } from "three";
+import { bake, type Part } from "./bake";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
 import { REST, newIdle, stepIdle, type IdlePace, type IdleState } from "@/lib/idle";
@@ -21,13 +22,65 @@ type Props = {
   idle?: IdlePace;
 };
 
-/** A friendly bean-shaped student. The parent controls position/rotation. */
+const HIP = 0.88;
+const KNEE = 0.41;
+const NECK = 1.62;
+const HEAD = 0.74;
+const SKIN = "#e3b48f";
+const TROUSERS = "#38404c";
+
+/** Body parts shared by everyone. Only the shirt takes the student's own colour. */
+const person = (() => {
+  const v = (x: number, y: number) => new Vector2(x, y);
+  // jacket: hem, waist, chest, shoulders, collar
+  const torso = new LatheGeometry([v(0, 0.8), v(0.27, 0.8), v(0.305, 0.83), v(0.285, 1.0), v(0.3, 1.18), v(0.335, 1.36), v(0.325, 1.47), v(0.26, 1.56), v(0.15, 1.61), v(0.14, 1.67), v(0.11, 1.68), v(0.09, 1.6)], 24).scale(1.06, 1, 0.72);
+  // hangs with a slight bend at the elbow, swelling at the shoulder and gathered at the cuff
+  const sleeve = new LatheGeometry([v(0, -0.6), v(0.065, -0.6), v(0.078, -0.57), v(0.078, -0.4), v(0.086, -0.28), v(0.092, -0.1), v(0.096, 0), v(0.07, 0.07), v(0, 0.095)], 12);
+  const pos = sleeve.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) + Math.max(0, -pos.getY(i) - 0.25) ** 2 * 0.7);
+  sleeve.computeVertexNormals();
+  const ball = (r: number, sx = 1, sy = 1, sz = 1) => new SphereGeometry(r, 14, 10).scale(sx, sy, sz);
+  return {
+    torso,
+    sleeve,
+    hand: bake([
+      { geo: ball(0.07, 0.8, 1.15, 1), color: SKIN, at: [0, -0.66, 0.1], surf: "paint" },
+      { geo: ball(0.028, 1, 1.7, 1), color: SKIN, at: [0, -0.64, 0.17], rot: [-0.5, 0, 0], surf: "paint" },
+    ]),
+    head: bake([
+      { geo: new SphereGeometry(0.38, 28, 20).scale(0.92, 1.04, 0.96), color: SKIN, at: [0, 1.96, 0] },
+      { geo: new CylinderGeometry(0.15, 0.17, 0.3, 14), color: SKIN, at: [0, 1.58, -0.02] },
+      { geo: ball(0.05, 0.8, 1, 1.2), color: "#d9a580", at: [0, 1.92, 0.365] },
+      ...[-1, 1].flatMap((e): Part[] => [
+        { geo: ball(0.075, 0.5, 1.15, 0.85), color: "#dba883", at: [e * 0.345, 1.95, -0.01] },
+        { geo: ball(0.06, 1, 0.78, 0.5), color: "#f7f4ee", at: [e * 0.13, 2.0, 0.325] },
+        { geo: ball(0.036, 1, 1.05, 0.6), color: "#2b1d16", at: [e * 0.128, 2.0, 0.35] },
+        { geo: new CapsuleGeometry(0.014, 0.1, 3, 6).rotateZ(Math.PI / 2 - e * 0.12), color: "#3a2a22", at: [e * 0.13, 2.09, 0.335] },
+      ]),
+      { geo: new CapsuleGeometry(0.014, 0.09, 3, 6).rotateZ(Math.PI / 2), color: "#b4695a", at: [0, 1.81, 0.335] },
+    ]),
+    thigh: bake([{ geo: new CylinderGeometry(0.13, 0.098, KNEE + 0.06, 12).translate(0, -KNEE / 2 + 0.02, 0), color: TROUSERS }]),
+    shin: bake([
+      { geo: new SphereGeometry(0.098, 12, 8), color: TROUSERS },
+      { geo: new CylinderGeometry(0.098, 0.088, 0.36, 12).translate(0, -0.18, 0), color: TROUSERS },
+      { geo: ball(0.1, 0.82, 0.62, 1.55), color: "#2c2522", at: [0, -0.4, 0.05] },
+      { geo: new BoxGeometry(0.15, 0.04, 0.29), color: "#d8d3ca", at: [0, -0.45, 0.05] },
+    ]),
+  };
+})();
+const personMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+
+/** A student with natural proportions. The parent controls position/rotation. */
 export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef, swingRef, idle }, ref) {
   const body = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
+  const kneeL = useRef<Group>(null);
+  const kneeR = useRef<Group>(null);
+  const onFace = look?.acc === "glasses" || look?.acc === "sunglasses";
+  const onBack = look?.acc === "backpack" || look?.acc === "cape";
   const t = useRef(0);
   const emoteT = useRef(0);
   const lastEmote = useRef<Emote>(null);
@@ -108,7 +161,7 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
         al = ar = 0.2;
         break;
       case "sit":
-        by = -0.42;
+        by = -0.64;
         legX = -1.45;
         al = ar = -0.5;
         break;
@@ -181,15 +234,30 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       armL.current.rotation.set(al, 0, alz);
       armR.current.rotation.set(ar, 0, arz);
     }
+    const lift = Math.abs(Math.sin(t.current)) * 0.05 * speed;
+    const lying = emote === "swim";
     if (legL.current && legR.current) {
-      legL.current.rotation.x = emote === "sit" || emote === "swim" ? legX : swing + p.ll + spread;
-      legR.current.rotation.x = emote === "sit" ? legX : emote === "swim" ? -legX : -swing + p.lr - spread;
-      const sy = emote === "sit" ? 0.13 : 0.55;
-      legL.current.position.y = legR.current.position.y = sy + p.by;
+      const l = emote === "sit" || lying ? legX : swing + p.ll + spread;
+      const r = emote === "sit" ? legX : lying ? -legX : -swing + p.lr - spread;
+      // in the water the legs trail straight behind the body
+      const lean = lying ? bx : 0;
+      legL.current.rotation.x = l + lean;
+      legR.current.rotation.x = r + lean;
+      const sy = emote === "sit" ? 0.18 : lying ? by + HIP * Math.cos(bx) : HIP + p.by + lift;
+      legL.current.position.y = legR.current.position.y = sy;
+      legL.current.position.z = legR.current.position.z = lying ? HIP * Math.sin(bx) : 0;
+      // the leg swinging forward folds, the one pushing off stays nearly straight
+      const fold = (dir: number) => (emote === "sit" ? 0.12 : emote === "surf" ? 0.5 : 0.04 + speed * Math.max(0, Math.cos(t.current) * dir) * 1.05);
+      if (kneeL.current && kneeR.current) {
+        kneeL.current.rotation.x = fold(-1);
+        kneeR.current.rotation.x = fold(1);
+      }
     }
     if (body.current) {
-      body.current.position.y = by + Math.abs(Math.sin(t.current)) * 0.06 * speed;
-      body.current.rotation.set(bx, bry, bz);
+      // bend at the hips; poses that hold something keep their old pivot so the hands still meet it
+      const fixed = lying || emote === "golf" || emote === "fish" || emote === "band" || emote === "surf";
+      body.current.position.set(fixed ? 0 : HIP * Math.sin(bz), by + lift + (fixed ? 0 : HIP * (1 - Math.cos(bx) * Math.cos(bz))), fixed ? 0 : -HIP * Math.sin(bx));
+      body.current.rotation.set(bx + (fixed ? 0 : speed * 0.07), bry, bz);
     }
     if (heart.current) {
       heart.current.visible = emote === "heart";
@@ -212,51 +280,38 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
   return (
     <group ref={ref}>
       <group ref={body}>
-        {/* torso */}
-        <mesh position={[0, 1.05, 0]} castShadow>
-          <capsuleGeometry args={[0.42, 0.55, 6, 16]} />
-          <meshStandardMaterial color={color} roughness={0.6} />
-        </mesh>
-        {/* head */}
-        <mesh position={[0, 1.95, 0]} castShadow>
-          <sphereGeometry args={[0.38, 18, 14]} />
-          <meshStandardMaterial color="#ffe4c4" roughness={0.7} />
-        </mesh>
-        {/* eyes (face +z) */}
-        <mesh position={[-0.13, 2.0, 0.33]}>
-          <sphereGeometry args={[0.055, 12, 12]} />
-          <meshStandardMaterial color="#1e293b" />
-        </mesh>
-        <mesh position={[0.13, 2.0, 0.33]}>
-          <sphereGeometry args={[0.055, 12, 12]} />
-          <meshStandardMaterial color="#1e293b" />
-        </mesh>
-        {/* cheeks */}
-        <mesh position={[-0.22, 1.88, 0.29]}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshStandardMaterial color="#fda4af" />
-        </mesh>
-        <mesh position={[0.22, 1.88, 0.29]}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshStandardMaterial color="#fda4af" />
+        <mesh geometry={person.torso} castShadow receiveShadow>
+          <meshStandardMaterial color={color} roughness={0.86} />
         </mesh>
         {/* arms pivot at shoulders */}
-        <group ref={armL} position={[-0.5, 1.4, 0]}>
-          <mesh position={[0, -0.32, 0]} castShadow>
-            <capsuleGeometry args={[0.11, 0.42, 4, 8]} />
-            <meshStandardMaterial color={color} />
+        <group ref={armL} position={[-0.325, 1.44, 0]}>
+          <mesh geometry={person.sleeve} castShadow>
+            <meshStandardMaterial color={color} roughness={0.86} />
           </mesh>
+          <mesh geometry={person.hand} material={personMat} />
         </group>
-        <group ref={armR} position={[0.5, 1.4, 0]}>
-          <mesh position={[0, -0.32, 0]} castShadow>
-            <capsuleGeometry args={[0.11, 0.42, 4, 8]} />
-            <meshStandardMaterial color={color} />
+        <group ref={armR} position={[0.325, 1.44, 0]}>
+          <mesh geometry={person.sleeve} castShadow>
+            <meshStandardMaterial color={color} roughness={0.86} />
           </mesh>
+          <mesh geometry={person.hand} material={personMat} />
         </group>
-        {hat === "none" && <Hair />}
-        <Hat hat={hat} />
-        <Outfit kind={look?.outfit} />
-        <Accessory kind={look?.acc} flap={flap} balloon={balloon} />
+        {/* head, hair, hats and glasses are drawn big and shrunk to a natural size about the neck */}
+        <group position={[0, NECK * (1 - HEAD), 0]} scale={HEAD}>
+          <mesh geometry={person.head} material={personMat} castShadow />
+          {hat === "none" && <Hair />}
+          <Hat hat={hat} />
+          {onFace && <Accessory kind={look?.acc} flap={flap} balloon={balloon} />}
+        </group>
+        {/* the chest is flatter than it is wide */}
+        <group scale={[0.86, 1, 0.7]}>
+          <Outfit kind={look?.outfit} />
+        </group>
+        {!onFace && (
+          <group scale={onBack ? [0.86, 1, 0.74] : 1}>
+            <Accessory kind={look?.acc} flap={flap} balloon={balloon} />
+          </group>
+        )}
         {emote === "fish" && <Rod />}
         {emote === "golf" && (
           <group ref={club} position={[0, 1.4, 0]}>
@@ -279,18 +334,18 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
           </mesh>
         </group>
       </group>
-      {/* legs pivot at hips */}
-      <group ref={legL} position={[-0.18, 0.55, 0]}>
-        <mesh position={[0, -0.26, 0]} castShadow>
-          <capsuleGeometry args={[0.13, 0.3, 4, 8]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
+      {/* legs pivot at hips, and bend at the knee */}
+      <group ref={legL} position={[-0.13, HIP, 0]}>
+        <mesh geometry={person.thigh} material={personMat} castShadow />
+        <group ref={kneeL} position={[0, -KNEE, 0]}>
+          <mesh geometry={person.shin} material={personMat} castShadow />
+        </group>
       </group>
-      <group ref={legR} position={[0.18, 0.55, 0]}>
-        <mesh position={[0, -0.26, 0]} castShadow>
-          <capsuleGeometry args={[0.13, 0.3, 4, 8]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
+      <group ref={legR} position={[0.13, HIP, 0]}>
+        <mesh geometry={person.thigh} material={personMat} castShadow />
+        <group ref={kneeR} position={[0, -KNEE, 0]}>
+          <mesh geometry={person.shin} material={personMat} castShadow />
+        </group>
       </group>
     </group>
   );

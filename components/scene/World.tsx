@@ -9,6 +9,8 @@ import { Fountain, Meadow, PlaceLabel, PlazaFloor, PlazaGarden, SpotRing, Walks,
 import { useStore } from "@/lib/store";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_POS, FISHING_RADIUS, GUESTBOOK_POS, LEMON_CART, NEWS_POS, ROBOT_POS, SHARE_ENTRY, SHARE_SHELF, STUDY_ZONE_POS, doorPoint, LIFE_POS, hasGarden, hasStands, hasNewsStand, hasScreen, hasYard, inGarden, inRelics, seeded, type BuildingDef } from "./layout";
 import { NOTICE_BOARD } from "./Player";
+import { trip } from "./Trip";
+import { myPos } from "@/lib/multiplayer";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
 import { LighthouseBeam, Villagers } from "./Villagers";
@@ -62,6 +64,7 @@ import { clearOfLamps, lampsOf } from "./lampPlan";
 import { Trees, type Tree } from "./Trees";
 import { Bridge, Park } from "./Park";
 import { DinoIsland } from "./DinoIsland";
+import { Grass } from "./Grass";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
 import type { Hall } from "@/lib/halls";
@@ -123,13 +126,15 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
     return kind ? list.map((t) => (t.kind === "broad" || t.kind === "blossom" || t.kind === "autumn" ? { ...t, kind } : t)) : list;
   }, [hall, free, festival]);
   const snowy = festival?.id === "snow";
+  const grass = useMemo(() => natural(hall.theme.ground, "#76793a", 0.93), [hall]);
   return (
     <>
-      <Land zone={zoneOf("village")} grass={useMemo(() => (snowy ? natural(hall.theme.ground, "#e9f1f7", 0.93) : natural(hall.theme.ground, "#789a45", 0.78)), [hall, snowy])} />
-      <PlazaFloor accent={hall.accent} />
+      <Land zone={zoneOf("village")} grass={grass} snowy={snowy} />
+      <Grass free={free} tint={grass} snowy={snowy} />
+      <PlazaFloor accent={hall.accent} snowy={snowy} />
       <PlazaGarden accent={hall.accent} />
       <Meadow accent={hall.accent} free={free} snowy={snowy} />
-      <Walks />
+      <Walks snowy={snowy} />
       <Village hall={hall} lampsOn={lampsOn} />
       <VillageTraffic lampsOn={lampsOn} />
       <Hubs zone="village" />
@@ -187,6 +192,13 @@ function natural(theme: string, real: string, k: number) {
   return `#${new Color(theme).lerp(new Color(real), k).getHexString()}`;
 }
 
+/** Does the line from the camera to the walker run through this building? */
+function between(b: BuildingDef, x: number, z: number) {
+  if (trip.current) return false;
+  for (let k = 0.1; k < 1; k += 0.1) if (Math.abs(x + (myPos.x - x) * k - b.pos[0]) < b.size[0] / 2 - 0.4 && Math.abs(z + (myPos.z - z) * k - b.pos[1]) < b.size[2] / 2 - 0.4) return Math.hypot(x - myPos.x, z - myPos.z) < 20;
+  return false;
+}
+
 function Building({ b, labelY }: { b: BuildingDef; labelY: number }) {
   const [dx, dz] = doorPoint(b);
   const nearby = useStore((s) => s.nearby === b.id);
@@ -194,7 +206,7 @@ function Building({ b, labelY }: { b: BuildingDef; labelY: number }) {
   // the camera trails south of the walker, so behind a building it would end up inside the roof
   useFrame(({ camera }) => {
     const inside = Math.abs(camera.position.x - b.pos[0]) < b.size[0] / 2 + 1 && Math.abs(camera.position.z - b.pos[1]) < b.size[2] / 2 + 2;
-    if (model.current) model.current.visible = !inside;
+    if (model.current) model.current.visible = !inside && !between(b, camera.position.x, camera.position.z);
   });
   return (
     <group>

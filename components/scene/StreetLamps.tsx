@@ -28,6 +28,7 @@ import type { ZoneId } from "@/lib/world/map";
 import { useZone } from "@/lib/zone";
 import { Kit } from "./kit";
 import { lampsOf, type Lamp, type LampKind } from "./lampPlan";
+import { seeThrough } from "./materials";
 
 const IRON = "#2f3c46";
 const BRASS = "#c8973f";
@@ -120,7 +121,7 @@ function glowTexture(power: number) {
   return new CanvasTexture(c);
 }
 
-const ironMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 });
+const ironMat = seeThrough(new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 }));
 const POOL_R = 6.4;
 const poolGeo = new CircleGeometry(POOL_R, 28).rotateX(-Math.PI / 2);
 
@@ -253,7 +254,7 @@ export function StreetLamps({ hall, lampsOn }: { hall: Hall; lampsOn: boolean })
   const mats = useMemo<Mats>(() => {
     const add = { transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false } as const;
     return {
-      glass: new MeshStandardMaterial({ vertexColors: true, emissive: "#ffc56e", roughness: 0.3 }),
+      glass: seeThrough(new MeshStandardMaterial({ vertexColors: true, emissive: "#ffc56e", roughness: 0.3 })),
       pool: new MeshBasicMaterial({ ...add, map: glowTexture(1.7), color: "#ffad63", opacity: 0.3 }),
       halo: new PointsMaterial({ ...add, map: glowTexture(2.6), color: "#ffc37a", size: 3.2, opacity: 0.85 }),
     };

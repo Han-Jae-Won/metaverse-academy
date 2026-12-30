@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Vector3, type Group, type PerspectiveCamera } from "three";
+import { walkerAt } from "./materials";
+import { wallBehind } from "./layout";
+import { useTimeOfDay } from "@/lib/timeOfDay";
 import { useStore, type PanelId } from "@/lib/store";
 import { Avatar } from "./Avatar";
 import { myPos, peerPositions, usePeers } from "@/lib/multiplayer";
@@ -65,7 +68,10 @@ export const SPAWN: [number, number] = [0, 13];
 
 const WALK = 5.5;
 const RUN = 10;
-const CAM_OFFSET = new Vector3(0, 9.6, 16.5);
+/** Close behind the walker, near eye level, so the horizon and the hills are in the picture. */
+const CAM_OFFSET = new Vector3(0, 4.7, 11.2);
+/** Used instead while a building stands between that camera and the walker. */
+const CAM_OVER = new Vector3(0, 13.5, 9.5);
 /** Pulled back near landmarks so the whole monument fits on screen. */
 const CAM_FAR_BACK = 30;
 const CAM_FAR_UP = 16;
@@ -137,6 +143,8 @@ export function Player() {
     if (new URLSearchParams(window.location.search).has("debug")) {
       Object.assign(window, { __academy: {
           store: useStore,
+          // e.g. time.getState().setMode("sunset") for screenshots
+          time: useTimeOfDay,
           trip,
           golf,
           leisure: useLeisure,
@@ -193,6 +201,7 @@ export function Player() {
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
+    walkerAt.value = 0;
     const st = useStore.getState();
     const k = keys.current;
     let farTap = false;
@@ -565,7 +574,9 @@ export function Player() {
       parkTurn.current += snapView.current ? want - parkTurn.current : Math.max(-dt * 2.2, Math.min(dt * 2.2, want - parkTurn.current));
       const s = Math.sin(parkTurn.current);
       const c = Math.cos(parkTurn.current);
-      farOffset.set(s * CAM_OFFSET.z, CAM_OFFSET.y, c * CAM_OFFSET.z);
+      const cam = wallBehind(pos.current[0], pos.current[1], s, c, CAM_OFFSET.z) ? CAM_OVER : CAM_OFFSET;
+      farOffset.set(s * cam.z, cam.y, c * cam.z);
+      if (cam === CAM_OFFSET) walkerAt.value = Math.hypot(cam.y - 1, cam.z);
       // tip the view up a little while there are fireworks to watch
       lookAt.set(-3 * s, useFireworks.getState().show && !reducedMotion() ? 5 : 2.1, -3 * c);
     }

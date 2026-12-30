@@ -10,11 +10,13 @@ import {
   ConeGeometry,
   CylinderGeometry,
   IcosahedronGeometry,
+  LatheGeometry,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
   RingGeometry,
   SphereGeometry,
+  Vector2,
   Vector3,
   type Group,
   type InstancedMesh,
@@ -22,58 +24,60 @@ import {
 } from "three";
 import { bake, type Part } from "./bake";
 import { fountainProfile } from "./Architecture";
-import { weathered } from "./materials";
+import { grained, ground } from "./materials";
+import { boughMat } from "./foliage";
+import { leafy, type Blob } from "./Trees";
 import { useGraphics } from "@/lib/graphics";
 import { BENCHES, BUILDINGS, FLOWER_BEDS, FOUNTAIN_RADIUS, doorPoint, seeded } from "./layout";
 
 const flat = [-Math.PI / 2, 0, 0] as [number, number, number];
-const pavingMat = weathered({ vertexColors: true, roughness: 0.88 }, { scale: 1.4, strength: 0.09, tint: "#7d7466" });
-const furnitureMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+const pavingMat = ground("slabs", { vertexColors: true, roughness: 0.95 });
+const snowyPavingMat = ground("slabs", { vertexColors: true, roughness: 0.95 }, 1);
+const furnitureMat = grained();
 
-/** Laid stone: rings of alternating slabs around the fountain, with an inlay in the hall's colour. */
-export function PlazaFloor({ accent }: { accent: string }) {
-  const geo = useMemo(() => {
-    const parts: Part[] = [];
-    const ring = (a: number, b: number, color: string, y: number) => parts.push({ geo: new RingGeometry(a, b, 72), color, at: [0, y, 0], rot: flat });
-    const slabs = (a: number, b: number, n: number, tones: string[], y: number) => {
-      const step = (Math.PI * 2) / n;
-      for (let i = 0; i < n; i++) parts.push({ geo: new RingGeometry(a, b, 4, 1, i * step + 0.006, step - 0.012), color: tones[i % tones.length], at: [0, y, 0], rot: flat });
-    };
-    ring(0.1, 8.25, "#8d867a", 0.018);
-    slabs(2.95, 4.3, 24, ["#ddd6c8", "#d2cabb"], 0.022);
-    ring(4.36, 4.56, accent, 0.022);
-    slabs(4.62, 6.2, 36, ["#d6cebf", "#e0d9cc", "#cfc7b8"], 0.022);
-    slabs(6.25, 7.75, 48, ["#dcd5c7", "#d0c8b9"], 0.022);
-    ring(7.82, 8.0, accent, 0.022);
-    return bake(parts);
+/** Flagstones round the fountain, with two thin inlays in the hall's colour and a kerb. */
+export function PlazaFloor({ accent, snowy = false }: { accent: string; snowy?: boolean }) {
+  const [floor, trim] = useMemo(() => {
+    const ring = (a: number, b: number, color: string, y: number): Part => ({ geo: new RingGeometry(a, b, 72), color, at: [0, y, 0], rot: flat });
+    // weathered bronze rather than fresh paint
+    const inlay = `#${new Color(accent).lerp(new Color("#6b6357"), 0.45).getHexString()}`;
+    const kerb = new LatheGeometry([new Vector2(8.0, 0), new Vector2(8.0, 0.07), new Vector2(8.26, 0.07), new Vector2(8.3, 0)].reverse(), 72);
+    return [bake([ring(0.1, 8.05, "#a39b8d", 0.018)]), bake([ring(4.4, 4.5, inlay, 0.024), ring(7.72, 7.82, inlay, 0.024), { geo: kerb, color: "#a59d90", surf: "stone" }])];
   }, [accent]);
-  return <mesh geometry={geo} material={pavingMat} receiveShadow raycast={() => null} />;
+  return (
+    <>
+      <mesh geometry={floor} material={snowy ? snowyPavingMat : pavingMat} receiveShadow raycast={() => null} />
+      <mesh geometry={trim} material={furnitureMat} receiveShadow raycast={() => null} />
+    </>
+  );
 }
 
-/** Paved walks from the plaza to each door, with a kerb on both sides. */
-export function Walks() {
-  const geo = useMemo(() => {
+/** Flagstone walks from the plaza to each door, with a kerb on both sides. */
+export function Walks({ snowy = false }: { snowy?: boolean }) {
+  const [floor, kerbs] = useMemo(() => {
     const parts: Part[] = [];
+    const edge: Part[] = [];
     for (const b of BUILDINGS) {
       const [x, z] = doorPoint(b);
-      const len = Math.hypot(x, z);
       const from = 7.9;
-      const to = len + 1.1;
+      const to = Math.hypot(x, z) + 1.1;
       const dir = Math.atan2(x, z);
-      const lay = (w: number, l: number, off: number, along: number, color: string, y: number) => {
-        const g = new PlaneGeometry(w, l);
-        g.rotateX(-Math.PI / 2);
-        g.translate(off, y, along);
-        parts.push({ geo: g, color, rot: [0, dir, 0] });
-      };
-      lay(2.7, to - from, 0, (from + to) / 2, "#8d867a", 0.012);
-      const n = Math.max(1, Math.round((to - from) / 1.1));
-      const step = (to - from) / n;
-      for (let i = 0; i < n; i++) lay(2.3, step - 0.05, 0, from + step * (i + 0.5), i % 2 ? "#d8d1c3" : "#cfc7b8", 0.016);
+      const g = new PlaneGeometry(2.7, to - from);
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.016, (from + to) / 2);
+      parts.push({ geo: g, color: "#a09889", rot: [0, dir, 0] });
+      for (const e of [-1, 1]) edge.push({ geo: new BoxGeometry(0.16, 0.09, to - from - 0.5).translate(e * 1.42, 0.02, (from + to) / 2 + 0.25), color: "#a59d90", rot: [0, dir, 0], surf: "stone" });
     }
-    return parts.length ? bake(parts) : null;
+    return parts.length ? [bake(parts), bake(edge)] : [null, null];
   }, []);
-  return geo && <mesh geometry={geo} material={pavingMat} receiveShadow raycast={() => null} />;
+  return (
+    floor && (
+      <>
+        <mesh geometry={floor} material={snowy ? snowyPavingMat : pavingMat} receiveShadow raycast={() => null} />
+        <mesh geometry={kerbs!} material={furnitureMat} receiveShadow raycast={() => null} />
+      </>
+    )
+  );
 }
 
 const DROPS = 144;
@@ -121,9 +125,10 @@ export function Fountain() {
 
 /** Curved flower beds and benches hugging the plaza between the walks. */
 export function PlazaGarden({ accent }: { accent: string }) {
-  const { beds, plants } = useMemo(() => {
+  const { beds, plants, green } = useMemo(() => {
     const p: Part[] = [];
     const g: Part[] = [];
+    const greens: Blob[] = [];
     const rnd = seeded(91);
     const petals = [accent, "#f4efe4", "#e9b44c", "#f4efe4"];
     for (const [from, to] of FLOWER_BEDS) {
@@ -136,7 +141,7 @@ export function PlazaGarden({ accent }: { accent: string }) {
         const r = 9.65 + rnd() * 1.0;
         const s = 0.16 + rnd() * 0.16;
         const at: [number, number, number] = [Math.cos(a) * r, s * 0.8, Math.sin(a) * r];
-        g.push({ geo: new IcosahedronGeometry(s, 0), color: rnd() < 0.5 ? "#5f8a3f" : "#4c7536", at });
+        greens.push([at[0], at[1], at[2], s * 1.1, SHRUB[rnd() < 0.5 ? 0 : 1]]);
         if (rnd() < 0.62) g.push({ geo: new IcosahedronGeometry(0.075, 0), color: petals[Math.floor(rnd() * petals.length)], at: [at[0], at[1] + s + 0.04, at[2]] });
       }
     }
@@ -151,23 +156,26 @@ export function PlazaGarden({ accent }: { accent: string }) {
       for (const k of [0, 1]) put(new BoxGeometry(2, 0.14, 0.05), "#b07f52", 0, 0.72 + k * 0.2, -0.32 - k * 0.04, -0.15);
       for (const e of [-0.8, 0.8]) put(new BoxGeometry(0.07, 0.46, 0.5), "#2a333b", e, 0.23, 0);
     }
-    return { beds: bake(p), plants: bake(g) };
+    return { beds: bake(p), plants: bake(g), green: leafy(greens, 7, 0.2, 1) };
   }, [accent]);
   return (
     <>
       <mesh geometry={beds} material={furnitureMat} castShadow receiveShadow />
+      <mesh geometry={green} material={boughMat} receiveShadow raycast={() => null} />
       <mesh geometry={plants} material={furnitureMat} receiveShadow raycast={() => null} />
     </>
   );
 }
 
 const frost = new Color("#eef5fb");
+const SHRUB = [new Color("#6f8a3c"), new Color("#56732f")];
+const shrubGeo = leafy([[0, 0, 0, 0.8], [0.45, -0.1, 0.2, 0.5], [-0.4, -0.12, -0.25, 0.55]], 16, 0.46, 0.9);
 
 /** Round shrubs and wildflowers scattered on the lawn wherever `free` allows. */
 export function Meadow({ accent, free, snowy = false }: { accent: string; free: (x: number, z: number) => boolean; snowy?: boolean }) {
   const shrubs = useRef<InstancedMesh>(null);
   const flowers = useRef<InstancedMesh>(null);
-  const shadows = useGraphics((s) => s.quality) === "high";
+  const shadows = !useGraphics((s) => s.lean);
   const SHRUBS = 90;
   const FLOWERS = 420;
   useEffect(() => {
@@ -205,7 +213,7 @@ export function Meadow({ accent, free, snowy = false }: { accent: string; free: 
       o.position.set(x, s * 0.55, z);
       o.rotation.set(0, rnd() * 6, 0);
       o.scale.set(s, s * 0.8, s);
-      c.set(rnd() < 0.5 ? "#5d8440" : "#6f9549").multiplyScalar(0.85 + rnd() * 0.3);
+      c.set(rnd() < 0.5 ? "#67803a" : "#7b9143").multiplyScalar(0.85 + rnd() * 0.3);
       if (snowy) c.lerp(frost, 0.75);
     }, 3);
     // under the snow there are only berries
@@ -219,12 +227,9 @@ export function Meadow({ accent, free, snowy = false }: { accent: string; free: 
   }, [accent, free, snowy]);
   return (
     <>
-      <instancedMesh ref={shrubs} args={[undefined, undefined, SHRUBS]} castShadow={shadows} receiveShadow raycast={() => null}>
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial roughness={0.95} flatShading />
-      </instancedMesh>
+      <instancedMesh ref={shrubs} args={[shrubGeo, boughMat, SHRUBS]} castShadow={shadows} receiveShadow raycast={() => null} />
       <instancedMesh ref={flowers} args={[undefined, undefined, FLOWERS]} raycast={() => null}>
-        <octahedronGeometry args={[1, 0]} />
+        <cylinderGeometry args={[1, 0.25, 0.45, 6]} />
         <meshStandardMaterial roughness={0.8} />
       </instancedMesh>
     </>
@@ -280,7 +285,7 @@ export function SpotRing({ at, r = 1.25, near, color = "#fff6dd" }: { at: [numbe
       <group ref={g}>
         <mesh rotation={flat} raycast={() => null} renderOrder={1}>
           <planeGeometry args={[r * 2.3, r * 2.3]} />
-          <meshBasicMaterial alphaMap={glowTexture()} color={tone} transparent opacity={near ? 1 : 0.75} depthWrite={false} />
+          <meshBasicMaterial alphaMap={glowTexture()} color={tone} transparent opacity={near ? 0.9 : 0.38} depthWrite={false} />
         </mesh>
       </group>
       {!near && (

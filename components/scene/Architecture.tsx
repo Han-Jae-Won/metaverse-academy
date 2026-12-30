@@ -14,7 +14,7 @@ import {
   Vector2,
   type BufferGeometry,
 } from "three";
-import { weathered } from "./materials";
+import { grained } from "./materials";
 import { bake, type Part } from "./bake";
 import type { BuildingDef } from "./layout";
 
@@ -214,7 +214,7 @@ function gate(w: number, h: number, d: number, accent: string): Shape {
 const SHAPES = { west: lecture, east: arcade, north: rotunda, southeast: boutique, southwest: gate } as const;
 
 // Shared by every building. Vertex colours carry the palette.
-const solidMat = weathered({ vertexColors: true, roughness: 0.78 }, { scale: 1.6, strength: 0.06, tint: "#8a8072", grime: 0.35 });
+const solidMat = grained({ roughness: 0.78 }, { grime: 0.45 });
 const glassMat = new MeshStandardMaterial({ color: "#7fa3b3", roughness: 0.12, metalness: 0.55, emissive: "#ffcf87" });
 const glowMat = new MeshStandardMaterial({ color: "#f3dcb4", roughness: 0.5, emissive: "#ffc877" });
 

@@ -32,7 +32,9 @@ import { reducedMotion } from "@/lib/motion";
 import { myPos } from "@/lib/multiplayer";
 import { today, useStore } from "@/lib/store";
 import { festivalSpots } from "./festivalSpots";
+import { boughMat } from "./foliage";
 import { Kit } from "./kit";
+import { leafy, type Blob } from "./Trees";
 import { seeded } from "./layout";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { FESTIVAL_ENTRY, FESTIVAL_POS, HOUSES, faceIn } from "./villagePlan";
@@ -52,7 +54,7 @@ glow.onBeforeCompile = (s) => {
   s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance *= vColor.rgb;");
 };
 
-type Build = { k: Kit; lit: Kit };
+type Build = { k: Kit; lit: Kit; boughs: Blob[] };
 
 /* ---------------- small things used in several places ---------------- */
 
@@ -198,7 +200,7 @@ const CENTRE: Record<FestivalId, (b: Build) => void> = {
       const a = i * 2.4;
       const h = rnd();
       const r = Math.sqrt(1 - (h * 2 - 1) ** 2) * 1.75 * Math.sqrt(0.35 + rnd() * 0.65);
-      k.add(new IcosahedronGeometry(0.52 + rnd() * 0.26, 1), tones[i % 4], x + Math.cos(a) * r, 2.75 + h * 2.1, z + Math.sin(a) * r * 0.85);
+      b.boughs.push([FESTIVAL_POS[0] + x + Math.cos(a) * r, 2.75 + h * 2.1, FESTIVAL_POS[1] + z + Math.sin(a) * r * 0.85, 0.56 + rnd() * 0.26, new Color(tones[i % 4])]);
     }
     for (const [dx, y, dz] of [[-1.35, 2.35, 0.8], [0, 2.15, 1.45], [1.3, 2.4, 0.75]] as const) lantern(b, x + dx, y, z + dz, 1.15);
     // picnic mat with a lunch box
@@ -334,7 +336,7 @@ function lawn(b: Build, id: FestivalId, free: (x: number, z: number) => boolean)
 function snowyRoofs({ k }: Build) {
   for (const h of HOUSES) {
     k.frame(h.pos, faceIn(h.pos));
-    k.gable(h.w + 0.78, 1.96, h.d + 0.62, SNOW, 0, 0.27 + h.h);
+    k.gable(h.w + 0.78, 1.96, h.d + 0.62, SNOW, 0, 0.27 + h.h, 0, "plaster");
   }
   k.frame([0, 0]);
 }
@@ -343,8 +345,8 @@ function snowyRoofs({ k }: Build) {
 export function FestivalGround({ free, lampsOn = false }: { free: (x: number, z: number) => boolean; lampsOn?: boolean }) {
   const near = useStore((s) => s.nearby === "festival");
   const f = useMemo(shownFestival, []);
-  const [solid, lit] = useMemo(() => {
-    const b: Build = { k: new Kit().frame(FESTIVAL_POS), lit: new Kit().frame(FESTIVAL_POS) };
+  const [solid, lit, crown] = useMemo((): [BufferGeometry, BufferGeometry, BufferGeometry | null] => {
+    const b: Build = { k: new Kit().frame(FESTIVAL_POS), lit: new Kit().frame(FESTIVAL_POS), boughs: [] };
     stall(b, f?.id ?? "none");
     if (f) {
       CENTRE[f.id](b);
@@ -354,20 +356,22 @@ export function FestivalGround({ free, lampsOn = false }: { free: (x: number, z:
       lawn(b, f.id, free);
       if (f.id === "snow") snowyRoofs(b);
     }
-    return [b.k.bake(), b.lit.bake()];
+    return [b.k.bake(), b.lit.bake(), b.boughs.length ? leafy(b.boughs, 9, 0.42, 1) : null];
   }, [f, free]);
   useEffect(
     () => () => {
       solid.dispose();
       lit.dispose();
+      crown?.dispose();
     },
-    [solid, lit],
+    [solid, lit, crown],
   );
   glow.emissiveIntensity = lampsOn ? 1.1 : 0.35;
   const [x, z] = FESTIVAL_POS;
   return (
     <>
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      {crown && <mesh geometry={crown} material={boughMat} castShadow receiveShadow raycast={() => null} />}
       <mesh geometry={lit} material={glow} raycast={() => null} />
       {f && lampsOn && <pointLight position={[x - 0.5, 3, z + 2.2]} color={f.id === "halloween" ? "#ffa04d" : "#ffd9a0"} intensity={18} distance={13} decay={2} />}
       <PlaceLabel position={[x + (f ? 0.3 : 2.2), f ? 6.2 : 3.9, z]} scale={20}>
