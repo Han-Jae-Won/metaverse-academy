@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, RingGeometry, type Group, type InstancedMesh, type Mesh } from "three";
 import { LANDMARKS, ringRoads, viewDir, viewPoint, type Region } from "@/lib/landmarks";
+import { LAGOON_R } from "@/lib/reef";
+import { SNORKEL_SPOT } from "@/lib/sea";
 import { useStore } from "@/lib/store";
+import { SHAPES } from "@/lib/world/shapes";
 import { useZone } from "@/lib/zone";
 import {
   HUBS,
@@ -26,11 +29,13 @@ import { bake, type Part } from "./bake";
 import { Kit } from "./kit";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { seeded } from "./layout";
-import { ground, weathered } from "./materials";
+import { ground } from "./materials";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { moveTarget } from "./Player";
+import { siteOf } from "./shapeKit";
 import { Trees, type Tree, type TreeKind } from "./Trees";
 import { isFlight, trip } from "./Trip";
+import { water } from "./water";
 
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 export const SEA_Y = -0.35;
@@ -76,13 +81,18 @@ export function NearLabel({ at, y, within = 42, scale = 22, children }: { at: Ve
 }
 
 // ── sea ──────────────────────────────────────────────────────────────────
-const seaMat = weathered({ color: "#4b9fb4", roughness: 0.32, metalness: 0.1 }, { scale: 11, strength: 0.14, tint: "#2c6f8f" });
+const SEA = { shallow: "#3f9c9b", deep: "#1c5a72", bed: "#a89668", shelf: [1.5, 17] as [number, number], chop: 1 };
+const seaMat = water(SEA);
+/** Over the reef you can look down through the surface. */
+const divingMat = water({ ...SEA, clear: [SNORKEL_SPOT[0], SNORKEL_SPOT[1], LAGOON_R + 8] });
 
+/** Drawn after everything solid, and the lawn just before it, so that no pixel hidden behind something is worked out. */
 export function Sea() {
   const m = useRef<Mesh>(null);
+  const diving = useStore((s) => s.panel === "snorkel");
   useFrame(({ camera }) => m.current?.position.set(camera.position.x, SEA_Y, camera.position.z));
   return (
-    <mesh ref={m} rotation={flat} material={seaMat} frustumCulled={false} raycast={() => null}>
+    <mesh ref={m} rotation={flat} material={diving ? divingMat : seaMat} receiveShadow renderOrder={2} frustumCulled={false} raycast={() => null}>
       <circleGeometry args={[320, 48]} />
     </mesh>
   );
@@ -93,7 +103,7 @@ const snowyLandMat = ground("lawn", { vertexColors: true }, 1);
 
 /** An island: lawn, a strip of beach, and a slope that dips under the water. */
 export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: string; snowy?: boolean }) {
-  const { land, foam } = useMemo(() => {
+  const land = useMemo(() => {
     const N = 144;
     const g = new Color(grass ?? zone.grass);
     const sand = new Color(zone.sand);
@@ -109,7 +119,6 @@ export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: strin
     const pos = [0, 0, 0];
     const col = [g.r, g.g, g.b];
     const lawn = [1];
-    const rim: number[] = [];
     for (const [off, y, c] of rows)
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2;
@@ -126,12 +135,6 @@ export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: strin
         const [a, b, c, d] = [1 + k * N + i, 1 + k * N + j, 1 + (k + 1) * N + i, 1 + (k + 1) * N + j];
         idx.push(a, b, c, b, d, c);
       }
-      const at = (n: number, off: number) => {
-        const t = (n / N) * Math.PI * 2;
-        const r = coastR(zone, t) + off;
-        return [Math.cos(t) * r, 0, Math.sin(t) * r];
-      };
-      rim.push(...at(i, 2), ...at(i + 1, 2), ...at(i, 2.9), ...at(i + 1, 2), ...at(i + 1, 2.9), ...at(i, 2.9));
     }
     const land = new BufferGeometry();
     land.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
@@ -139,22 +142,15 @@ export function Land({ zone, grass, snowy = false }: { zone: Zone; grass?: strin
     land.setAttribute("aLawn", new BufferAttribute(new Float32Array(lawn), 1));
     land.setIndex(idx);
     land.computeVertexNormals();
-    const foam = new BufferGeometry();
-    foam.setAttribute("position", new BufferAttribute(new Float32Array(rim), 3));
-    return { land, foam };
+    return land;
   }, [zone, grass]);
-  const surf = useRef<Mesh>(null);
-  useFrame(({ clock }) => surf.current?.scale.setScalar(1 + Math.sin(clock.elapsedTime * 0.7) * 0.006));
   const walk = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (!useStore.getState().panel) moveTarget.current = [e.point.x, e.point.z];
   };
   return (
     <group position={[zone.pos[0], 0, zone.pos[1]]}>
-      <mesh geometry={land} material={snowy ? snowyLandMat : landMat} receiveShadow onClick={walk} />
-      <mesh ref={surf} geometry={foam} position={[0, SEA_Y + 0.03, 0]} raycast={() => null}>
-        <meshBasicMaterial color="#f4fbfb" transparent opacity={0.55} depthWrite={false} />
-      </mesh>
+      <mesh geometry={land} material={snowy ? snowyLandMat : landMat} receiveShadow renderOrder={1} onClick={walk} />
     </group>
   );
 }
@@ -375,7 +371,13 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
   const lamps = lampsOf(region);
   const rnd = seeded(42 + Math.round(Math.abs(zone.pos[0]) + zone.r));
   const out: Tree[] = [];
-  for (let guard = 0; out.length < count && guard < 9000; guard++) {
+  // first the trees that belong to a landmark, turned with it
+  for (const l of LANDMARKS.filter((q) => q.region === region)) {
+    const [fx, fz] = viewDir(l);
+    for (const t of siteOf(SHAPES[l.id]).trees) out.push({ x: l.pos[0] + t.x * fz + t.z * fx, z: l.pos[1] - t.x * fx + t.z * fz, s: t.s, kind: t.kind, rot: rnd() * Math.PI * 2 });
+  }
+  const own = out.length;
+  for (let guard = 0; out.length < count + own && guard < 9000; guard++) {
     const a = rnd() * Math.PI * 2;
     const r = 13 + Math.sqrt(rnd()) * (coastR(zone, a) - 16);
     if (roads.some((q) => Math.abs(q - r) < 2.8)) continue;
@@ -390,6 +392,8 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
   }
   return out;
 }
+
+const pavingMat = ground("slabs", { vertexColors: true, color: "#cbc5b9" });
 
 /** Round paved square in the middle of a continent, with flags in its colour. */
 function Square({ zone, accent }: { zone: Zone; accent: string }) {
@@ -429,7 +433,7 @@ function Square({ zone, accent }: { zone: Zone; accent: string }) {
   }, [zone, accent]);
   return (
     <>
-      <mesh geometry={geo.floor} material={furnitureMat} receiveShadow raycast={() => null} />
+      <mesh geometry={geo.floor} material={pavingMat} receiveShadow raycast={() => null} />
       <mesh geometry={geo.props} material={furnitureMat} castShadow raycast={() => null} />
       <NearLabel at={zone.pos} y={5.4} within={46}>
         <span>{zone.emoji}</span> {zone.name}

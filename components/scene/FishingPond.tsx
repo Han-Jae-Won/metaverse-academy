@@ -9,9 +9,7 @@ import {
   BufferGeometry,
   CircleGeometry,
   Color,
-  ConeGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
   Line,
   LineBasicMaterial,
   Object3D,
@@ -28,8 +26,11 @@ import { useStore } from "@/lib/store";
 import { ROD_TIP } from "./Avatar";
 import { bake, type Part } from "./bake";
 import { FISHING_ENTRY, FISHING_POS, FISHING_RADIUS as R, seeded } from "./layout";
-import { fishGeo } from "./fishModel";
-import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
+import { fishGeo } from "./seaModels";
+import { ground } from "./materials";
+import { Undergrowth, boulder, natureMat, type Plant } from "./nature";
+import { PlaceLabel, SpotRing } from "./Plaza";
+import { water } from "./water";
 
 const flat = [-Math.PI / 2, 0, 0] as [number, number, number];
 const WATER_Y = 0.035;
@@ -39,15 +40,15 @@ const DECK_W = 7.6;
 function pondGeometry() {
   const parts: Part[] = [];
   const rnd = seeded(77);
-  parts.push({ geo: new RingGeometry(R - 0.15, R + 0.75, 56), color: "#b9a98a", at: [0, 0.028, 0], rot: flat });
   const stones = ["#8f8a80", "#a8a29a", "#7c7870", "#b5afa4"];
-  for (let i = 0; i < 46; i++) {
-    const a = (i / 46) * Math.PI * 2;
-    const x = Math.cos(a) * (R + 0.12);
-    const z = Math.sin(a) * (R + 0.12);
+  for (let i = 0; i < 62; i++) {
+    const a = (i / 62) * Math.PI * 2;
+    const off = R + 0.05 + rnd() * 0.45;
+    const x = Math.cos(a) * off;
+    const z = Math.sin(a) * off;
     if (z < 0 && Math.abs(x) < DECK_W / 2 + 0.3) continue;
-    const s = 0.3 + rnd() * 0.24;
-    parts.push({ geo: new DodecahedronGeometry(s, 0).scale(1.2, 0.62, 1), color: stones[i % 4], at: [x, s * 0.22, z], rot: [0, rnd() * 6, 0] });
+    const s = 0.16 + rnd() * rnd() * 0.42;
+    parts.push({ geo: boulder(s, i, s > 0.35 ? 2 : 1).scale(1.25, 0.7, 1), surf: "rock", color: stones[i % 4], at: [x, s * 0.22, z], rot: [0, rnd() * 6, 0] });
   }
   // deck: planks running out over the water, on dark beams
   const from = -R - 1.7;
@@ -73,18 +74,14 @@ function pondGeometry() {
   parts.push({ geo: new CylinderGeometry(0.24, 0.24, 0.02, 14), color: "#4b9fb0", at: [-3.3, 0.495, -R - 0.9] });
   parts.push({ geo: new BoxGeometry(0.62, 0.3, 0.36), color: "#b5432f", at: [3.25, 0.23, -R - 1.05], rot: [0, 0.3, 0] });
   parts.push({ geo: new BoxGeometry(0.66, 0.06, 0.4), color: "#e6ddc9", at: [3.25, 0.4, -R - 1.05], rot: [0, 0.3, 0] });
-  // reeds on the far bank, where they do not hide the float
-  for (const a of [0.12, 0.42, 1.0, 2.05, 2.62, 3.0]) {
-    for (let i = 0; i < 9; i++) {
-      const r = R - 0.55 + rnd() * 0.8;
-      const b = a + (rnd() - 0.5) * 0.22;
-      const h = 0.9 + rnd() * 0.9;
-      const lean = (rnd() - 0.5) * 0.25;
+  // bulrushes among the reeds
+  for (const a of REEDS)
+    for (let i = 0; i < 4; i++) {
+      const [r, b, h] = [R - 0.45 + rnd() * 0.6, a + (rnd() - 0.5) * 0.2, 1.1 + rnd() * 0.6];
       const at: [number, number, number] = [Math.cos(b) * r, h / 2, Math.sin(b) * r];
-      parts.push({ geo: new ConeGeometry(0.045, h, 4), color: i % 2 ? "#6f8f45" : "#5b7a3a", at, rot: [lean, 0, lean] });
-      if (i % 3 === 0) parts.push({ geo: new CylinderGeometry(0.06, 0.06, 0.3, 8), color: "#6b4426", at: [at[0], h * 0.95, at[2]] });
+      parts.push({ geo: new CylinderGeometry(0.012, 0.018, h, 5), color: "#7c8a4a", at });
+      parts.push({ geo: new CylinderGeometry(0.045, 0.045, 0.24, 8), color: "#5a3a22", at: [at[0], h * 0.95, at[2]] });
     }
-  }
   // water lilies
   for (const [x, z, s] of [
     [-3.9, 1.3, 0.55],
@@ -108,6 +105,25 @@ function pondGeometry() {
   }
   return bake(parts);
 }
+
+/** Where reeds stand on the far bank, clear of the float. */
+const REEDS = [0.12, 0.42, 1.0, 2.05, 2.62, 3.0];
+const pondMat = water({ shallow: "#4f7a5e", deep: "#1f4c4a", bed: "#857452", shelf: [0.2, 4.5], chop: 0.4, size: 0.5, pool: [FISHING_POS[0], FISHING_POS[1], R] });
+const bankMat = ground("earth", { color: "#a3875d" });
+const bankPlants: Plant[] = (() => {
+  const rnd = seeded(78);
+  const out: Plant[] = [];
+  for (const a of REEDS)
+    for (let i = 0; i < 6; i++) {
+      const [r, b] = [R - 0.5 + rnd() * 0.9, a + (rnd() - 0.5) * 0.3];
+      out.push({ x: FISHING_POS[0] + Math.cos(b) * r, z: FISHING_POS[1] + Math.sin(b) * r, s: 0.6 + rnd() * 0.45, kind: "reed" });
+    }
+  for (let i = 0; i < 9; i++) {
+    const a = 0.1 + rnd() * 2.9;
+    out.push({ x: FISHING_POS[0] + Math.cos(a) * (R + 0.8), z: FISHING_POS[1] + Math.sin(a) * (R + 0.8), s: 0.5 + rnd() * 0.3, kind: "fern" });
+  }
+  return out;
+})();
 
 const shadowGeo = new SphereGeometry(0.3, 10, 6).scale(0.5, 0.02, 1.4);
 
@@ -141,11 +157,13 @@ export function FishingPond({ lampsOn = false }: { lampsOn?: boolean }) {
   return (
     <>
       <group position={[FISHING_POS[0], 0, FISHING_POS[1]]}>
-        <mesh position={[0, WATER_Y, 0]} rotation={flat} receiveShadow raycast={() => null}>
-          <circleGeometry args={[R, 56]} />
-          <meshStandardMaterial color="#3f8f9f" roughness={0.12} metalness={0.25} />
+        <mesh position={[0, 0.024, 0]} rotation={flat} material={bankMat} receiveShadow raycast={() => null}>
+          <circleGeometry args={[R + 0.8, 56]} />
         </mesh>
-        <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+        <mesh position={[0, WATER_Y, 0]} rotation={flat} material={pondMat} receiveShadow raycast={() => null}>
+          <circleGeometry args={[R, 56]} />
+        </mesh>
+        <mesh geometry={geo} material={natureMat} castShadow receiveShadow raycast={() => null} />
         <instancedMesh ref={shadows} args={[shadowGeo, undefined, SHADOWS]} frustumCulled={false} raycast={() => null}>
           <meshBasicMaterial color="#12363f" transparent opacity={0.42} depthWrite={false} />
         </instancedMesh>
@@ -156,6 +174,7 @@ export function FishingPond({ lampsOn = false }: { lampsOn?: boolean }) {
           </PlaceLabel>
         )}
       </group>
+      <Undergrowth items={bankPlants} />
       <SpotRing at={FISHING_ENTRY} near={near} />
       {playing && <Tackle />}
     </>

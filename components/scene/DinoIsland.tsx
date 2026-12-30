@@ -2,15 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import {
-  CircleGeometry,
-  ConeGeometry,
-  CylinderGeometry,
-  IcosahedronGeometry,
-  MeshStandardMaterial,
-  SphereGeometry,
-  type Group,
-} from "three";
+import { BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type Group, type InstancedMesh } from "three";
 import { useDino } from "@/lib/dinoPlay";
 import {
   DINOBOOK_ENTRY,
@@ -28,143 +20,157 @@ import {
   type Dinosaur,
 } from "@/lib/dinosaurs";
 import { TRACK_SPOTS } from "@/lib/dinoNest";
-import { useGraphics } from "@/lib/graphics";
+import { isWebGPUActive, useGraphics } from "@/lib/graphics";
 import { useStore } from "@/lib/store";
 import { movingSolids } from "@/lib/traffic";
 import { clearOfTransit, coastR, distToSegment, zoneOf } from "@/lib/world/map";
 import { BoneGate, DinoFlowers, Footprints, Geysers, Hatchery, PachyDuel } from "./DinoExtras";
 import { Dino } from "./Dino";
+import { Grass } from "./Grass";
 import { Hubs, Land, Lanes, NearLabel } from "./Islands";
 import { Kit } from "./kit";
 import { clearOfLamps, lampsOf } from "./lampPlan";
 import { seeded } from "./layout";
-import { weathered } from "./materials";
+import { ground, painted, windTime } from "./materials";
+import { Undergrowth, boulder, natureMat, type Plant } from "./nature";
 import { SpotRing, furnitureMat } from "./Plaza";
+import { puffGeo, puffMat, putPuff } from "./puffs";
+import { buildModel } from "./shapeKit";
 import { Trees, type Tree } from "./Trees";
 import { glowMat } from "./vehicleModels";
+import { water } from "./water";
 
-const BASALT = "#3a3836";
-const BASALT_DARK = "#262423";
-const LAVA = "#f97316";
-const LAVA_CORE = "#fde047";
 const SANDSTONE = "#c29b6b";
 const BONE = "#efe8d4";
 const WOOD = "#8a5d36";
 const CANVAS = "#e8dec8";
-const FERN = "#3f6f32";
+const ROCK = "#6f6a60";
+const none = () => null;
 
-const lagoonWaterMat = weathered(
-  { color: "#2d8a86", roughness: 0.18, metalness: 0.12, transparent: true, opacity: 0.88 },
-  { scale: 4.5, strength: 0.14, tint: "#1b5e5a" },
-);
-const steamGeo = new SphereGeometry(1, 10, 8);
-const steamMat = new MeshStandardMaterial({
-  color: "#e7e5e4",
-  roughness: 1,
-  transparent: true,
-  opacity: 0.42,
-  depthWrite: false,
-});
+/** A broken cone of old lava: steep basalt above, ferns and grass creeping up its foot. */
+const VOLCANO = "M 0 0 0 13.4 21 #57504a surf=rock rough=0.85 fine=2 seed=5 sharp=1.2 crop=0.56 foot=#4f5434; M 7.4 0 4.6 5.4 4.6 #4d4742 surf=rock rough=0.6 seed=9 foot=#4f5434; M -8.2 0 3.2 4.6 3.4 #4d4742 surf=rock rough=0.6 seed=3 foot=#4f5434";
+const RIM_Y = 11.2;
+const lavaMat = (() => {
+  const m = new MeshStandardMaterial({ color: "#1c1412", roughness: 0.9, side: DoubleSide, emissive: "#ff5a14", emissiveIntensity: 1 });
+  return m;
+})();
+if (!isWebGPUActive())
+  lavaMat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uWater: { value: painted("water") }, uFlow: windTime });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vRun;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRun = uv;");
+    // a dark skin that keeps cracking open over the melt
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uWater; uniform float uFlow; varying vec2 vRun;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `float crack = texture2D(uWater, vRun * 0.27 + vec2(0.0, uFlow * 0.010)).b;
+        float heat = texture2D(uWater, vRun * 0.05 - vec2(uFlow * 0.006, 0.0)).r;
+        float open = smoothstep(0.30, 0.85, crack + (heat - 0.5) * 1.1);
+        totalEmissiveRadiance = mix(vec3(0.05, 0.006, 0.002), mix(vec3(0.9, 0.09, 0.01), vec3(1.7, 0.6, 0.10), open * open), open);`,
+      );
+  };
+const smokeMat = puffMat("#8b8580", { glow: 0.05 });
+const SMOKE = 26;
 
 function Volcano() {
-  const { solid, lava } = useMemo(() => {
+  const { body, lava } = useMemo(() => {
+    const body = buildModel(VOLCANO);
     const k = new Kit().frame(VOLCANO_POS);
-    const g = new Kit().frame(VOLCANO_POS);
-    // Layered basalt volcanic cone + broken caldera rim
-    k.pole(5.6, VOLCANO_RADIUS, 6.2, BASALT, 0, 0, 0, 18);
-    k.pole(4.1, 6.4, 4.4, BASALT_DARK, 0, 5.6, 0, 16);
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      const r = 4.1 + (i % 3) * 0.35;
-      const h = 1.2 + (i % 4) * 0.45;
-      k.add(
-        new IcosahedronGeometry(1.15, 0).scale(1.1, h, 0.95),
-        i % 2 ? BASALT : BASALT_DARK,
-        Math.cos(a) * r,
-        9.8,
-        Math.sin(a) * r,
-      );
-      // Radial basalt ridges down the slopes
-      const rr = VOLCANO_RADIUS * 0.72;
-      k.add(
-        new IcosahedronGeometry(2.2, 1).scale(1.2, 0.85, 1.5),
-        i % 2 ? "#4a4642" : BASALT,
-        Math.cos(a) * rr,
-        1.4 + (i % 3) * 0.6,
-        Math.sin(a) * rr,
-      );
+    // melt in the crater, and a stream that has found a way down the side
+    k.add(new CircleGeometry(4.6, 28).rotateX(-Math.PI / 2), "#fff", 0, RIM_Y + 0.35, 0);
+    const p = body.getAttribute("position");
+    const top = (x: number, z: number) => {
+      let [best, y] = [1e9, 0];
+      for (let i = 0; i < p.count; i++) {
+        const d = (p.getX(i) - x) ** 2 + (p.getZ(i) - z) ** 2;
+        if (d < best) [best, y] = [d, p.getY(i)];
+      }
+      return y;
+    };
+    const run: [number, number, number][] = Array.from({ length: 15 }, (_, i) => {
+      const u = i / 14;
+      const a = 2.0 + Math.sin(u * 5) * 0.12;
+      const r = 4 + u * 7;
+      const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      return [x, top(x, z) + 0.42, z];
+    });
+    const pos: number[] = [];
+    const uv: number[] = [];
+    for (let i = 0; i + 1 < run.length; i++) {
+      const w = (n: number) => 0.8 - 0.68 * (n / 14) + Math.sin(n * 1.9) * 0.1;
+      const [a, b] = [run[i], run[i + 1]];
+      const q = (at: [number, number, number], n: number, e: number) => {
+        pos.push(at[0] + e * w(n) * 0.9, at[1], at[2] + e * w(n) * 0.42);
+        uv.push(e * w(n), n * 0.8);
+      };
+      for (const [at, n, e] of [[a, i, -1], [b, i + 1, 1], [b, i + 1, -1], [a, i, -1], [a, i, 1], [b, i + 1, 1]] as const) q(at, n, e);
     }
-    // Glowing lava crater & side magma fissure
-    g.pole(3.3, 3.3, 0.25, LAVA, 0, 9.45, 0, 16);
-    g.pole(1.7, 1.7, 0.3, LAVA_CORE, 0.3, 9.5, -0.2, 12);
-    g.box(0.55, 2.8, 0.55, LAVA, -4.6, 6.8, 2.1, 0.42);
-    return { solid: k.bake(), lava: g.bake() };
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    k.add(g, "#fff");
+    return { body, lava: k.bake() };
   }, []);
 
-  const plumes = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    plumes.current?.children.forEach((p, i) => {
-      const u = (clock.elapsedTime * 0.18 + i / 8) % 1;
-      p.position.set(Math.sin(i * 1.9 + u * 3) * (0.8 + u * 2.4), 10.2 + u * 11, Math.cos(i * 2.3) * (0.8 + u * 1.8));
-      p.scale.setScalar(u > 0.85 ? (1 - u) * 14 : 1.1 + u * 2.6);
-    });
+  const plenty = useGraphics((s) => s.quality) === "high";
+  const smoke = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    const m = smoke.current;
+    if (!m) return;
+    for (let i = 0; i < m.count; i++) {
+      // rises, spreads and leans away with the wind
+      const u = (windTime.value * 0.035 + i / m.count) % 1;
+      const a = i * 2.4;
+      putPuff(m, i, Math.cos(a) * (1.6 + u * 2.6) + u * u * 9, RIM_Y + 0.4 + u * 17, Math.sin(a) * (1.6 + u * 2.4), 1.7 + u * 5.2, Math.min(1, u * 9) * (1 - u) ** 1.3 * 0.75);
+    }
+    m.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group>
-      <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
-      <mesh geometry={lava} material={glowMat} raycast={() => null} />
-      <group ref={plumes} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]}>
-        {Array.from({ length: 8 }, (_, i) => (
-          <mesh key={i} geometry={steamGeo} material={steamMat} raycast={() => null} />
-        ))}
-      </group>
-      <NearLabel at={VOLCANO_POS} y={12.4} within={56}>
+      <mesh geometry={body} material={natureMat} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} castShadow receiveShadow raycast={none} />
+      <mesh geometry={lava} material={lavaMat} raycast={none} />
+      <pointLight position={[VOLCANO_POS[0], RIM_Y + 2.5, VOLCANO_POS[1]]} color="#ff7a2e" intensity={60} distance={20} decay={2} />
+      <instancedMesh ref={smoke} key={String(plenty)} args={[puffGeo, smokeMat, plenty ? SMOKE : SMOKE / 2]} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} frustumCulled={false} raycast={none} />
+      <NearLabel at={VOLCANO_POS} y={14.4} within={56}>
         🌋 백악기 화산 분화구
       </NearLabel>
     </group>
   );
 }
 
+const lagoonMat = water({ shallow: "#5d7a4c", deep: "#2b4a3c", bed: "#8a7650", shelf: [0.6, 6], chop: 0.45, size: 0.6, pool: [LAGOON_POS[0], LAGOON_POS[1], LAGOON_RADIUS] });
+const mudMat = ground("earth", { color: "#8d7350" });
+
 function PrehistoricLagoon() {
-  const bankGeo = useMemo(() => {
+  const { bank, plants } = useMemo(() => {
     const k = new Kit().frame(LAGOON_POS);
     const rnd = seeded(909);
-    // Muddy sand shelf + riverside boulders + prehistoric cycad/fern clumps
-    k.add(new CircleGeometry(LAGOON_RADIUS + 1.8, 36).rotateX(-Math.PI / 2), "#b8a37e", 0, 0.015, 0);
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 + rnd() * 0.2;
-      const r = LAGOON_RADIUS + 0.4 + rnd() * 1.6;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (i % 3 === 0) {
-        k.add(new IcosahedronGeometry(0.75 + rnd() * 0.65, 1).scale(1.3, 0.68, 1.1), "#6d6a61", x, 0.28, z);
-      } else {
-        // Prehistoric fern rosette
-        for (let f = 0; f < 6; f++) {
-          const fa = (f / 6) * Math.PI * 2 + rnd() * 0.3;
-          const frond = new ConeGeometry(0.24, 1.35, 5)
-            .scale(0.42, 1, 1)
-            .rotateZ(0.82)
-            .rotateY(fa);
-          k.add(frond, f % 2 ? FERN : "#4d823b", x + Math.cos(fa) * 0.42, 0.42, z + Math.sin(fa) * 0.42);
-        }
-      }
+    const plants: Plant[] = [];
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2 + rnd() * 0.12;
+      const r = LAGOON_RADIUS - 0.35 + rnd() * 1.9;
+      const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      // stones gather in groups, with green between them
+      if (Math.sin(a * 5 + 1) > 0.35) {
+        const s = 0.28 + rnd() * rnd() * 1.1;
+        k.add(boulder(s, i, s > 0.6 ? 2 : 1).scale(1.25, 0.72, 1), i % 3 ? ROCK : "#857d6e", x, s * 0.18, z, "rock");
+      } else plants.push({ x: LAGOON_POS[0] + x, z: LAGOON_POS[1] + z, s: 0.7 + rnd() * 0.7, kind: rnd() < 0.6 ? "reed" : "fern" });
     }
-    return k.bake();
+    return { bank: k.bake(), plants };
   }, []);
-  const waterGeo = useMemo(() => new CircleGeometry(LAGOON_RADIUS, 40).rotateX(-Math.PI / 2), []);
 
   return (
     <group>
-      <mesh geometry={bankGeo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
-      <mesh
-        geometry={waterGeo}
-        material={lagoonWaterMat}
-        position={[LAGOON_POS[0], 0.035, LAGOON_POS[1]]}
-        receiveShadow
-        raycast={() => null}
-      />
+      <mesh geometry={bank} material={natureMat} castShadow receiveShadow raycast={none} />
+      <mesh material={mudMat} position={[LAGOON_POS[0], 0.016, LAGOON_POS[1]]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={none}>
+        <circleGeometry args={[LAGOON_RADIUS + 1.9, 48]} />
+      </mesh>
+      <mesh material={lagoonMat} position={[LAGOON_POS[0], 0.035, LAGOON_POS[1]]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={none}>
+        <circleGeometry args={[LAGOON_RADIUS, 48]} />
+      </mesh>
+      <Undergrowth items={plants} />
     </group>
   );
 }
@@ -182,7 +188,7 @@ function BaseCamp({ lampsOn }: { lampsOn: boolean }) {
         k.pole(0.08, 0.09, 2.6, WOOD, ex, 0.18, ez, 8);
       }
     }
-    k.gable(5.2, 1.05, 4.2, CANVAS, 0, 2.75, 0);
+    k.gable(5.2, 1.05, 4.2, CANVAS, 0, 2.75, 0, "plaster");
     k.box(5.26, 0.12, 4.26, "#b45309", 0, 2.72, 0);
     // Specimen research table + dinosaur skull fossil & ammonite on display
     k.box(2.4, 0.78, 1.1, "#6e4726", 0, 0.56, -0.35);
@@ -195,8 +201,11 @@ function BaseCamp({ lampsOn }: { lampsOn: boolean }) {
 
     // Sandstone fossil excavation quarry beside the tent
     k.frame(FOSSIL_ENTRY, 0.2);
-    k.box(3.1, 0.28, 2.5, SANDSTONE, 0, 0.14, -1.55);
-    k.box(2.6, 0.14, 2.0, "#a88254", 0, 0.28, -1.55);
+    k.add(new CylinderGeometry(1.75, 2.0, 0.3, 20).scale(1, 1, 0.78), SANDSTONE, 0, 0.13, -1.55, "rock");
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * Math.PI * 2;
+      if (Math.sin(a) < 0.75) k.add(boulder(0.2 + (i % 4) * 0.09, i, 1), i % 2 ? SANDSTONE : "#a8825a", Math.cos(a) * 1.95, 0.12, -1.55 + Math.sin(a) * 1.5, "rock");
+    }
     // Partially exposed fossilized vertebrae & ribs in the sandstone bed
     for (let i = -2; i <= 2; i++) {
       k.box(0.16, 0.1, 0.22, BONE, i * 0.38, 0.37, -1.55);
@@ -207,7 +216,7 @@ function BaseCamp({ lampsOn }: { lampsOn: boolean }) {
 
   return (
     <group>
-      <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <mesh geometry={solid} material={natureMat} castShadow receiveShadow raycast={() => null} />
       {lampsOn && <mesh geometry={glow} material={glowMat} raycast={() => null} />}
       <NearLabel at={DINO_CAMP_POS} y={4.4} within={46}>
         ⛺ 공룡 탐사 본부
@@ -376,8 +385,8 @@ function SoaringPteranodons({ d }: { d: Dinosaur }) {
   const flierB = useRef<Group>(null);
   const cragGeo = useMemo(() => {
     const k = new Kit().frame(d.home);
-    k.add(new IcosahedronGeometry(2.6, 1).scale(1.2, 1.5, 1.1), BASALT, 0, 1.6, 0);
-    k.add(new IcosahedronGeometry(1.7, 1).scale(1.1, 1.2, 1.0), "#57534e", 1.8, 0.9, 0.8);
+    for (const [x, z, r, tall, seed] of [[0, 0, 2.3, 1.9, 3], [1.8, 0.9, 1.5, 1.5, 8], [-1.7, 0.6, 1.3, 1.1, 5], [0.5, -1.6, 1.4, 1.3, 12], [2.6, -0.6, 0.7, 1, 2], [-2.5, 1.7, 0.6, 0.9, 6]])
+      k.add(boulder(r, seed, 3).scale(1.05, tall, 1), seed % 2 ? "#5d5852" : "#6b645a", x, r * tall * 0.42, z, "rock");
     return k.bake();
   }, [d.home]);
 
@@ -401,7 +410,7 @@ function SoaringPteranodons({ d }: { d: Dinosaur }) {
 
   return (
     <group>
-      <mesh geometry={cragGeo} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <mesh geometry={cragGeo} material={natureMat} castShadow receiveShadow raycast={() => null} />
       <group ref={flierA}>
         <Dino kind="pteranodon" seed={8} />
       </group>
@@ -415,7 +424,7 @@ function SoaringPteranodons({ d }: { d: Dinosaur }) {
 
 function PrehistoricScenery() {
   const zone = zoneOf("dino");
-  const { trees, rocks } = useMemo(() => {
+  const { trees, rocks, plants, open } = useMemo(() => {
     const rnd = seeded(6600);
     const lamps = lampsOf("dino");
     const treeList: Tree[] = [];
@@ -444,7 +453,7 @@ function PrehistoricScenery() {
 
     // Ancient conifers, palms and acacias around the island margins & valleys
     const kinds: Tree["kind"][] = ["palm", "pine", "acacia", "palm", "pine"];
-    for (let guard = 0; treeList.length < 88 && guard < 7000; guard++) {
+    for (let guard = 0; treeList.length < 110 && guard < 7000; guard++) {
       const a = rnd() * Math.PI * 2;
       const maxR = coastR(zone, a) - 8.5;
       const r = 10 + Math.sqrt(rnd()) * (maxR - 10);
@@ -456,41 +465,57 @@ function PrehistoricScenery() {
       treeList.push({ x, z, s: 0.85 + rnd() * 0.7, kind, rot: rnd() * Math.PI * 2 });
     }
 
-    // Giant prehistoric cycads, mossy boulders & fallen logs
-    let props = 0;
-    for (let guard = 0; props < 42 && guard < 4000; guard++) {
+    // boulders in groups, big one first
+    for (let guard = 0, n = 0; n < 17 && guard < 2000; guard++) {
       const a = rnd() * Math.PI * 2;
       const r = 8 + Math.sqrt(rnd()) * (coastR(zone, a) - 16);
       const x = DINO_CENTER[0] + Math.cos(a) * r;
       const z = DINO_CENTER[1] + Math.sin(a) * r;
-      if (!clear(x, z, 1.4)) continue;
-      k.frame([x, z], rnd() * Math.PI * 2);
-      if (props % 3 === 0) {
-        const s = 0.8 + rnd() * 1.1;
-        k.add(new IcosahedronGeometry(s, 1).scale(1.3, 0.75, 1.05), props % 2 ? "#6b665e" : "#524e48", 0, s * 0.42, 0);
-      } else {
-        // Prehistoric cycad trunk + crown of radiating fronds
-        const h = 0.75 + rnd() * 0.65;
-        k.pole(0.22, 0.3, h, "#6b4c32", 0, 0, 0, 8);
-        for (let f = 0; f < 8; f++) {
-          const fa = (f / 8) * Math.PI * 2;
-          const frond = new ConeGeometry(0.22, 1.45, 5)
-            .scale(0.38, 1, 1)
-            .rotateZ(0.95)
-            .rotateY(fa);
-          k.add(frond, f % 2 ? FERN : "#4d7c38", Math.cos(fa) * 0.55, h + 0.18, Math.sin(fa) * 0.55);
-        }
-      }
-      props++;
+      if (!clear(x, z, 2.4)) continue;
+      k.frame([x, z], rnd() * 6.28);
+      const s = 0.5 + rnd() * 0.7;
+      k.add(boulder(s, n, 2).scale(1.3, 0.85, 1.05), n % 2 ? ROCK : "#7d7466", 0, s * 0.3, 0, "rock");
+      for (let i = 0; i < 3; i++) k.add(boulder(s * 0.3, n * 4 + i, 1).scale(1.2, 0.8, 1), ROCK, Math.cos(i * 2 + n) * s * 1.5, s * 0.06, Math.sin(i * 2 + n) * s * 1.4, "rock");
+      n++;
     }
+    // the forest floor: ferns under the trees, cycads in the open, bushes between
+    const plants: Plant[] = [];
+    const want = 620;
+    for (let guard = 0; plants.length < want && guard < 9000; guard++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 6 + Math.sqrt(rnd()) * (coastR(zone, a) - 15);
+      const x = DINO_CENTER[0] + Math.cos(a) * r;
+      const z = DINO_CENTER[1] + Math.sin(a) * r;
+      const patch = Math.sin(x * 0.21) * Math.cos(z * 0.19) + Math.sin(x * 0.07 + z * 0.11);
+      if (patch < rnd() * 1.6 - 1 || !clear(x, z, 0.6)) continue;
+      const q = rnd();
+      plants.push({ x, z, s: 0.65 + rnd() * 0.75, kind: q < 0.13 ? "cycad" : q < 0.72 ? "fern" : "bush" });
+    }
+    // and round the foot of the volcano
+    for (let i = 0; i < 70; i++) {
+      const a = (i / 70) * Math.PI * 2 + rnd() * 0.2;
+      const r = VOLCANO_RADIUS + 0.2 + rnd() * 2.6;
+      plants.push({ x: VOLCANO_POS[0] + Math.cos(a) * r, z: VOLCANO_POS[1] + Math.sin(a) * r, s: 0.7 + rnd() * 0.8, kind: i % 5 ? "fern" : "bush" });
+    }
+    const onShore = (x: number, z: number) => Math.hypot(x - DINO_CENTER[0], z - DINO_CENTER[1]) > coastR(zone, Math.atan2(z - DINO_CENTER[1], x - DINO_CENTER[0])) - 9;
+    const open = (x: number, z: number) =>
+      !onShore(x, z) &&
+      clearOfTransit(x, z, 2) &&
+      Math.hypot(x - VOLCANO_POS[0], z - VOLCANO_POS[1]) > VOLCANO_RADIUS + 1 &&
+      Math.hypot(x - LAGOON_POS[0], z - LAGOON_POS[1]) > LAGOON_RADIUS + 2.2 &&
+      Math.hypot(x - DINO_CAMP_POS[0], z - DINO_CAMP_POS[1]) > 4 &&
+      DINO_CLEARINGS.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r) &&
+      DINO_LANES.every((line) => line.every((p, i) => !i || distToSegment(x, z, line[i - 1], p) > 1.6));
 
-    return { trees: treeList, rocks: k.bake() };
+    return { trees: treeList, rocks: k.bake(), plants, open };
   }, [zone]);
 
   return (
     <>
       <Trees items={trees} />
-      <mesh geometry={rocks} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <Undergrowth items={plants} />
+      <Grass at={DINO_CENTER} r={78} free={open} tint="#69713a" />
+      <mesh geometry={rocks} material={natureMat} castShadow receiveShadow raycast={none} />
     </>
   );
 }
@@ -502,7 +527,7 @@ export function DinoIsland({ lampsOn }: { lampsOn: boolean }) {
   const zone = zoneOf("dino");
   return (
     <group>
-      <Land zone={zone} />
+      <Land zone={zone} grass="#69713a" />
       <Lanes lines={DINO_LANES} width={2.5} />
       <Hubs zone="dino" />
       <Volcano />

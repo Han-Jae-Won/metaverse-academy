@@ -18,6 +18,8 @@ import { useStore } from "@/lib/store";
 import { COURSE_LEN, GATE_HALF, LANE_HALF } from "@/lib/swim";
 import { SEA_Y } from "./Islands";
 import { Kit } from "./kit";
+import { reefGeo } from "./seaModels";
+import { lace } from "./water";
 
 /** World-space position of the sea swimmer for Player.tsx and its chase camera. */
 export const swimPose = () => ({
@@ -31,26 +33,24 @@ export const swimPose = () => ({
 const buoyMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
 
 const redBuoyGeo = new Kit()
-  .pole(0.45, 0.56, 0.5, "#ef4444", 0, -0.15, 0, 14)
+  .pole(0.45, 0.56, 0.5, "#c23b2c", 0, -0.15, 0, 14)
   .pole(0.32, 0.45, 0.28, "#f8fafc", 0, 0.35, 0, 14)
-  .pole(0.12, 0.3, 0.52, "#ef4444", 0, 0.63, 0, 14)
+  .pole(0.12, 0.3, 0.52, "#c23b2c", 0, 0.63, 0, 14)
   .add(new SphereGeometry(0.16, 10, 8), "#facc15", 0, 1.25, 0)
   .bake();
 
 const greenBuoyGeo = new Kit()
-  .pole(0.45, 0.56, 0.5, "#10b981", 0, -0.15, 0, 14)
+  .pole(0.45, 0.56, 0.5, "#2c8a5e", 0, -0.15, 0, 14)
   .pole(0.32, 0.45, 0.28, "#f8fafc", 0, 0.35, 0, 14)
-  .pole(0.12, 0.3, 0.52, "#10b981", 0, 0.63, 0, 14)
+  .pole(0.12, 0.3, 0.52, "#2c8a5e", 0, 0.63, 0, 14)
   .add(new SphereGeometry(0.18, 10, 8), "#fef08a", 0, 1.25, 0)
   .bake();
 
-const jellyGeo = new Kit()
-  .add(new SphereGeometry(0.62, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), "#f472b6", 0, 0.12, 0)
-  .add(new SphereGeometry(0.48, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), "#fbcfe8", 0, 0.16, 0)
-  .bake();
+const jellyGeo = reefGeo("jellyfish", "#c97fa6", "#f0cfe0").scale(1.3, 1.3, 1.3);
 
 const currentGeo = new RingGeometry(0.95, 1.45, 24).rotateX(-Math.PI / 2);
-const foamGeo = new CircleGeometry(0.55, 12).rotateX(-Math.PI / 2);
+const foamGeo = new CircleGeometry(1, 14).rotateX(-Math.PI / 2);
+const foamMat = lace(0.95);
 
 function buildCourseFrame() {
   const k = new Kit();
@@ -176,16 +176,14 @@ function Course() {
         <group key={i} ref={(el) => void (hazardRefs.current[i] = el)} position={[h.x, 0, -h.z]}>
           {h.kind === "current" ? (
             <mesh geometry={currentGeo} raycast={() => null}>
-              <meshBasicMaterial color="#fde047" transparent opacity={0.8} depthWrite={false} />
+              <meshBasicMaterial color="#fde047" transparent opacity={0.45} depthWrite={false} />
             </mesh>
           ) : (
             <mesh geometry={jellyGeo} material={buoyMat} raycast={() => null} />
           )}
         </group>
       ))}
-      <instancedMesh ref={foamRef} args={[foamGeo, undefined, SPLASHES]} frustumCulled={false} raycast={() => null}>
-        <meshBasicMaterial color="#f0fdfa" transparent opacity={0.55} depthWrite={false} />
-      </instancedMesh>
+      <instancedMesh ref={foamRef} args={[foamGeo, foamMat, SPLASHES]} frustumCulled={false} raycast={() => null} />
     </group>
   );
 }

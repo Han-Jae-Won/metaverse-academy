@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, type MeshStandardMaterialParameters, type WebGLProgramParametersWithUniforms } from "three";
+import { Color, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, type MeshStandardMaterialParameters, type WebGLProgramParametersWithUniforms } from "three";
 import { isWebGPUActive } from "@/lib/graphics";
 
 /**
@@ -14,7 +14,7 @@ float fbmN(vec3 p){ return clamp(0.5 + (texture2D(uDetail, (p.xz + p.y * vec2(0.
 `;
 
 /** 0 until every painted texture has arrived, so surfaces fade from their flat colour instead of flashing black. */
-const ready = { value: 0 };
+export const ready = { value: 0 };
 let waiting = 0;
 
 /** A tiling picture from public/textures (made by scripts/textures/build.py). `slant` keeps ground sharp into the distance, but costs phones dearly. */
@@ -51,6 +51,9 @@ vec3 bumpN(vec3 n, float h, float k){
 }
 `;
 
+/** Seconds, for everything that sways or flows. Set once a frame by <Wind>. */
+export const windTime = { value: 0 };
+
 /** How far the camera stands behind the walker, or 0 in views that frame something else. Set by Player every frame. */
 export const walkerAt = { value: 0 };
 
@@ -80,6 +83,8 @@ export type WeatherOpts = {
   clear?: boolean;
   /** Show the grain of each part (boards, plaster, stone, tiles). Needs geometry from bake(). */
   detail?: boolean;
+  /** Also show masonry, glass fronts, rock, water and gilding (see surface.ts). For landmarks and big rocks. */
+  built?: boolean;
   /** world units per noise cell (bigger = larger patches) */
   scale?: number;
   /** how much the colour varies, 0..1 */
@@ -92,7 +97,7 @@ export type WeatherOpts = {
 
 export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpts = {}): T {
   if (isWebGPUActive()) return mat;
-  const { scale = 2, strength = 0.22, tint = "#5b4a3a", grime = 0, detail = false, clear = false } = opts;
+  const { scale = 2, strength = 0.22, tint = "#5b4a3a", grime = 0, detail = false, built = false, clear = false } = opts;
   const tintC = new Color(tint);
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uDetail = { value: detailTex };
@@ -120,7 +125,7 @@ export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpt
           diffuseColor.rgb *= 1.0 - g * 0.35;
         }`,
       );
-    if (detail) withDetail(shader);
+    if (detail) withDetail(shader, built);
     if (clear) {
       shader.uniforms.uWalker = walkerAt;
       shader.fragmentShader = shader.fragmentShader
@@ -129,11 +134,11 @@ export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpt
     }
   };
   // make the program cache key unique per option set
-  mat.customProgramCacheKey = () => `weather-${scale}-${strength}-${tint}-${grime}-${detail}-${clear}`;
+  mat.customProgramCacheKey = () => `weather-${scale}-${strength}-${tint}-${grime}-${detail}-${built}-${clear}`;
   return mat;
 }
 
-function withWorldPos(shader: WebGLProgramParametersWithUniforms) {
+export function withWorldPos(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorldPosN;").replace(
     "#include <worldpos_vertex>",
     `#include <worldpos_vertex>
@@ -146,24 +151,25 @@ function withWorldPos(shader: WebGLProgramParametersWithUniforms) {
 }
 
 /** Grain and relief per part, read from the `uv` and `aSurf` that bake() lays down. Colour and height share one picture. */
-function withDetail(shader: WebGLProgramParametersWithUniforms) {
+function withDetail(shader: WebGLProgramParametersWithUniforms, built: boolean) {
   shader.uniforms.uReady = ready;
+  if (built) Object.assign(shader.uniforms, { uFlow: windTime, uNight: nightGlow });
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nattribute float aSurf;\nvarying vec2 vDUv; varying float vSurf;")
     .replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
         vSurf = aSurf;
-        vDUv = uv * (aSurf < 0.5 ? 0.7 : aSurf < 1.5 ? 0.42 : aSurf < 2.5 ? 1.15 : aSurf < 3.5 ? 0.6 : aSurf < 4.5 ? 0.8 : aSurf < 5.5 ? 0.62 : 0.9);`,
+        vDUv = uv * (aSurf < 0.5 ? 0.7 : aSurf < 1.5 ? 0.42 : aSurf < 2.5 ? 1.15 : aSurf < 3.5 ? 0.6 : aSurf < 4.5 ? 0.8 : aSurf < 5.5 ? 0.62 : aSurf < 6.5 ? 0.9 : 1.0);`,
     );
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", `#include <common>\nuniform float uReady; varying vec2 vDUv; varying float vSurf;\nfloat dH; float dK;\n${BUMP}`)
+    .replace("#include <common>", `#include <common>\nuniform float uReady; varying vec2 vDUv; varying float vSurf;\nfloat dH; float dK;\n${BUMP}${built ? BUILT_COMMON : ""}`)
     .replace(
       "#include <color_fragment>",
       `#include <color_fragment>
         {
-          vec4 d = texture2D(uDetail, vDUv);
           int s = int(vSurf + 0.5);
+          vec4 d = texture2D(uDetail, s > 6 ? vDUv * 0.55 : vDUv);
           float amp = 0.10;
           dH = d.r; dK = 0.012;
           if (s == 1) { amp = 0.16; dK = 0.016; }
@@ -172,6 +178,7 @@ function withDetail(shader: WebGLProgramParametersWithUniforms) {
           else if (s == 4) { dH = d.b; amp = 0.18; dK = 0.004; }
           else if (s == 5) { dH = d.a; amp = 1.1; dK = 0.10; }
           else if (s == 6) { dH = d.b; amp = 0.9; dK = 0.05; }
+          ${built ? BUILT_COLOR : ""}
           // from afar the relief is finer than a pixel and would only glitter
           dK *= uReady * (1.0 - smoothstep(7.0, 26.0, length(vViewPosition)) * (s == 5 ? 0.5 : 1.0));
           // plain colours in bright paint look like plastic, so real pigment is a little duller
@@ -183,13 +190,79 @@ function withDetail(shader: WebGLProgramParametersWithUniforms) {
           diffuseColor.rgb *= 1.0 - 0.13 * smoothstep(0.50, 0.75, run);
         }`,
     )
-    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (vSurf > 3.5 && vSurf < 4.5 ? -0.22 : 0.12) + (0.5 - dH) * 0.2, 0.05, 1.0);")
+    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (vSurf > 3.5 && vSurf < 4.5 ? -0.22 : 0.12) + (0.5 - dH) * 0.2, 0.05, 1.0);" + (built ? "\nif (bRough >= 0.0) roughnessFactor = bRough;" : ""))
+    .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>" + (built ? "\nmetalnessFactor = max(metalnessFactor, bMetal);" : ""))
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + (built ? "\ntotalEmissiveRadiance += bGlow;" : ""))
     .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = bumpN(normal, dH, dK);");
 }
+
+/** 0 by day, 1 once the lamps are lit: windows of landmarks glow. Set by World. */
+export const nightGlow = { value: 0 };
+
+const BUILT_COMMON = /* glsl */ `
+uniform float uFlow; uniform float uNight;
+float bRough = -1.0; float bMetal = 0.0; vec3 bGlow = vec3(0.0);
+float hashB(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+`;
+const BUILT_COLOR = /* glsl */ `
+          float away = length(vViewPosition);
+          if (s == 7) {
+            // courses of cut stone
+            vec2 b = vDUv / vec2(0.92, 0.40);
+            b.x += 0.5 * mod(floor(b.y), 2.0) + 0.13 * hashB(vec2(floor(b.y), 3.0));
+            vec2 f = fract(b);
+            float gap = min(min(f.x, 1.0 - f.x) * 0.92, min(f.y, 1.0 - f.y) * 0.40);
+            float joint = mix(smoothstep(0.004, 0.034, gap), 0.93, smoothstep(14.0, 46.0, away));
+            float tone = hashB(floor(b));
+            diffuseColor.rgb *= (0.82 + 0.30 * tone) * mix(0.55, 1.0, joint);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 0.98, 0.86), hashB(floor(b) + 7.0));
+            dH = d.b * 0.5 + joint * 0.55; dK = 0.045; amp = 0.55;
+          } else if (s == 8) {
+            // a curtain wall: panes between thin mullions, each hung a hair differently
+            vec2 b = vDUv / vec2(0.44, 0.36);
+            vec2 f = fract(b);
+            float line = min(min(f.x, 1.0 - f.x) * 0.44, min(f.y, 1.0 - f.y) * 0.36);
+            float glassy = mix(smoothstep(0.012, 0.03, line), 0.85, smoothstep(20.0, 70.0, away));
+            float id = hashB(floor(b));
+            diffuseColor.rgb = mix(diffuseColor.rgb * 1.25, diffuseColor.rgb * (0.42 + 0.34 * id), glassy);
+            bRough = mix(0.5, 0.10 + 0.1 * id, glassy); bMetal = 0.75;
+            bGlow = vec3(1.0, 0.72, 0.38) * step(0.70, id) * glassy * uNight * (0.12 + 0.34 * hashB(floor(b) + 3.0));
+            dH = 0.5; dK = 0.0;
+          } else if (s == 9) {
+            // weathered rock: layers, cracks where the cloud picture crosses a level, and lichen
+            float big = texture2D(uDetail, vDUv * 0.11, 1.0).r;
+            float mid = texture2D(uDetail, vDUv * 0.29 + 0.37, 1.0).r;
+            float layer = texture2D(uDetail, vec2((vWorldPosN.x + vWorldPosN.z) * 0.03, vWorldPosN.y * 0.33), 1.0).r;
+            float crack = min(smoothstep(0.0, 0.045, abs(mid - 0.55)), 0.35 + smoothstep(0.0, 0.06, abs(big - 0.60)));
+            diffuseColor.rgb *= (0.90 + 0.14 * min(crack, 1.0)) * (0.66 + 0.6 * layer) * (0.80 + 0.42 * mid);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 1.0, 0.80), smoothstep(0.5, 0.8, big));
+            dH = texture2D(uDetail, vDUv * 0.31, 1.2).b * 0.5 + mid * 0.5; dK = 0.12; amp = 0.4;
+          } else if (s == 10) {
+            vec2 w = vWorldPosN.xz * 0.23;
+            float n1 = texture2D(uDetail, w + vec2(uFlow * 0.012, uFlow * 0.009), 2.0).r;
+            float n2 = texture2D(uDetail, w * 1.7 - vec2(uFlow * 0.015, 0.0), 2.0).r;
+            dH = n1 + n2; dK = 0.16; amp = 0.12; bRough = 0.06;
+          } else if (s == 11) {
+            // falling water, in ropes that thin and thicken
+            float fall = texture2D(uDetail, vec2(vDUv.x * 0.9, vDUv.y * 0.10 + uFlow * 0.24)).b;
+            float rope = texture2D(uDetail, vec2(vDUv.x * 0.35, vDUv.y * 0.03 + uFlow * 0.07)).r;
+            diffuseColor.rgb = mix(vec3(0.30, 0.50, 0.56), diffuseColor.rgb, smoothstep(0.30, 0.62, fall * 0.6 + rope * 0.5));
+            dH = fall; dK = 0.05; amp = 0.1; bRough = 0.35;
+          } else if (s == 12) {
+            bMetal = 0.85; bRough = 0.32 + 0.2 * d.b; dH = d.b; dK = 0.010; amp = 0.25;
+            bGlow = diffuseColor.rgb * 0.10;
+          } else if (s == 13) {
+            bRough = 0.08; bMetal = 0.4; dH = 0.5; dK = 0.0;
+            float id = hashB(floor(vWorldPosN.xz * 1.3 + vWorldPosN.y * vec2(1.7, 2.3)));
+            bGlow = vec3(1.0, 0.68, 0.34) * step(0.35, id) * uNight * 0.55;
+          }`;
 
 /** Shared material for anything made with bake(): each part shows its own grain. */
 export const grained = (params: MeshStandardMaterialParameters = {}, opts: WeatherOpts = {}) =>
   weathered({ vertexColors: true, roughness: 0.75, ...params }, { scale: 1.6, strength: 0.07, tint: "#8a8072", grime: 0.3, detail: true, ...opts });
+
+/** grained() that also knows masonry, glass, rock, water and gold. Double-sided, for thin roofs and open arches. */
+export const builtMat = (params: MeshStandardMaterialParameters = {}, opts: WeatherOpts = {}) => grained({ roughness: 0.82, envMapIntensity: 1.1, side: DoubleSide, ...params }, { built: true, grime: 0.5, ...opts });
 
 // ── ground ───────────────────────────────────────────────────────────────
 const grassTex = painted("grass", true, 4);
@@ -213,10 +286,11 @@ vec3 snowed(vec3 c, float cover){ return mix(c, vec3(0.80, 0.85, 0.92), cover); 
 /**
  * Real-looking ground, laid flat over world x and z.
  * - lawn: grass thinning into bare earth; where the vertex colour is sand (`aLawn` 0) it is a beach
+ * - turf: the same, but mown and watered, so without bare patches
  * - earth: trodden footpath
  * - slabs: flagstones
  */
-export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMaterialParameters = {}, snow = 0) {
+export function ground(kind: "lawn" | "turf" | "earth" | "slabs", params: MeshStandardMaterialParameters = {}, snow = 0) {
   const mat = new MeshStandardMaterial({ roughness: 1, ...params });
   if (isWebGPUActive()) return mat;
   mat.onBeforeCompile = (shader) => {
@@ -230,7 +304,8 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
       uSnow: { value: snow },
     });
     withWorldPos(shader);
-    if (kind === "lawn")
+    const lawn = kind === "lawn" || kind === "turf";
+    if (lawn)
       shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aLawn; varying float vLawn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLawn = aLawn;");
     const paint = {
       lawn: `
@@ -245,8 +320,8 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
         vec3 soil = texture2D(uEarth, g / 4.2).rgb;
         vec3 tint = diffuseColor.rgb;
         // dry and lush patches
-        vec3 turf = tint * mix(vec3(1.0), grass, 0.85) * mix(vec3(1.18, 1.04, 0.74), vec3(0.78, 0.92, 0.82), smoothstep(0.3, 0.66, big));
-        float bare = smoothstep(0.60, 0.74, mid * 0.75 + (1.0 - big) * 0.32) * 0.8;
+        vec3 turf = tint * mix(vec3(1.0), grass, 0.85) * mix(vec3(1.18, 1.04, 0.74), vec3(0.78, 0.92, 0.82), ${kind === "turf" ? "0.45 + 0.3 * big" : "smoothstep(0.3, 0.66, big)"});
+        float bare = ${kind === "turf" ? "0.0" : "smoothstep(0.60, 0.74, mid * 0.75 + (1.0 - big) * 0.32) * 0.8"};
         vec3 sand = tint * mix(vec3(1.0), soil / vec3(0.418, 0.309, 0.18), 0.7);
         vec3 c = mix(sand, mix(turf, soil * 0.8, bare), vLawn);
         float cover = uSnow * vLawn * (1.0 - 0.75 * smoothstep(0.60, 0.72, mid + 0.18 * grass.g * 0.3));
@@ -273,9 +348,9 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
         gN = groundN(g / 4.6, vec3(0.0, 0.0, 1.0), 4.6);
         // worn faces catch the low sun
         gRough = 0.62 + 0.3 * mid;`,
-    }[kind];
+    }[kind === "turf" ? "lawn" : kind];
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${NOISE.replace("varying vec3 vWorldPosN;", "")}\n${GROUND_COMMON}\nuniform sampler2D uGrass; uniform sampler2D uEarth; uniform sampler2D uSlab; vec3 gN; float gRough = 1.0;${kind === "lawn" ? " varying float vLawn;" : ""}`)
+      .replace("#include <common>", `#include <common>\n${NOISE.replace("varying vec3 vWorldPosN;", "")}\n${GROUND_COMMON}\nuniform sampler2D uGrass; uniform sampler2D uEarth; uniform sampler2D uSlab; vec3 gN; float gRough = 1.0;${lawn ? " varying float vLawn;" : ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n{${paint}\n}`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = min(roughnessFactor, gRough);")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nif (uReady > 0.5) normal = normalize(normal + (viewMatrix * vec4(gN - vec3(0.0, 1.0, 0.0), 0.0)).xyz);");

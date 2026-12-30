@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Color, type Group } from "three";
@@ -13,6 +13,7 @@ import { trip } from "./Trip";
 import { myPos } from "@/lib/multiplayer";
 import { Npcs } from "./Npcs";
 import { AnimalNpcs } from "./AnimalNpcs";
+import { nightGlow } from "./materials";
 import { LighthouseBeam, Villagers } from "./Villagers";
 import { Landmarks } from "./Landmarks";
 import { Treasures } from "./Treasures";
@@ -72,6 +73,9 @@ import { POND, POND_ENTRY, STONE_RING } from "@/lib/mindGarden";
 
 export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean }) {
   useWindowLights(lampsOn);
+  useEffect(() => {
+    nightGlow.value = lampsOn ? 1 : 0;
+  }, [lampsOn]);
   const tone = useStore((s) => s.bodyColor);
   return (
     <>
