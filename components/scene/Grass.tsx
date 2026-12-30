@@ -44,8 +44,9 @@ const tuftGeo = (() => {
 })();
 const tuftMat = foliage({ sway: 0.09, fade: [17, 27] });
 
+const ORIGIN = [0, 0] as const;
 /** Tufts of longer grass on open lawn. Only the tiles round the camera are drawn, and tufts shrink away with distance. */
-export function Grass({ free, tint, snowy = false, r = 58 }: { free: (x: number, z: number) => boolean; tint: string; snowy?: boolean; r?: number }) {
+export function Grass({ free, tint, snowy = false, r = 58, at = ORIGIN }: { free: (x: number, z: number) => boolean; tint: string; snowy?: boolean; r?: number; at?: readonly [number, number] }) {
   const lite = useGraphics((s) => s.quality) === "low";
   const lean = useGraphics((s) => s.lean);
   const tiles = useMemo(() => {
@@ -55,8 +56,8 @@ export function Grass({ free, tint, snowy = false, r = 58 }: { free: (x: number,
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2;
       const d = Math.sqrt(rnd()) * r;
-      const x = Math.cos(a) * d;
-      const z = Math.sin(a) * d;
+      const x = at[0] + Math.cos(a) * d;
+      const z = at[1] + Math.sin(a) * d;
       // grass grows in patches
       if (Math.sin(x * 0.7) * Math.cos(z * 0.6) + Math.sin(x * 0.23 + z * 0.31) < rnd() * 1.6 - 0.9) continue;
       if (!free(x, z)) continue;
@@ -66,7 +67,7 @@ export function Grass({ free, tint, snowy = false, r = 58 }: { free: (x: number,
       else map.set(k, [x, z]);
     }
     return [...map.entries()];
-  }, [free, lite, snowy, r]);
+  }, [free, lite, snowy, r, at]);
   if (lean) return null;
   return tiles.map(([k, at], i) => <Tile key={k} at={at} seed={i} tint={tint} snowy={snowy} />);
 }

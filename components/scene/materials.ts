@@ -14,7 +14,7 @@ float fbmN(vec3 p){ return clamp(0.5 + (texture2D(uDetail, (p.xz + p.y * vec2(0.
 `;
 
 /** 0 until every painted texture has arrived, so surfaces fade from their flat colour instead of flashing black. */
-const ready = { value: 0 };
+export const ready = { value: 0 };
 let waiting = 0;
 
 /** A tiling picture from public/textures (made by scripts/textures/build.py). `slant` keeps ground sharp into the distance, but costs phones dearly. */
@@ -138,7 +138,7 @@ export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpt
   return mat;
 }
 
-function withWorldPos(shader: WebGLProgramParametersWithUniforms) {
+export function withWorldPos(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorldPosN;").replace(
     "#include <worldpos_vertex>",
     `#include <worldpos_vertex>
@@ -286,10 +286,11 @@ vec3 snowed(vec3 c, float cover){ return mix(c, vec3(0.80, 0.85, 0.92), cover); 
 /**
  * Real-looking ground, laid flat over world x and z.
  * - lawn: grass thinning into bare earth; where the vertex colour is sand (`aLawn` 0) it is a beach
+ * - turf: the same, but mown and watered, so without bare patches
  * - earth: trodden footpath
  * - slabs: flagstones
  */
-export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMaterialParameters = {}, snow = 0) {
+export function ground(kind: "lawn" | "turf" | "earth" | "slabs", params: MeshStandardMaterialParameters = {}, snow = 0) {
   const mat = new MeshStandardMaterial({ roughness: 1, ...params });
   if (isWebGPUActive()) return mat;
   mat.onBeforeCompile = (shader) => {
@@ -303,7 +304,8 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
       uSnow: { value: snow },
     });
     withWorldPos(shader);
-    if (kind === "lawn")
+    const lawn = kind === "lawn" || kind === "turf";
+    if (lawn)
       shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aLawn; varying float vLawn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLawn = aLawn;");
     const paint = {
       lawn: `
@@ -318,8 +320,8 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
         vec3 soil = texture2D(uEarth, g / 4.2).rgb;
         vec3 tint = diffuseColor.rgb;
         // dry and lush patches
-        vec3 turf = tint * mix(vec3(1.0), grass, 0.85) * mix(vec3(1.18, 1.04, 0.74), vec3(0.78, 0.92, 0.82), smoothstep(0.3, 0.66, big));
-        float bare = smoothstep(0.60, 0.74, mid * 0.75 + (1.0 - big) * 0.32) * 0.8;
+        vec3 turf = tint * mix(vec3(1.0), grass, 0.85) * mix(vec3(1.18, 1.04, 0.74), vec3(0.78, 0.92, 0.82), ${kind === "turf" ? "0.45 + 0.3 * big" : "smoothstep(0.3, 0.66, big)"});
+        float bare = ${kind === "turf" ? "0.0" : "smoothstep(0.60, 0.74, mid * 0.75 + (1.0 - big) * 0.32) * 0.8"};
         vec3 sand = tint * mix(vec3(1.0), soil / vec3(0.418, 0.309, 0.18), 0.7);
         vec3 c = mix(sand, mix(turf, soil * 0.8, bare), vLawn);
         float cover = uSnow * vLawn * (1.0 - 0.75 * smoothstep(0.60, 0.72, mid + 0.18 * grass.g * 0.3));
@@ -346,9 +348,9 @@ export function ground(kind: "lawn" | "earth" | "slabs", params: MeshStandardMat
         gN = groundN(g / 4.6, vec3(0.0, 0.0, 1.0), 4.6);
         // worn faces catch the low sun
         gRough = 0.62 + 0.3 * mid;`,
-    }[kind];
+    }[kind === "turf" ? "lawn" : kind];
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${NOISE.replace("varying vec3 vWorldPosN;", "")}\n${GROUND_COMMON}\nuniform sampler2D uGrass; uniform sampler2D uEarth; uniform sampler2D uSlab; vec3 gN; float gRough = 1.0;${kind === "lawn" ? " varying float vLawn;" : ""}`)
+      .replace("#include <common>", `#include <common>\n${NOISE.replace("varying vec3 vWorldPosN;", "")}\n${GROUND_COMMON}\nuniform sampler2D uGrass; uniform sampler2D uEarth; uniform sampler2D uSlab; vec3 gN; float gRough = 1.0;${lawn ? " varying float vLawn;" : ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n{${paint}\n}`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = min(roughnessFactor, gRough);")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nif (uReady > 0.5) normal = normalize(normal + (viewMatrix * vec4(gN - vec3(0.0, 1.0, 0.0), 0.0)).xyz);");

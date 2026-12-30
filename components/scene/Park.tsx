@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { CircleGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, type Group, type Mesh } from "three";
+import { BufferAttribute, CircleGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, type Group, type Mesh } from "three";
 import { GREEN_R, HALF_FAIRWAY, HALF_HOLE, HOLES, cupOf, offLine, teeOf } from "@/lib/golf";
 import {
   CLUBHOUSE,
@@ -29,13 +29,18 @@ import { myPos } from "@/lib/multiplayer";
 import { today, useStore } from "@/lib/store";
 import { BRIDGE, coastR, distToSegment, zoneOf, type Vec2 } from "@/lib/world/map";
 import { bake, type Part } from "./bake";
+import { boughMat } from "./foliage";
 import { GolfBall } from "./GolfBall";
+import { Grass } from "./Grass";
 import { Lanes, Land, NearLabel } from "./Islands";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { ground } from "./materials";
+import { boulder, hedge, natureMat } from "./nature";
 import { SpotRing, furnitureMat } from "./Plaza";
 import { moveTarget } from "./Player";
 import { Trees, type Tree, type TreeKind } from "./Trees";
+import { water } from "./water";
 
 const WHITE = "#f8f3e9";
 const METAL = "#2a333b";
@@ -60,7 +65,22 @@ export function Park({ lampsOn }: { lampsOn: boolean }) {
       <Maze />
       <Trampolines />
       <Trees items={trees} />
+      <Grass at={PARK} r={62} free={rough} tint="#7fa84f" />
     </>
+  );
+}
+
+/** Where the grass is left to grow. */
+function rough(x: number, z: number) {
+  const [lx, lz] = [x - PARK[0], z - PARK[1]];
+  return (
+    Math.hypot(lx, lz) < coastR(zoneOf("park"), Math.atan2(lz, lx)) - 9 &&
+    HOLES.every((h) => offLine(h, [lx, lz]) > HALF_HOLE - 0.3) &&
+    PARK_LANES.every((l) => l.every((p, i) => !i || distToSegment(x, z, l[i - 1], p) > 1.6)) &&
+    (Math.abs(x - PITCH.pos[0]) > PITCH.halfX + 1.6 || Math.abs(z - PITCH.pos[1]) > PITCH.halfZ + 0.8) &&
+    (Math.abs(x - MAZE[0]) > 9.6 || Math.abs(z - MAZE[1]) > 9.6) &&
+    TRAMPOLINES.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > TRAMPOLINE_R + 0.2) &&
+    (Math.abs(x - CLUBHOUSE.pos[0]) > CLUBHOUSE.w / 2 + 1 || Math.abs(z - CLUBHOUSE.pos[1]) > CLUBHOUSE.d / 2 + 2.4)
   );
 }
 
@@ -101,7 +121,10 @@ export function Bridge() {
 
 // ── golf course ──────────────────────────────────────────────────────────
 function courseGeometry() {
-  const lawn: Part[] = [];
+  const turf: Part[] = [];
+  const sand: Part[] = [];
+  const marks: Part[] = [];
+  let lawn = turf;
   const disc = (x: number, z: number, r: number, color: string, y: number) => lawn.push({ geo: new CircleGeometry(r, 36), color, at: [PARK[0] + x, y, PARK[1] + z], rot: flat });
   const strip = (a: Vec2, b: Vec2, w: number, color: string, y: number, cap = true) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -112,18 +135,20 @@ function courseGeometry() {
   HOLES.forEach((h, n) => {
     for (let i = 1; i < h.line.length; i++) {
       const [a, b] = [h.line[i - 1], h.line[i]];
-      strip(a, b, HALF_HOLE * 2, "#6b9640", 0.013);
-      strip(a, b, HALF_FAIRWAY * 2, "#8dbb52", 0.019);
+      strip(a, b, HALF_HOLE * 2, "#6d8a42", 0.013);
+      strip(a, b, HALF_FAIRWAY * 2, "#84a94e", 0.019);
       // mowing stripes
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const at = (d: number): Vec2 => [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len];
-      for (let d = 1.5; d + 1.5 < len; d += 3) strip(at(d), at(d + 1.5), HALF_FAIRWAY * 2, "#9ac75e", 0.023, false);
+      for (let d = 1.5; d + 1.5 < len; d += 3) strip(at(d), at(d + 1.5), HALF_FAIRWAY * 2, "#92b85a", 0.023, false);
     }
     const [cx, cz] = cupOf(h);
-    disc(cx, cz, GREEN_R + 0.25, "#79a848", 0.027);
-    disc(cx, cz, GREEN_R, "#a9d672", 0.031);
+    disc(cx, cz, GREEN_R + 0.25, "#769c48", 0.027);
+    disc(cx, cz, GREEN_R, "#9cc266", 0.031);
+    lawn = marks;
     disc(cx, cz, 0.4, "#f6f2e4", 0.036);
     disc(cx, cz, 0.33, "#1c241d", 0.04);
+    lawn = turf;
     if (h.slope) {
       // arrows on the green point down the slope
       const yaw = Math.atan2(h.slope[0], h.slope[1]);
@@ -135,19 +160,20 @@ function courseGeometry() {
           rot: [0, yaw, 0],
         });
     }
+    lawn = sand;
     for (const [x, z, r] of h.sand ?? []) {
-      disc(x, z, r + 0.16, "#cdb98a", 0.035);
-      disc(x, z, r, "#ecdcae", 0.039);
+      // a raked bowl with a lip of turf round it
+      for (const [f, tone, y] of [[1.12, "#b9a272", 0.035], [1, "#e6d3a2", 0.039]] as const) sand.push({ geo: wobbly(r * f, x + z), color: tone, at: [PARK[0] + x, y, PARK[1] + z] });
     }
     for (const [x, z, r] of h.water ?? []) {
-      disc(x, z, r + 0.2, "#b9a98a", 0.035);
-      disc(x, z, r, "#4b9fb4", 0.039);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        k.frame(world([x + Math.cos(a) * (r + 0.15), z + Math.sin(a) * (r + 0.15)]), a);
-        k.add(new IcosahedronGeometry(0.2 + (i % 3) * 0.05, 0), i % 2 ? "#a8a29a" : "#8f8a80", 0, 0.05, 0);
+      disc(x, z, r + 0.45, "#a08a62", 0.035);
+      for (let i = 0; i < 15; i++) {
+        const a = (i / 15) * Math.PI * 2 + (i % 4) * 0.08;
+        k.frame(world([x + Math.cos(a) * (r + 0.12), z + Math.sin(a) * (r + 0.12)]), a);
+        k.add(boulder(0.16 + (i % 4) * 0.06, i + n, 1).scale(1.2, 0.75, 1), i % 2 ? "#a19a8c" : "#7f786c", 0, 0.05, 0, "rock");
       }
     }
+    lawn = turf;
     // tee: mat, markers and a number post
     const [tx, tz] = teeOf(h);
     const yaw = Math.atan2(h.line[1][0] - tx, h.line[1][1] - tz);
@@ -173,18 +199,46 @@ function courseGeometry() {
         }
     }
   });
-  return [bake(lawn), k.bake()] as const;
+  return [soil(turf, 1), soil(sand, 0), bake(marks), k.bake()] as const;
 }
+
+/** A flat patch with an uneven edge. */
+function wobbly(r: number, seed: number) {
+  const g = new CircleGeometry(r, 40).rotateX(-Math.PI / 2);
+  const p = g.getAttribute("position");
+  for (let i = 1; i < p.count; i++) {
+    const a = Math.atan2(p.getZ(i), p.getX(i));
+    const f = 0.95 + 0.07 * Math.sin(a * 3 + seed) + 0.04 * Math.sin(a * 5 - seed);
+    p.setXYZ(i, p.getX(i) * f, 0, p.getZ(i) * f);
+  }
+  return g;
+}
+
+/** Ground for turfMat: `grassy` 1 for mown grass, 0 for sand. */
+function soil(parts: Part[], grassy: number) {
+  const g = bake(parts);
+  g.setAttribute("aLawn", new BufferAttribute(new Float32Array(g.getAttribute("position").count).fill(grassy), 1));
+  return g;
+}
+const turfMat = ground("turf", { vertexColors: true });
+const POOLS = HOLES.flatMap((h) => h.water ?? []).map(([x, z, r]) => ({ at: [PARK[0] + x, 0.045, PARK[1] + z] as [number, number, number], r, mat: water({ shallow: "#5a8a72", deep: "#24555c", bed: "#97845a", shelf: [0.2, r * 0.9], chop: 0.4, size: 0.4, pool: [PARK[0] + x, PARK[1] + z, r] }) }));
 const FLAG: Record<number, string> = { 3: "#e9b44c", 4: "#d6504f", 5: "#3f6fb0" };
 const lawnMat = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
 
 function Course() {
-  const [lawn, props] = useMemo(courseGeometry, []);
+  const [turf, sand, marks, props] = useMemo(courseGeometry, []);
   const playing = useStore((s) => isGolf(s.panel));
   return (
     <>
-      <mesh geometry={lawn} material={lawnMat} receiveShadow raycast={noHit} />
-      <mesh geometry={props} material={furnitureMat} castShadow raycast={noHit} />
+      <mesh geometry={turf} material={turfMat} receiveShadow raycast={noHit} />
+      <mesh geometry={sand} material={turfMat} receiveShadow raycast={noHit} />
+      <mesh geometry={marks} material={lawnMat} receiveShadow raycast={noHit} />
+      {POOLS.map((p, i) => (
+        <mesh key={i} position={p.at} rotation={flat} material={p.mat} receiveShadow raycast={noHit}>
+          <circleGeometry args={[p.r, 40]} />
+        </mesh>
+      ))}
+      <mesh geometry={props} material={natureMat} castShadow raycast={noHit} />
       {!playing && HOLES.map((h, i) => (
         <NearLabel key={i} at={world(cupOf(h))} y={3.7} within={26} scale={20}>
           {i + 1}번 홀
@@ -262,10 +316,13 @@ const ballGeo = (() => {
 function Pitch() {
   const [px, pz] = PITCH.pos;
   const { halfX, halfZ, goalHalf } = PITCH;
-  const [ground, props, keeper] = useMemo(() => {
-    const g: Part[] = [];
+  const [grass, lines, props, keeper] = useMemo(() => {
+    const mown: Part[] = [];
+    const chalk: Part[] = [];
+    let g = mown;
     const rect = (x: number, z: number, w: number, d: number, color: string, y: number) => g.push({ geo: new PlaneGeometry(w, d).rotateX(-Math.PI / 2), color, at: [x, y, z] });
-    for (let i = 0; i < 10; i++) rect(-halfX + (i + 0.5) * 2, 0, 2, halfZ * 2, i % 2 ? "#5f9a45" : "#6ca84f", 0.016);
+    for (let i = 0; i < 10; i++) rect(-halfX + (i + 0.5) * 2, 0, 2, halfZ * 2, i % 2 ? "#6a9142" : "#80a850", 0.016);
+    g = chalk;
     const line = (x: number, z: number, w: number, d: number) => rect(x, z, w, d, "#f4f7ee", 0.024);
     for (const e of [-1, 1]) {
       line(0, e * halfZ, halfX * 2, 0.14);
@@ -292,7 +349,7 @@ function Pitch() {
       k.box(halfX * 2, 0.07, 0.07, OAK, 0, 0.45, e * (halfZ + 0.35));
     }
     const body = (tone: string) => new Kit().box(0.22, 1.25, KEEPER_HALF * 2, tone, 0, 0.72, 0).add(new SphereGeometry(0.3, 14, 10), "#ffe4c4", 0, 1.6, 0).box(0.26, 0.24, KEEPER_HALF * 2 + 0.5, WHITE, 0, 1.12, 0).box(0.5, 0.1, 0.7, METAL, 0, 0.06, 0).bake();
-    return [bake(g), k.bake(), [body("#d6504f"), body("#3f6fb0")]];
+    return [soil(mown, 1), bake(chalk), k.bake(), [body("#d6504f"), body("#3f6fb0")]];
   }, [halfX, halfZ, goalHalf]);
 
   const mesh = useRef<Mesh>(null);
@@ -352,7 +409,8 @@ function Pitch() {
   });
   return (
     <group position={[px, 0, pz]}>
-      <mesh geometry={ground} material={lawnMat} receiveShadow raycast={noHit} />
+      <mesh geometry={grass} material={turfMat} receiveShadow raycast={noHit} />
+      <mesh geometry={lines} material={lawnMat} receiveShadow raycast={noHit} />
       <mesh geometry={props} material={furnitureMat} castShadow raycast={noHit} />
       <group ref={men}>
         {[-1, 1].map((e, i) => (
@@ -371,21 +429,17 @@ function Pitch() {
 
 // ── maze ─────────────────────────────────────────────────────────────────
 const HEDGE = 1.35;
+const gravelMat = ground("earth", { color: "#c9b993" });
 function Maze() {
   const day = today();
-  const geo = useMemo(() => {
+  const [geo, leaves] = useMemo(() => {
     const k = new Kit();
-    const rnd = seeded(91);
-    for (const [x0, x1, z0, z1] of mazeWalls(day)) {
-      const w = x1 - x0;
-      const d = z1 - z0;
+    const walls = mazeWalls(day);
+    for (const [x0, x1, z0, z1] of walls) {
+      // the dark inside of the hedge
       k.frame([(x0 + x1) / 2, (z0 + z1) / 2]);
-      k.box(w, HEDGE, d, "#4f7d3a", 0, HEDGE / 2);
-      k.box(w + 0.05, 0.14, d + 0.05, "#6a9b4a", 0, HEDGE);
-      for (let i = 0; i < Math.max(w, d) * 1.3; i++) k.add(new IcosahedronGeometry(0.09, 0), ["#e58fb1", "#f7f2e6", "#7fb055"][i % 3], (rnd() - 0.5) * w, HEDGE + 0.06, (rnd() - 0.5) * d);
+      k.box(x1 - x0 - 0.12, HEDGE - 0.08, z1 - z0 - 0.12, "#26361b", 0, HEDGE / 2 - 0.04);
     }
-    // sandy floor, and an arch at either end
-    k.frame(MAZE).box(18.4, 0.03, 18.4, "#dccfae", 0, 0.005);
     for (const [at, yaw, tone] of [
       [MAZE_IN, Math.PI / 2, "#2f7f79"],
       [MAZE_OUT, 0, "#c8553d"],
@@ -395,7 +449,7 @@ function Maze() {
       k.box(2.7, 0.5, 0.16, tone, 0, 2.9, 0);
       k.box(2.9, 0.1, 0.3, WHITE, 0, 3.2, 0);
     }
-    return k.bake();
+    return [k.bake(), hedge(walls, HEDGE)];
   }, [day]);
   const started = useRef<number | null>(null);
   const before = useRef<Vec2>([0, 0]);
@@ -421,6 +475,11 @@ function Maze() {
   return (
     <>
       <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={noHit} />
+      <mesh geometry={leaves} material={boughMat} castShadow receiveShadow raycast={noHit} />
+      {/* raked gravel between the hedges */}
+      <mesh position={[MAZE[0], 0.018, MAZE[1]]} rotation={flat} material={gravelMat} receiveShadow raycast={noHit}>
+        <planeGeometry args={[18.4, 18.4]} />
+      </mesh>
       <NearLabel at={MAZE_IN} y={4.3} within={44}>
         <span>🌿</span> 오늘의 미로
       </NearLabel>

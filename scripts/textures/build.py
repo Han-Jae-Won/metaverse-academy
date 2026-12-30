@@ -363,6 +363,43 @@ def leaves(cell=512):
     return out
 
 
+def water(n=512):
+    """Slopes of a rippled water surface (R and G) and lacy foam (B)."""
+    r = np.random.default_rng(77)
+    # a wind sea: many whole-number waves, so it tiles, mostly running one way
+    y, x = np.mgrid[0:n, 0:n] / n * 2 * np.pi
+    h = np.zeros((n, n))
+    for _ in range(150):
+        k = 2 + 30 * r.random() ** 1.7
+        a = r.normal(0.6, 0.75)
+        kx, ky = round(k * math.cos(a)), round(k * math.sin(a))
+        m = math.hypot(kx, ky)
+        if m < 1.5:
+            continue
+        w = np.sin(kx * x + ky * y + r.random() * 6.283)
+        # crests sharper than troughs
+        h += (1 - np.abs(w) ** 1.4 * 1.0 if m < 14 else w * 0.7) / m**1.15
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * n / 2
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * n / 2
+    s = 3.2 * max(gx.std(), gy.std())
+    # foam: walls between drifting cells, thick and thin
+    pts = r.random((150, 2)) * n
+    yy, xx = np.mgrid[0:n, 0:n]
+    wx = xx + 22 * (noise(n, 8, r) - 0.5)
+    wy = yy + 22 * (noise(n, 8, r) - 0.5)
+    near = np.full((2, n, n), 1e9)
+    for px, py in pts:
+        dx = np.abs(wx - px) % n
+        dy = np.abs(wy - py) % n
+        d = np.hypot(np.minimum(dx, n - dx), np.minimum(dy, n - dy))
+        near[1] = np.minimum(near[1], np.maximum(near[0], d))
+        near[0] = np.minimum(near[0], d)
+    wall = near[1] - near[0]
+    foam = np.exp(-wall / (2.0 + 7 * noise(n, 6, r)))
+    foam = np.clip(foam * (0.55 + 0.6 * noise(n, 40, r)) + 0.12 * noise(n, 90, r), 0, 1)
+    return np.stack([np.clip(0.5 + gx / s / 2, 0, 1), np.clip(0.5 + gy / s / 2, 0, 1), foam], -1)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     g, gh = grass()
@@ -375,3 +412,4 @@ if __name__ == "__main__":
     save("relief.webp", np.stack([gh, eh, sh], -1), 72)
     save("detail.webp", detail(), 80)
     save("leaves.webp", leaves(), 80)
+    save("water.webp", water(), 82)

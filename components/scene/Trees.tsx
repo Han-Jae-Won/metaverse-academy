@@ -136,7 +136,7 @@ function trunkFor(shape: ShapeId): BufferGeometry {
 }
 
 /** Leaf cards collected into one geometry. `shade` darkens leaves deep inside the crown. */
-class Cards {
+export class Cards {
   private pos: number[] = [];
   private nor: number[] = [];
   private uv: number[] = [];

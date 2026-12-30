@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CircleGeometry, CylinderGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Group, type Mesh } from "three";
+import { CircleGeometry, ConeGeometry, CylinderGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Group, type InstancedMesh, type Mesh } from "three";
 import { tracksToday, useDino } from "@/lib/dinoPlay";
 import { BABIES, babyOf, eggOf, printOf, tracksOf, type Track } from "@/lib/dinoNest";
 import { BONE_GATE, GEYSERS, NEST_ENTRY, NEST_POS, NEST_RADIUS, dinoOf, type DinoId, type Dinosaur } from "@/lib/dinosaurs";
@@ -13,7 +13,11 @@ import { Dino } from "./Dino";
 import { NearLabel } from "./Islands";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { windTime } from "./materials";
+import { boulder, natureMat } from "./nature";
 import { SpotRing, furnitureMat } from "./Plaza";
+import { puffGeo, puffMat, putPuff } from "./puffs";
+import { water } from "./water";
 
 const BONE = "#eae2cc";
 const BONE_SHADE = "#cfc4a6";
@@ -39,19 +43,29 @@ export function BoneGate() {
         k.add(new TorusGeometry(1, 0.055, 6, 18, Math.PI * 0.62).rotateZ(-0.12 * Math.PI).scale(e * w, h, 2.4), i % 4 ? BONE : BONE_SHADE, 0, 0, z);
       }
     }
-    // skull resting beside the way in
-    k.add(new SphereGeometry(0.95, 12, 9).scale(0.85, 0.75, 1.1), BONE, 4.4, 0.65, half - 0.6);
-    k.box(0.95, 0.5, 1.7, BONE, 4.4, 0.45, half + 0.9);
-    k.box(0.85, 0.2, 1.8, BONE_SHADE, 4.4, 0.1, half + 0.8);
+    // a hunter's skull resting beside the way in: deep jaws, holes for eyes and nose, a row of worn teeth
+    k.frame([BONE_GATE.pos[0] + 4.4, BONE_GATE.pos[1] + half], 0.45);
+    const lump = (r: number, seed: number, sx: number, sy: number, sz: number, tone: string, x: number, y: number, z: number, tip = 0) => k.add(boulder(r, seed, 3).scale(sx, sy, sz).rotateX(tip), tone, x, y, z, "stone");
+    lump(0.8, 4, 0.82, 0.86, 1.0, BONE, 0, 1.05, -0.5);
+    lump(0.62, 7, 0.78, 0.72, 2.0, BONE, 0, 0.98, 0.62, 0.12);
+    lump(0.45, 2, 0.7, 0.62, 2.6, BONE_SHADE, 0, 0.26, 0.45, -0.05);
     for (const e of [-1, 1]) {
-      k.add(new SphereGeometry(0.24, 8, 6), "#3b342c", 4.4 + e * 0.68, 0.95, half - 0.1);
-      for (let t = 0; t < 5; t++) k.cone(0.07, 0.24, "#fbf6e6", 4.4 + e * 0.42, 0.16, half + 0.35 + t * 0.3, 5);
+      lump(0.3, 9, 0.7, 1.7, 0.8, BONE_SHADE, e * 0.52, 0.62, -0.72, 0.25);
+      lump(0.24, 5, 0.8, 0.5, 1.5, BONE, e * 0.46, 1.52, -0.3);
+      k.add(new SphereGeometry(0.25, 12, 9).scale(0.45, 1, 0.9), "#2b2620", e * 0.58, 1.2, -0.3);
+      k.add(new SphereGeometry(0.22, 12, 9).scale(0.4, 0.8, 1.3), "#2b2620", e * 0.46, 1.04, 0.42);
+      k.add(new SphereGeometry(0.1, 9, 7).scale(0.5, 0.7, 1.2), "#2b2620", e * 0.24, 1.02, 1.58);
+      for (let t = 0; t < 8; t++) {
+        const [x, z] = [e * (0.41 - t * 0.024), 0.05 + t * 0.2];
+        k.add(new ConeGeometry(0.055, 0.3 - (t % 3) * 0.05, 6).rotateX(Math.PI), "#e4d6b0", x, 0.62, z);
+        k.add(new ConeGeometry(0.045, 0.18, 6), "#e4d6b0", x * 0.86, 0.5, z);
+      }
     }
     return k.bake();
   }, []);
   return (
     <group>
-      <mesh geometry={geo} material={furnitureMat} castShadow receiveShadow raycast={none} />
+      <mesh geometry={geo} material={natureMat} castShadow receiveShadow raycast={none} />
       <NearLabel at={BONE_GATE.pos} y={6.7} within={34}>
         🦴 거인의 뼈 문
       </NearLabel>
@@ -60,12 +74,13 @@ export function BoneGate() {
 }
 
 // ── geysers ──────────────────────────────────────────────────────────────
-const poolMat = new MeshStandardMaterial({ color: "#3fb6b2", roughness: 0.12, metalness: 0.1, emissive: "#0e5d62", emissiveIntensity: 0.35 });
-const jetMat = new MeshStandardMaterial({ color: "#eefcff", roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false });
-const jetGeo = new CylinderGeometry(0.42, 0.16, 1, 9, 1, true).translate(0, 0.5, 0);
-const puffGeo = new SphereGeometry(1, 9, 7);
+const poolMats = GEYSERS.map(([x, z, r]) => water({ shallow: "#4fb0a4", deep: "#12616e", bed: "#cfa75c", shelf: [0.1, r * 0.8], chop: 0.35, size: 0.35, pool: [x, z, r] }));
+const steamMat = puffMat("#eef3f4", { glow: 0.2 });
 const PERIOD = 11;
 const SPOUT = 3.4;
+/** Balls of steam and spray for each spring: the jet, the drops falling back, the cloud that drifts off. */
+const [JET, FALL, CLOUD] = [12, 12, 10];
+const EACH = JET + FALL + CLOUD;
 
 export function Geysers() {
   const ground = useMemo(() => {
@@ -73,52 +88,60 @@ export function Geysers() {
     const rnd = seeded(77);
     for (const [x, z, r] of GEYSERS) {
       k.frame([x, z]);
-      // rims in the colours of hot-spring minerals
-      k.add(new CircleGeometry(r + 1.5, 28).rotateX(-Math.PI / 2), "#d9a14a", 0, 0.012);
-      k.add(new CircleGeometry(r + 0.9, 28).rotateX(-Math.PI / 2), "#e8c66a", 0, 0.022);
-      k.add(new CircleGeometry(r + 0.4, 28).rotateX(-Math.PI / 2), "#efe9d6", 0, 0.032);
-      for (let i = 0; i < 11; i++) {
-        const a = (i / 11) * Math.PI * 2 + rnd() * 0.3;
-        k.add(new SphereGeometry(0.2 + rnd() * 0.18, 6, 5).scale(1.2, 0.6, 1), i % 2 ? "#cfc3a8" : "#b9a98a", Math.cos(a) * (r + 0.25), 0.08, Math.sin(a) * (r + 0.25));
+      // rims in the colours of hot-spring minerals, uneven like spilled paint
+      for (const [wide, tone, y] of [[1.7, "#a86a34", 0.012], [1.15, "#d39a45", 0.02], [0.6, "#e6d9b8", 0.028]] as const) {
+        const disc = new CircleGeometry(r + wide, 40).rotateX(-Math.PI / 2);
+        const p = disc.getAttribute("position");
+        for (let i = 1; i < p.count; i++) {
+          const a = Math.atan2(p.getZ(i), p.getX(i));
+          const f = 1 + 0.07 * Math.sin(a * 5 + x) + 0.05 * Math.sin(a * 11 + z + wide);
+          p.setXYZ(i, p.getX(i) * f, 0, p.getZ(i) * f);
+        }
+        k.add(disc, tone, 0, y, 0, "rock");
+      }
+      for (let i = 0; i < 17; i++) {
+        const a = (i / 17) * Math.PI * 2 + rnd() * 0.3;
+        k.add(boulder(0.12 + rnd() * 0.17, i, 1).scale(1.3, 0.6, 1), i % 3 ? "#d8c7a0" : "#b99a70", Math.cos(a) * (r + 0.12), 0.05, Math.sin(a) * (r + 0.12), "rock");
       }
     }
     return k.bake();
   }, []);
-  const spouts = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    spouts.current?.children.forEach((g, i) => {
-      const t = (clock.elapsedTime + i * 3.9) % PERIOD;
+  const steam = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    const m = steam.current;
+    if (!m) return;
+    const now = windTime.value;
+    GEYSERS.forEach(([x, z, size], i) => {
+      const t = (now + i * 3.9) % PERIOD;
       const on = t < SPOUT ? Math.sin((t / SPOUT) * Math.PI) ** 0.6 : 0;
-      const size = GEYSERS[i][2];
-      const [jet, ...puffs] = g.children;
-      jet.visible = on > 0.02;
-      jet.scale.set(size * (0.9 + 0.1 * Math.sin(t * 31)), Math.max(0.01, on * size * (3.6 + 0.25 * Math.sin(t * 23))), size);
-      puffs.forEach((p, n) => {
-        const u = (clock.elapsedTime * (on ? 0.6 : 0.22) + n / puffs.length) % 1;
-        const from = on * size * 3.3;
-        p.position.set(Math.sin(n * 2.4 + u * 2) * 0.5 * size, 0.2 + from + u * 2.6, Math.cos(n * 1.7) * 0.4 * size);
-        p.scale.setScalar((0.25 + Math.sin(u * Math.PI) * (0.35 + on * 0.5)) * size * (u > 0.9 ? (1 - u) * 10 : 1));
-      });
+      const high = on * size * 3.7;
+      for (let n = 0; n < EACH; n++) {
+        const id = i * EACH + n;
+        const a = n * 2.4;
+        if (n < JET) {
+          const u = (now * 1.6 + n / JET) % 1;
+          putPuff(m, id, x + Math.cos(a) * u * 0.18 * size, 0.1 + u * high, z + Math.sin(a) * u * 0.18 * size, (0.16 + u * 0.34) * size, on * 0.95);
+        } else if (n < JET + FALL) {
+          const u = (now * 0.9 + n / FALL) % 1;
+          const out = u * (0.7 + (n % 3) * 0.25) * size;
+          putPuff(m, id, x + Math.cos(a) * out, high * (1 - u * u) + 0.05, z + Math.sin(a) * out, (0.18 + u * 0.2) * size, on * 0.6 * (1 - u * 0.6));
+        } else {
+          const u = (now * (on ? 0.32 : 0.16) + n / CLOUD) % 1;
+          putPuff(m, id, x + Math.sin(a + u) * 0.5 * size + u * u * 1.6, 0.25 + high * 0.75 + u * 3.2, z + Math.cos(a) * 0.45 * size, (0.45 + u * 1.1) * size, Math.min(1, u * 5) * (1 - u) * (0.28 + on * 0.45));
+        }
+      }
     });
+    m.instanceMatrix.needsUpdate = true;
   });
   return (
     <group>
-      <mesh geometry={ground} material={furnitureMat} receiveShadow raycast={none} />
-      {GEYSERS.map(([x, z, r]) => (
-        <mesh key={x} position={[x, 0.05, z]} rotation={[-Math.PI / 2, 0, 0]} material={poolMat} raycast={none}>
-          <circleGeometry args={[r, 26]} />
+      <mesh geometry={ground} material={natureMat} receiveShadow raycast={none} />
+      {GEYSERS.map(([x, z, r], i) => (
+        <mesh key={x} position={[x, 0.05, z]} rotation={[-Math.PI / 2, 0, 0]} material={poolMats[i]} raycast={none}>
+          <circleGeometry args={[r, 32]} />
         </mesh>
       ))}
-      <group ref={spouts}>
-        {GEYSERS.map(([x, z]) => (
-          <group key={x} position={[x, 0.05, z]}>
-            <mesh geometry={jetGeo} material={jetMat} raycast={none} />
-            {[0, 1, 2, 3].map((n) => (
-              <mesh key={n} geometry={puffGeo} material={jetMat} raycast={none} />
-            ))}
-          </group>
-        ))}
-      </group>
+      <instancedMesh ref={steam} args={[puffGeo, steamMat, EACH * GEYSERS.length]} frustumCulled={false} raycast={none} />
       <NearLabel at={[GEYSERS[0][0], GEYSERS[0][1]]} y={5.2} within={40}>
         ♨️ 솟는 온천
       </NearLabel>

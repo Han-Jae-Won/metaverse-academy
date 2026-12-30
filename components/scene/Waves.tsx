@@ -7,6 +7,7 @@ import { reducedMotion } from "@/lib/motion";
 import { BRIDGE, JETTY, ZONES, coastR, distToSegment, offshore, type Zone } from "@/lib/world/map";
 import { useStore } from "@/lib/store";
 import { SEA_Y } from "./Islands";
+import { foamy } from "./water";
 
 /**
  * Waves rolling onto the beaches: they rise out at sea, turn white, break, and wash up the sand.
@@ -42,8 +43,8 @@ const WASH: [number, number][] = [
   [1, 0.55],
 ];
 const ROWS = SHAPE.length * WAVES + WASH.length;
-const DEEP = [0.2, 0.5, 0.6];
-const LIGHT = [0.42, 0.75, 0.78];
+const DEEP = [0.04, 0.2, 0.26];
+const LIGHT = [0.16, 0.44, 0.45];
 
 const smooth = (a: number, b: number, v: number) => {
   const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -52,7 +53,7 @@ const smooth = (a: number, b: number, v: number) => {
 /** Waves come in stretches, not as one ring round the island: 0.25..1 along the coast, different for each wave. */
 const swell = (a: number, n: number, r: number) => 0.62 + 0.38 * Math.sin(a * r * 0.055 + n * 2.4) * Math.cos(a * r * 0.021 - n * 1.7);
 
-const mat = new MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.35, depthWrite: false, side: 2 });
+const mat = foamy(new MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.2, depthWrite: false, side: 2, envMapIntensity: 1.4 }));
 
 const DROPS = 240;
 const dropGeo = new IcosahedronGeometry(1, 1);

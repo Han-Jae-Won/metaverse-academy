@@ -6,6 +6,8 @@ import { CanvasTexture, CylinderGeometry, DodecahedronGeometry, MeshStandardMate
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { ground } from "./materials";
+import { boulder, natureMat } from "./nature";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { RETRO_ENTRY, RETRO_POS } from "./villagePlan";
 
@@ -23,11 +25,10 @@ function build() {
   const rnd = seeded(1988);
 
   // yard: packed earth with a kerb of stones
-  k.add(new CylinderGeometry(1, 1, 0.02, 40).scale(7.2, 1, 5.4), "#cda878", 0, 0.012, 5.2);
-  for (let i = 0; i < 34; i++) {
-    const a = (i / 34) * Math.PI * 2;
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
     if (Math.sin(a) < -0.55 || Math.sin(a) > 0.9) continue;
-    k.add(new DodecahedronGeometry(0.16 + rnd() * 0.1, 0), ["#a39a8d", "#b8b0a3", "#8d857a"][i % 3], Math.cos(a) * 7.2, 0.06, 5.2 + Math.sin(a) * 5.4);
+    k.add(boulder(0.15 + rnd() * 0.12, i, 1).scale(1.2, 0.8, 1), ["#a39a8d", "#b8b0a3", "#8d857a"][i % 3], Math.cos(a) * 7.2, 0.06, 5.2 + Math.sin(a) * 5.4, "rock");
   }
 
   // shop
@@ -114,6 +115,8 @@ function build() {
   return [k.bake(), lit.bake()];
 }
 
+/** Packed earth, worn smooth by games. */
+const yardMat = ground("earth", { color: "#b8946a" });
 const glow = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: "#ffd9a0" });
 
 /** Hand-painted shop sign. */
@@ -152,7 +155,10 @@ export function RetroCorner({ lampsOn = false }: { lampsOn?: boolean }) {
   glow.emissiveIntensity = lampsOn ? 0.9 : 0.12;
   return (
     <>
-      <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
+      <mesh geometry={solid} material={natureMat} castShadow receiveShadow raycast={() => null} />
+      <mesh position={[RETRO_POS[0], 0.016, RETRO_POS[1] + 5.2]} rotation={[-Math.PI / 2, 0, 0]} scale={[7.2, 5.4, 1]} material={yardMat} receiveShadow raycast={() => null}>
+        <circleGeometry args={[1, 48]} />
+      </mesh>
       <mesh geometry={lit} material={glow} raycast={() => null} />
       <mesh position={[RETRO_POS[0], 3.55, RETRO_POS[1] + 2.11]} raycast={() => null}>
         <planeGeometry args={[7.2, 0.84]} />

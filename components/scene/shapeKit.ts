@@ -212,8 +212,9 @@ function sweptRoof(w: number, h: number, d: number, ridge: number, up: number): 
 
 /** A mountain in rings, with gullies between its ridges. Colour follows steepness and height. */
 function mountain(r: number, h: number, paint: string, o: Opts, far: boolean): BufferGeometry {
-  const rings = far ? 9 : 18;
-  const n = far ? 26 : 60;
+  const fineness = far ? 1 : num(o, "fine", 1);
+  const rings = (far ? 9 : 18) * fineness;
+  const n = (far ? 26 : 60) * fineness;
   const rough = num(o, "rough", 0.5);
   const seed = num(o, "seed", 1);
   const flat = num(o, "flat", 0);
