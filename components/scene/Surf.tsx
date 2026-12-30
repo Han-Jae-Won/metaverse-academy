@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, IcosahedronGeometry, MeshStandardMaterial, Object3D, Shape, SphereGeometry, type Group, type InstancedMesh, type Mesh } from "three";
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, MeshStandardMaterial, Object3D, Shape, SphereGeometry, type Group, type InstancedMesh, type Mesh } from "three";
 import { SURF_SPOT } from "@/lib/sea";
 import { resetSurf, stepSurf, surf, useSea } from "@/lib/seaPlay";
 import { AIR_SECONDS, CATCH, SWELL, heightOf } from "@/lib/surf";
 import { useStore } from "@/lib/store";
 import { SEA_Y } from "./Islands";
 import { Kit } from "./kit";
+import { puffGeo, puffMat, putPuff } from "./puffs";
+import { foamy } from "./water";
 import { capGeo } from "./Waves";
 
 /**
@@ -110,8 +112,8 @@ const colX = (i: number) => {
   const w = 0.45 * u + 0.55 * u * u * u;
   return w < 0 ? -w * X0 : w * X1;
 };
-const FOOT = [0.05, 0.34, 0.47];
-const HIGH = [0.36, 0.86, 0.82];
+const FOOT = [0.02, 0.13, 0.18];
+const HIGH = [0.1, 0.46, 0.42];
 
 function waveGeometry() {
   const g = new BufferGeometry();
@@ -131,7 +133,9 @@ function waveGeometry() {
   g.setIndex(idx);
   return g;
 }
-const waveMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, side: 2 });
+/** How far the water has streamed past, so that its foam streams too. */
+const slide = { value: 0 };
+const waveMat = foamy(new MeshStandardMaterial({ vertexColors: true, roughness: 0.16, envMapIntensity: 1.5, side: 2 }), slide);
 
 const starGeo = (() => {
   const s = new Shape();
@@ -149,9 +153,9 @@ const buoyGeo = new Kit()
   .pole(0.12, 0.34, 0.6, "#d6432f", 0, 0.65, 0, 16)
   .add(new SphereGeometry(0.16, 10, 8), "#ffd35c", 0, 1.35, 0)
   .bake();
-const puffGeo = new IcosahedronGeometry(1, 1);
-const PUFFS = 80;
-const SPRAY = 22;
+const sprayMat = puffMat("#f1f8f8", { glow: 0.14, ragged: 1.1 });
+const PUFFS = 120;
+const SPRAY = 34;
 const STREAKS = 34;
 const MANY = 28;
 const o = new Object3D();
@@ -190,6 +194,7 @@ function Playing() {
     const riding = useSea.getState().phase === "ride";
     flow.current += dt * (riding ? surf.ride.speed : 1.2);
     const X = flow.current;
+    slide.value = X;
 
     const pos = geo.getAttribute("position") as BufferAttribute;
     const col = geo.getAttribute("color") as BufferAttribute;
@@ -262,13 +267,13 @@ function Playing() {
           const u = (t / life + rand(i + 40)) % 1;
           const burst = 1 + 1.6 * Math.max(0, 1 - surf.since * 1.6);
           const on = riding && surf.ride.air < 0 ? 1 : surf.since < 0.7 ? 1 : 0;
-          put(p, i, -0.9 - u * 3.2 * (0.6 + rand(i + 9)), view.y + (rand(i + 3) * 1.3 * burst * u - 1.5 * u * u) + 0.1, view.zed + (rand(i + 7) - 0.35) * u * 2.2 * burst, on * 0.24 * burst * (1 - u) * (0.5 + rand(i + 1)));
+          putPuff(p, i, -0.9 - u * 3.2 * (0.6 + rand(i + 9)), view.y + (rand(i + 3) * 1.3 * burst * u - 1.5 * u * u) + 0.1, view.zed + (rand(i + 7) - 0.35) * u * 2.2 * burst, 0.3 * burst * (0.4 + u) * (0.6 + rand(i + 1)), on * (1 - u) * 0.9);
         } else {
           // tumbling white water where the wave has already broken
           const u = (t * (0.35 + rand(i) * 0.4) + rand(i + 20)) % 1;
           const x = -7.5 - rand(i + 11) * 11;
           const h = rand(i + 5);
-          put(p, i, x + Math.sin(t * 2 + i) * 0.4, (0.3 + h * TOP * 0.8 + Math.sin(u * Math.PI) * 0.9) * view.size, faceZ(h) * 0.9 + 0.9 + u * 1.2 + view.z, view.size * (0.45 + rand(i + 2) * 0.75) * Math.sin(u * Math.PI));
+          putPuff(p, i, x + Math.sin(t * 2 + i) * 0.4, (0.3 + h * TOP * 0.8 + Math.sin(u * Math.PI) * 0.9) * view.size, faceZ(h) * 0.9 + 0.9 + u * 1.2 + view.z, view.size * (0.9 + rand(i + 2) * 1.2), view.size * Math.sin(u * Math.PI) * 0.8);
         }
       }
       p.instanceMatrix.needsUpdate = true;
@@ -292,11 +297,9 @@ function Playing() {
       <instancedMesh ref={buoys} args={[buoyGeo, undefined, MANY]} frustumCulled={false} castShadow raycast={() => null}>
         <meshStandardMaterial vertexColors roughness={0.45} />
       </instancedMesh>
-      <instancedMesh ref={puffs} args={[puffGeo, undefined, PUFFS]} frustumCulled={false} raycast={() => null}>
-        <meshStandardMaterial color="#f7fdfd" roughness={1} emissive="#cfe6ea" emissiveIntensity={0.3} />
-      </instancedMesh>
+      <instancedMesh ref={puffs} args={[puffGeo, sprayMat, PUFFS]} frustumCulled={false} raycast={() => null} />
       <instancedMesh ref={streaks} args={[capGeo, undefined, STREAKS]} frustumCulled={false} raycast={() => null}>
-        <meshBasicMaterial color="#eefafa" transparent opacity={0.55} depthWrite={false} />
+        <meshBasicMaterial color="#eefafa" transparent opacity={0.2} depthWrite={false} />
       </instancedMesh>
     </group>
   );

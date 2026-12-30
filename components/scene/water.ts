@@ -101,13 +101,17 @@ export function water({ shallow, deep, bed, shelf, chop, size = 1, pool, clear, 
           float lace = foamAt(p, t).z;
           float rim = smoothstep(0.55, 0.0, abs(off - 0.35 - wave * 0.9));
           float trail = smoothstep(0.0, 0.8, off) * (1.0 - smoothstep(1.0, 6.5, off + wave * 2.0));
-          // scattered whitecaps further out
-          float cap = smoothstep(0.62, 0.86, big.r) * smoothstep(0.35, 0.75, mid.b) * smoothstep(14.0, 30.0, off) * 0.5;
-          wFoam = clamp(rim * (0.45 + 0.6 * lace) + trail * smoothstep(0.30, 0.75, lace) * 0.8 + cap, 0.0, 1.0) * uReady;
+          wFoam = clamp(rim * (0.45 + 0.6 * lace) + trail * smoothstep(0.30, 0.75, lace) * 0.8, 0.0, 1.0) * uReady;
           c = mix(c, vec3(0.86, 0.91, 0.92), wFoam);`
           }
           diffuseColor.rgb = c;
-          ${clear ? "diffuseColor.a = mix(0.42, 1.0, smoothstep(uClear.z * 0.8, uClear.z, length(p - uClear.xy)));" : ""}
+          ${
+            clear
+              ? `float reef = 1.0 - smoothstep(uClear.z * 0.7, uClear.z, length(p - uClear.xy));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uShallow * (1.1 + 1.6 * net * net), reef);
+          diffuseColor.a = 1.0 - reef * (0.52 - 0.3 * net);`
+              : ""
+          }
         }`,
       )
       // far ripples are smaller than a pixel, which is what makes a rough, broad sun path
@@ -155,5 +159,20 @@ export function foamy(mat: MeshStandardMaterial, slide: { value: number } = { va
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(wBend, 0.0)).xyz);");
   };
   mat.customProgramCacheKey = () => `foamy-${eaten}`;
+  return mat;
+}
+
+/** Foam lying flat on the water: for discs of radius 1, ragged at the edge and full of holes. */
+export function lace(opacity: number) {
+  const mat = new MeshStandardMaterial({ color: "#e9f1f2", roughness: 1, transparent: true, opacity, depthWrite: false });
+  if (isWebGPUActive()) return mat;
+  mat.onBeforeCompile = (shader) => {
+    setup(shader);
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vDisc;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvDisc = position.xz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${COMMON}\nvarying vec2 vDisc;`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n{ float holes = foamAt(vWorldPosN.xz * 1.7, uFlow * 2.0).z + texture2D(uWater, vWorldPosN.xz * 0.8).b * 0.5; diffuseColor.a *= smoothstep(0.12, 0.62, holes) * (1.0 - smoothstep(0.35, 1.0, length(vDisc))); }");
+  };
+  mat.customProgramCacheKey = () => "lace";
   return mat;
 }

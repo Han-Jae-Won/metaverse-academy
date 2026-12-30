@@ -392,6 +392,8 @@ function islandTrees(zone: Zone, region: Region): Tree[] {
   return out;
 }
 
+const pavingMat = ground("slabs", { vertexColors: true });
+
 /** Round paved square in the middle of a continent, with flags in its colour. */
 function Square({ zone, accent }: { zone: Zone; accent: string }) {
   const geo = useMemo(() => {
@@ -430,7 +432,7 @@ function Square({ zone, accent }: { zone: Zone; accent: string }) {
   }, [zone, accent]);
   return (
     <>
-      <mesh geometry={geo.floor} material={furnitureMat} receiveShadow raycast={() => null} />
+      <mesh geometry={geo.floor} material={pavingMat} receiveShadow raycast={() => null} />
       <mesh geometry={geo.props} material={furnitureMat} castShadow raycast={() => null} />
       <NearLabel at={zone.pos} y={5.4} within={46}>
         <span>{zone.emoji}</span> {zone.name}

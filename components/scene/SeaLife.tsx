@@ -6,7 +6,7 @@ import { Color, Object3D, type InstancedMesh } from "three";
 import { offshore } from "@/lib/world/map";
 import { SURF_SPOT } from "@/lib/sea";
 import { reducedMotion } from "@/lib/motion";
-import { dolphinGeo, fishGeo } from "./fishModel";
+import { dolphinGeo, fishGeo } from "./seaModels";
 import { SEA_Y } from "./Islands";
 
 /**
@@ -23,7 +23,7 @@ const SCHOOL = 9;
 const POD = 3;
 const RINGS = 40;
 
-const SCHOOL_TONES = ["#f59e42", "#ffd35c", "#e8f1f4", "#ff7f6b", "#7fd6e0"];
+const SCHOOL_TONES = ["#b9905a", "#a8a06a", "#aebcc0", "#a97868", "#7f9ea6"];
 
 /** Always a school here: both sides of the footbridge south of the village, where people look down at the water. */
 const BY_THE_BRIDGE: [number, number][] = [
@@ -70,6 +70,7 @@ const tone = new Color();
 
 export function SeaLife() {
   const fish = useRef<InstancedMesh>(null);
+  const shoals = useRef<InstancedMesh>(null);
   const dolphins = useRef<InstancedMesh>(null);
   const rings = useRef<InstancedMesh>(null);
   const cells = useRef<Cell[]>([]);
@@ -78,8 +79,9 @@ export function SeaLife() {
   useFrame(({ clock, camera }) => {
     const f = fish.current;
     const p = dolphins.current;
+    const h = shoals.current;
     const r = rings.current;
-    if (!f || !p || !r) return;
+    if (!f || !p || !r || !h) return;
     const t = clock.elapsedTime;
     if (t >= next.current) {
       next.current = t + 0.4;
@@ -87,6 +89,7 @@ export function SeaLife() {
     }
     const calm = reducedMotion();
     let nf = 0;
+    let nh = 0;
     let np = 0;
     let nr = 0;
     const put = (m: InstancedMesh, i: number, color?: string) => {
@@ -119,14 +122,15 @@ export function SeaLife() {
       const turn = c.seed < 0.5 ? 1 : -1;
       if (c.school) {
         // the school circles its spot, each fish a little apart and wagging
-        const color = SCHOOL_TONES[Math.floor(c.seed * 97) % SCHOOL_TONES.length];
         for (let k = 0; k < SCHOOL; k++) {
           const a = turn * (t * 0.26 + k * 0.17) + c.seed * 40;
           const rad = 3.1 + ((k * 7) % 5) * 0.5 + Math.sin(t * 0.5 + k) * 0.2;
-          o.position.set(c.x + Math.cos(a) * rad, SEA_Y + 0.02 + Math.sin(t * 1.4 + k * 2) * 0.07, c.z + Math.sin(a) * rad);
+          // seen through the water, a fish is a dark shape without depth
+          o.position.set(c.x + Math.cos(a) * rad, SEA_Y + 0.035, c.z + Math.sin(a) * rad);
           o.rotation.set(0, -a + (turn > 0 ? 0 : Math.PI) + Math.sin(t * 7 + k * 1.7) * 0.16, 0);
-          o.scale.setScalar(1.15 + (k % 3) * 0.2);
-          put(f, nf++, color);
+          const s = 1.25 + (k % 3) * 0.25;
+          o.scale.set(s * 1.5, 0.01, s);
+          put(h, nh++);
         }
       }
       if (calm) continue;
@@ -156,6 +160,7 @@ export function SeaLife() {
     }
     for (const [m, n] of [
       [f, nf],
+      [h, nh],
       [p, np],
       [r, nr],
     ] as const) {
@@ -167,15 +172,18 @@ export function SeaLife() {
 
   return (
     <>
-      <instancedMesh ref={fish} args={[fishGeo, undefined, MAX_CELLS * (SCHOOL + 1)]} frustumCulled={false} raycast={() => null}>
-        <meshStandardMaterial vertexColors roughness={0.4} />
+      <instancedMesh ref={fish} args={[fishGeo, undefined, MAX_CELLS]} frustumCulled={false} raycast={() => null}>
+        <meshStandardMaterial vertexColors roughness={0.28} />
+      </instancedMesh>
+      <instancedMesh ref={shoals} args={[fishGeo, undefined, MAX_CELLS * SCHOOL]} frustumCulled={false} raycast={() => null}>
+        <meshBasicMaterial color="#0c2a33" transparent opacity={0.5} depthWrite={false} />
       </instancedMesh>
       <instancedMesh ref={dolphins} args={[dolphinGeo, undefined, MAX_CELLS * POD]} frustumCulled={false} raycast={() => null}>
         <meshStandardMaterial vertexColors roughness={0.3} />
       </instancedMesh>
       <instancedMesh ref={rings} args={[undefined, undefined, RINGS]} frustumCulled={false} raycast={() => null}>
         <ringGeometry args={[0.8, 1, 28]} />
-        <meshBasicMaterial color="#f4fbfb" transparent opacity={0.7} depthWrite={false} />
+        <meshBasicMaterial color="#f4fbfb" transparent opacity={0.35} depthWrite={false} />
       </instancedMesh>
     </>
   );

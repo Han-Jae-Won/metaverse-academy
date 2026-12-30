@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { BufferAttribute, CircleGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, type Group, type Mesh } from "three";
+import { BoxGeometry, BufferAttribute, CapsuleGeometry, CircleGeometry, CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, type Group, type Mesh } from "three";
 import { GREEN_R, HALF_FAIRWAY, HALF_HOLE, HOLES, cupOf, offLine, teeOf } from "@/lib/golf";
 import {
   CLUBHOUSE,
@@ -55,7 +55,7 @@ export function Park({ lampsOn }: { lampsOn: boolean }) {
   const trees = useMemo(parkTrees, []);
   return (
     <>
-      <Land zone={zoneOf("park")} />
+      <Land zone={zoneOf("park")} grass="#7d8f47" />
       <Lanes lines={PARK_LANES} width={2.6} />
       <Course />
       <Clubhouse lampsOn={lampsOn} />
@@ -65,7 +65,7 @@ export function Park({ lampsOn }: { lampsOn: boolean }) {
       <Maze />
       <Trampolines />
       <Trees items={trees} />
-      <Grass at={PARK} r={62} free={rough} tint="#7fa84f" />
+      <Grass at={PARK} r={62} free={rough} tint="#7d8f47" />
     </>
   );
 }
@@ -274,6 +274,16 @@ function Clubhouse({ lampsOn }: { lampsOn: boolean }) {
     g.box(w - 1.2, 1.7, 0.1, "#fff", 0, 1.5, d / 2 + 0.02);
     for (let i = 0; i <= 5; i++) k.box(0.1, 1.8, 0.14, METAL, -(w - 1.2) / 2 + (i * (w - 1.2)) / 5, 1.5, d / 2 + 0.04);
     for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) k.pole(0.09, 0.1, 2.8, OAK, x, 0.2, d / 2 + 1, 8);
+    // stone foot, corner timbers, and windows at the back and sides
+    k.add(new BoxGeometry(w + 0.12, 0.62, d + 0.12), "#9b9284", 0, 0.5, -0.03, "block");
+    for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) k.box(0.2, 2.6, 0.2, OAK, x, 1.5, z);
+    const pane = (x: number, z: number, side: boolean) => {
+      const [a, b] = side ? [0.12, 1.3] : [1.3, 0.12];
+      k.box(a + 0.02, 1.25, b + 0.02, OAK, x, 1.65, z);
+      g.box(a + 0.05, 1.05, b - (side ? 0.2 : -0.05), "#fff", x, 1.65, z);
+    };
+    for (const x of [-2.5, 0, 2.5]) pane(x, -d / 2 - 0.02, false);
+    for (const x of [-w / 2 - 0.02, w / 2 + 0.02]) pane(x, 0, true);
     // rack with park golf clubs
     k.box(1.8, 0.08, 0.3, OAK, -2.4, 0.95, d / 2 + 0.5);
     for (let i = 0; i < 5; i++) {
@@ -287,7 +297,7 @@ function Clubhouse({ lampsOn }: { lampsOn: boolean }) {
   }, []);
   return (
     <>
-      <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={noHit} />
+      <mesh geometry={solid} material={natureMat} castShadow receiveShadow raycast={noHit} />
       <mesh geometry={glass} raycast={noHit}>
         <meshStandardMaterial color="#86a7b2" roughness={0.2} metalness={0.3} emissive="#ffcf87" emissiveIntensity={lampsOn ? 0.9 : 0.03} />
       </mesh>
@@ -348,7 +358,22 @@ function Pitch() {
       for (let i = -4; i <= 4; i++) k.pole(0.05, 0.06, 0.5, OAK, i * (halfX / 4), 0, e * (halfZ + 0.35), 6);
       k.box(halfX * 2, 0.07, 0.07, OAK, 0, 0.45, e * (halfZ + 0.35));
     }
-    const body = (tone: string) => new Kit().box(0.22, 1.25, KEEPER_HALF * 2, tone, 0, 0.72, 0).add(new SphereGeometry(0.3, 14, 10), "#ffe4c4", 0, 1.6, 0).box(0.26, 0.24, KEEPER_HALF * 2 + 0.5, WHITE, 0, 1.12, 0).box(0.5, 0.1, 0.7, METAL, 0, 0.06, 0).bake();
+    // a padded training dummy in kit, arms out, on a weighted foot
+    const body = (tone: string) => {
+      const m = new Kit();
+      const reach = KEEPER_HALF + 0.2;
+      m.pole(0.42, 0.48, 0.09, METAL, 0, 0, 0, 24);
+      for (const e of [-1, 1]) {
+        m.add(new CapsuleGeometry(0.1, 0.5, 6, 12), "#25292e", 0, 0.42, e * 0.13);
+        m.add(new CapsuleGeometry(0.075, Math.max(0.2, reach - 0.3), 6, 12).rotateX(Math.PI / 2 - e * 0.22), tone, 0, 1.36, e * (0.25 + (reach - 0.3) / 2), "paint");
+        m.add(new SphereGeometry(0.11, 12, 9), "#e9e4d6", 0, 1.44, e * (reach + 0.05));
+      }
+      m.add(new CapsuleGeometry(0.24, 0.42, 8, 18).scale(0.72, 1, 1), tone, 0, 1.12, 0, "paint");
+      m.pole(0.075, 0.09, 0.14, "#c99c78", 0, 1.5, 0, 10);
+      m.add(new SphereGeometry(0.17, 18, 14).scale(0.92, 1.12, 0.92), "#c99c78", 0, 1.78, 0);
+      m.add(new SphereGeometry(0.178, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45).scale(0.95, 1.1, 0.95), "#2b211b", 0, 1.8, 0);
+      return m.bake();
+    };
     return [soil(mown, 1), bake(chalk), k.bake(), [body("#d6504f"), body("#3f6fb0")]];
   }, [halfX, halfZ, goalHalf]);
 
@@ -449,7 +474,7 @@ function Maze() {
       k.box(2.7, 0.5, 0.16, tone, 0, 2.9, 0);
       k.box(2.9, 0.1, 0.3, WHITE, 0, 3.2, 0);
     }
-    return [k.bake(), hedge(walls, HEDGE)];
+    return [k.bake(), hedge(walls, HEDGE, "#7a9645")];
   }, [day]);
   const started = useRef<number | null>(null);
   const before = useRef<Vec2>([0, 0]);

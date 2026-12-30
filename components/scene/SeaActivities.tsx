@@ -11,8 +11,8 @@ import {
   RingGeometry,
   SphereGeometry,
   TorusGeometry,
-  type BufferGeometry,
   type Group,
+  type InstancedMesh,
 } from "three";
 import { myPos } from "@/lib/multiplayer";
 import {
@@ -25,19 +25,21 @@ import {
   debrisOf,
   shellsOf,
   whalesOf,
-  type ShellId,
-  type WhaleKind,
 } from "@/lib/sea";
 import { boat, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { today, useStore } from "@/lib/store";
-import { dolphinGeo } from "./fishModel";
 import { NearLabel, SEA_Y } from "./Islands";
 import { Kit } from "./kit";
 import { SpotRing, furnitureMat } from "./Plaza";
+import { puffGeo, puffMat, putPuff } from "./puffs";
+import { shellGeo, whaleGeo } from "./seaModels";
 
 const OAK = "#b07f52";
 const WHITE = "#f8f3e9";
-const seaMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.35 });
+/** Wet hides, shells and plastic. */
+const seaMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, envMapIntensity: 1.4 });
+const blowMat = puffMat("#eef6f7", { glow: 0.2 });
+const BLOW = 9;
 
 // ── 1. North beach props & entry rings (Snorkel, Swim, Cleanup) ──────────
 export function BeachActivities() {
@@ -115,56 +117,12 @@ export function BeachActivities() {
 }
 
 // ── 2. Whale & marine mammal watching spots out at sea ───────────────────
-function buildWhaleGeo(kind: WhaleKind): BufferGeometry {
-  if (kind === "dolphin") return dolphinGeo;
-  const k = new Kit();
-  if (kind === "humpback" || kind === "orca") {
-    const dark = kind === "orca" ? "#0f172a" : "#1e3a5f";
-    const belly = "#f1f5f9";
-    k.add(new SphereGeometry(1.15, 18, 14).scale(0.92, 0.72, 2.55), dark);
-    k.add(new SphereGeometry(1.02, 16, 12).scale(0.84, 0.56, 2.35), belly, 0, -0.18, 0.12);
-    if (kind === "orca") {
-      // white eye patches
-      for (const e of [-1, 1]) k.add(new SphereGeometry(0.24, 10, 8).scale(0.45, 0.7, 1.3), WHITE, e * 0.78, 0.18, 1.55);
-    }
-    // dorsal fin
-    k.add(
-      new ConeGeometry(0.36, kind === "orca" ? 1.25 : 0.55, 5).scale(0.25, 1, 1).rotateX(-0.32),
-      dark,
-      0,
-      kind === "orca" ? 0.95 : 0.72,
-      -0.35,
-    );
-    // pectoral flippers & tail flukes
-    for (const e of [-1, 1]) {
-      k.add(new SphereGeometry(0.55, 10, 8).scale(1.6, 0.14, 0.5).rotateY(e * -0.35), dark, e * 1.15, -0.15, 0.55);
-    }
-    k.add(new ConeGeometry(0.85, 0.9, 4).scale(1.65, 0.85, 0.18).rotateX(Math.PI / 2), dark, 0, 0.08, -2.95);
-  } else if (kind === "seaturtle") {
-    k.add(new SphereGeometry(0.85, 16, 12).scale(1.0, 0.42, 1.25), "#15803d");
-    k.add(new SphereGeometry(0.28, 12, 10).scale(0.85, 0.8, 1.2), "#4ade80", 0, 0.12, 1.12);
-    for (const e of [-1, 1]) {
-      k.add(new SphereGeometry(0.48, 10, 8).scale(1.4, 0.15, 0.48).rotateY(e * -0.3), "#22c55e", e * 0.92, -0.02, 0.32);
-    }
-  } else {
-    // seal on a small sea rock
-    k.add(new IcosahedronGeometry(1.15, 1).scale(1.35, 0.48, 1.2), "#64748b", 0, -0.18, 0);
-    k.add(new SphereGeometry(0.45, 14, 10).scale(0.85, 0.78, 1.65), "#94a3b8", 0, 0.34, -0.1);
-    k.add(new SphereGeometry(0.3, 12, 10), "#cbd5e1", 0, 0.72, 0.46);
-    for (const e of [-1, 1]) {
-      k.add(new SphereGeometry(0.22, 8, 6).scale(1.2, 0.18, 0.45), "#64748b", e * 0.42, 0.3, 0.25);
-      k.add(new SphereGeometry(0.045, 6, 6), "#0f172a", e * 0.11, 0.78, 0.71);
-    }
-  }
-  return k.bake();
-}
-
 const whaleRingGeo = new RingGeometry(4.2, 4.75, 40).rotateX(-Math.PI / 2);
 
 export function WhaleSpots() {
   const got = useSea(whalesGotToday);
   const list = useMemo(() => whalesOf(today()), []);
-  const geos = useMemo(() => list.map((w) => buildWhaleGeo(w.species.id)), [list]);
+  const geos = useMemo(() => list.map((w) => whaleGeo(w.species.id)), [list]);
   const refs = useRef<(Group | null)[]>([]);
 
   useFrame(({ clock, camera }) => {
@@ -177,7 +135,7 @@ export function WhaleSpots() {
       if (!g.visible) return;
 
       const animal = g.children[0];
-      const spout = g.children[1];
+      const spout = g.children[1] as InstancedMesh;
       const turn = t * 0.35 + i * 1.4;
       if (animal) {
         if (species.id === "humpback" || species.id === "orca") {
@@ -185,21 +143,21 @@ export function WhaleSpots() {
           const arch = Math.max(-0.45, Math.sin(cycle));
           animal.position.set(Math.cos(turn) * 1.8, arch * 0.95 - 0.15, Math.sin(turn) * 1.8);
           animal.rotation.set(-Math.cos(cycle) * 0.28, -turn, 0);
-          if (spout) {
-            const blow = Math.max(0, Math.sin(cycle));
-            spout.visible = blow > 0.25;
-            spout.position.set(animal.position.x, 1.4 + blow * 1.6, animal.position.z);
-            spout.scale.set(0.7 + blow * 0.6, blow, 0.7 + blow * 0.6);
+          // the breath shoots up as the back breaks the surface, then hangs and thins
+          const since = ((cycle + 0.3) % (Math.PI * 2)) / 0.55;
+          for (let k = 0; k < BLOW; k++) {
+            const u = Math.max(0, since * 0.55 - k * 0.035);
+            const up = 1 - Math.exp(-u * 3.2);
+            putPuff(spout, k, animal.position.x + Math.sin(k * 2.4) * 0.35 * up + u * 0.4, 0.9 + up * (1.5 + (k % 4) * 0.45), animal.position.z + Math.cos(k * 2.4) * 0.35 * up, 0.25 + up * 0.7, u > 0 && u < 1.5 ? (1 - u / 1.5) * 0.7 : 0);
           }
+          spout.instanceMatrix.needsUpdate = true;
         } else if (species.id === "dolphin") {
           const leap = Math.sin(t * 2.1 + i);
           animal.position.set(Math.cos(turn * 2) * 2.2, Math.max(-0.4, leap * 1.4), Math.sin(turn * 2) * 2.2);
           animal.rotation.set(-Math.cos(t * 2.1 + i) * 0.55, -turn * 2, 0);
-          if (spout) spout.visible = false;
         } else {
           animal.position.y = Math.sin(t * 1.5 + i) * 0.12;
           animal.rotation.y = Math.sin(t * 0.7 + i) * 0.4;
-          if (spout) spout.visible = false;
         }
       }
       if (sailing && Math.hypot(boat.x - x, boat.z - z) < WHALE_REACH) spotWhale(i);
@@ -213,17 +171,14 @@ export function WhaleSpots() {
         return (
           <group key={species.id} ref={(el) => void (refs.current[i] = el)} position={[at[0], SEA_Y, at[1]]}>
             <mesh geometry={geos[i]} material={seaMat} scale={species.id === "dolphin" ? 1.35 : 1.15} castShadow raycast={() => null} />
-            <mesh visible={false} raycast={() => null}>
-              <coneGeometry args={[0.75, 3.2, 10, 1, true]} />
-              <meshBasicMaterial color="#e0f2fe" transparent opacity={0.55} depthWrite={false} />
-            </mesh>
+            <instancedMesh args={[puffGeo, blowMat, BLOW]} visible={species.id === "humpback" || species.id === "orca"} frustumCulled={false} raycast={() => null} />
             <mesh geometry={whaleRingGeo} position={[0, 0.06, 0]} raycast={() => null}>
-              <meshBasicMaterial color={seen ? "#bae6fd" : "#38bdf8"} transparent opacity={seen ? 0.25 : 0.65} depthWrite={false} />
+              <meshBasicMaterial color={seen ? "#bae6fd" : "#38bdf8"} transparent opacity={seen ? 0.12 : 0.35} depthWrite={false} />
             </mesh>
             {!seen && (
               <mesh position={[0, 9, 0]} raycast={() => null}>
                 <cylinderGeometry args={[0.35, 1.1, 18, 12, 1, true]} />
-                <meshBasicMaterial color="#7dd3fc" transparent opacity={0.26} depthWrite={false} blending={AdditiveBlending} />
+                <meshBasicMaterial color="#7dd3fc" transparent opacity={0.15} depthWrite={false} blending={AdditiveBlending} />
               </mesh>
             )}
           </group>
@@ -269,7 +224,7 @@ export function OceanDebris() {
             <mesh geometry={debrisGeo} material={seaMat} scale={1.2} raycast={() => null} />
             <mesh position={[0, 7, 0]} raycast={() => null}>
               <cylinderGeometry args={[0.26, 0.85, 14, 12, 1, true]} />
-              <meshBasicMaterial color="#fed7aa" transparent opacity={0.28} depthWrite={false} blending={AdditiveBlending} />
+              <meshBasicMaterial color="#fed7aa" transparent opacity={0.15} depthWrite={false} blending={AdditiveBlending} />
             </mesh>
           </group>
         ),
@@ -279,32 +234,10 @@ export function OceanDebris() {
 }
 
 // ── 4. Sparkling seashells along the village beach (on foot) ─────────────
-function buildShellGeo(id: ShellId, color: string): BufferGeometry {
-  const k = new Kit();
-  if (id === "conch") {
-    k.add(new ConeGeometry(0.28, 0.65, 12).rotateZ(1.25), color, 0, 0.2, 0);
-    k.add(new SphereGeometry(0.22, 10, 8), "#ffe4e6", -0.14, 0.2, 0);
-  } else if (id === "scallop") {
-    k.add(new CylinderGeometry(0.34, 0.12, 0.12, 12).scale(1.15, 1, 0.9), color, 0, 0.12, 0);
-  } else if (id === "pearl") {
-    k.add(new SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI), "#cbd5e1", 0, 0.18, 0);
-    k.add(new SphereGeometry(0.13, 10, 8), "#ffffff", 0, 0.22, 0);
-  } else if (id === "coral") {
-    k.pole(0.08, 0.12, 0.42, color, 0, 0.05, 0, 7);
-    k.add(new CylinderGeometry(0.06, 0.09, 0.32, 7).rotateZ(0.6), color, -0.12, 0.26, 0);
-    k.add(new CylinderGeometry(0.06, 0.09, 0.32, 7).rotateZ(-0.55), color, 0.12, 0.28, 0);
-  } else if (id === "seaglass") {
-    k.add(new IcosahedronGeometry(0.26, 0).scale(1.1, 0.65, 0.9), color, 0, 0.18, 0);
-  } else {
-    k.add(new CylinderGeometry(0.32, 0.34, 0.09, 16), color, 0, 0.1, 0);
-  }
-  return k.bake();
-}
-
 export function BeachShells() {
   const got = useSea(shellsGotToday);
   const list = useMemo(() => shellsOf(today()), []);
-  const geos = useMemo(() => list.map((s) => buildShellGeo(s.kind.id, s.kind.color)), [list]);
+  const geos = useMemo(() => list.map((s) => shellGeo(s.kind.id, s.kind.color)), [list]);
   const refs = useRef<(Group | null)[]>([]);
 
   useFrame(({ clock }) => {
@@ -328,7 +261,7 @@ export function BeachShells() {
             <mesh geometry={geos[i]} material={seaMat} scale={1.25} castShadow raycast={() => null} />
             <mesh position={[0, 2.8, 0]} raycast={() => null}>
               <cylinderGeometry args={[0.14, 0.42, 5.6, 10, 1, true]} />
-              <meshBasicMaterial color="#fef08a" transparent opacity={0.25} depthWrite={false} blending={AdditiveBlending} />
+              <meshBasicMaterial color="#fef08a" transparent opacity={0.14} depthWrite={false} blending={AdditiveBlending} />
             </mesh>
           </group>
         ),

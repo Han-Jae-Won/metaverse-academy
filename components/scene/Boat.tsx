@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, Object3D, SphereGeometry, type Group, type InstancedMesh } from "three";
+import { BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Object3D, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh } from "three";
 import { AdditiveBlending } from "three";
 import { BERTH, BOARD, BOTTLE_REACH, SURF_ENTRY, bottlesOf, landing } from "@/lib/sea";
 import { boat, bottlesGotToday, useSea } from "@/lib/seaPlay";
@@ -12,15 +12,17 @@ import { useStudy } from "@/lib/study";
 import { NearLabel, SEA_Y } from "./Islands";
 import { Kit } from "./kit";
 import { resolveCollision } from "./layout";
+import { grained } from "./materials";
 import { SpotRing, furnitureMat } from "./Plaza";
 import { joystick, moveTarget, teleportRequest } from "./Player";
 import { useTrip } from "./Trip";
+import { lace } from "./water";
 
 const WHITE = "#f8f3e9";
 const OAK = "#b07f52";
 /** Height of the boat's floor, where you sit. */
 export const DECK_Y = SEA_Y + 0.42;
-const sailMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: DoubleSide });
+const sailMat = grained({ roughness: 0.6, side: DoubleSide }, { grime: 0 });
 
 /** Sail between the mast and the bow, a little full of wind. It is seen edge-on from behind, so it never hides the view. */
 function sail(z0: number, z1: number, y0: number, y1: number, belly: number) {
@@ -34,7 +36,6 @@ function sail(z0: number, z1: number, y0: number, y1: number, belly: number) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) pos.push(...at(i + a, j + b));
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
   g.computeVertexNormals();
   return g;
 }
@@ -53,15 +54,34 @@ function bow<T extends BufferGeometry>(g: T): T {
 
 function boatGeometry(tone: string) {
   const k = new Kit();
-  k.add(bow(new SphereGeometry(1, 28, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1.1, 0.8, 2.7)), tone, 0, 0.5, 0);
-  k.add(bow(new CylinderGeometry(1, 1, 0.14, 28, 1, true).scale(1.14, 1, 2.76)), WHITE, 0, 0.52, 0);
-  k.add(bow(new CylinderGeometry(1, 1, 0.05, 28).scale(1.02, 1, 2.6)), "#d9b98f", 0, 0.38, 0);
-  k.box(1.7, 0.1, 0.5, OAK, 0, 0.56, -1.15);
-  k.box(0.1, 0.7, 0.45, OAK, 0, 0.3, -2.75);
-  k.pole(0.06, 0.08, 4.7, OAK, 0, 0.4, 0.25, 8);
-  k.box(0.07, 0.07, 2.2, OAK, 0, 1.05, 1.35);
-  k.add(sail(0.32, 2.4, 1.12, 4.8, 0.42), WHITE);
-  k.add(new CylinderGeometry(0.01, 0.34, 0.02, 3).rotateX(Math.PI / 2).rotateY(Math.PI / 2), tone, 0, 5.05, 0);
+  const ring = (w: number, y: number, h: number, thick: number, color: string, surf?: "wood") => k.add(bow(new CylinderGeometry(1, 1, h, 40, 1, !thick).scale(1.1 * w, 1, 2.7 * w)), color, 0, y, 0, surf);
+  // hull with a white band at the water, lapped planks above it and a varnished rail
+  k.add(bow(new SphereGeometry(1, 40, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1.1, 0.8, 2.7)), tone, 0, 0.5, 0);
+  for (const [y, w] of [[0.1, 0.885], [0.24, 0.955], [0.38, 0.995]]) ring(w, y, 0.025, 0, "#2b2f33");
+  ring(1.025, 0.45, 0.06, 0, WHITE);
+  ring(1.045, 0.54, 0.09, 0, OAK, "wood");
+  ring(0.93, 0.385, 0.05, 1, "#a77f52", "wood");
+  for (const z of [-1.25, 0.15, 1.3]) k.box(z > 1 ? 1.35 : 1.95, 0.08, 0.36, OAK, 0, 0.54, z);
+  k.box(0.09, 0.8, 0.42, "#7a5334", 0, 0.32, -2.72);
+  k.add(new CylinderGeometry(0.03, 0.035, 1.1, 7).rotateX(Math.PI / 2 - 0.12), OAK, 0, 0.82, -2.25);
+  // a coil of rope and a lantern
+  for (let i = 0; i < 3; i++) k.add(new TorusGeometry(0.2 - i * 0.02, 0.035, 5, 16).rotateX(Math.PI / 2), "#c9b487", -0.5, 0.44 + i * 0.055, 1.75, "plaster");
+  // mast, boom and stays
+  k.pole(0.045, 0.075, 4.75, "#9b7347", 0, 0.4, 0.25, 10);
+  k.add(new CylinderGeometry(0.035, 0.035, 2.2, 8).rotateX(Math.PI / 2), "#9b7347", 0, 1.05, 1.35);
+  const stay = (x: number, y: number, z: number) => {
+    const [dx, dy, dz] = [x, y - 5, z - 0.25];
+    const len = Math.hypot(dx, dy, dz);
+    const g = new CylinderGeometry(0.008, 0.008, len, 4);
+    g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(dx, dy, dz).normalize()));
+    k.add(g, "#3b3a37", dx / 2, 5 + dy / 2, 0.25 + dz / 2);
+  };
+  stay(-1.02, 0.55, -0.2);
+  stay(1.02, 0.55, -0.2);
+  stay(0, 0.55, 3.05);
+  stay(0, 0.55, -2.65);
+  k.add(sail(0.32, 2.4, 1.12, 4.8, 0.42), "#efe9da", 0, 0, 0, "plaster");
+  k.add(new CylinderGeometry(0.01, 0.34, 0.02, 3).rotateX(Math.PI / 2).rotateY(Math.PI / 2), tone, 0, 5.2, 0);
   return k.bake();
 }
 
@@ -107,6 +127,7 @@ export function backToJetty(far = true) {
 // ── on the water ─────────────────────────────────────────────────────────
 const TRAIL = 46;
 const foamGeo = new CircleGeometry(1, 14).rotateX(-Math.PI / 2);
+const foamMat = lace(0.9);
 const o = new Object3D();
 
 /** White water left behind by the boat you steer. */
@@ -129,7 +150,7 @@ export function Wake() {
     }
     puffs.current.forEach((p, i) => {
       p.age += dt / 1.7;
-      const k = p.age >= 1 ? 0 : (0.35 + p.age * 1.1) * Math.min(1, (1 - p.age) * 2.2);
+      const k = p.age >= 1 ? 0 : (0.6 + p.age * 1.5) * Math.min(1, (1 - p.age) * 2.2);
       o.position.set(p.x, SEA_Y + 0.035 + i * 0.0006, p.z);
       o.scale.set(k, 1, k);
       o.updateMatrix();
@@ -138,9 +159,7 @@ export function Wake() {
     m.current.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={m} args={[foamGeo, undefined, TRAIL]} frustumCulled={false} raycast={() => null}>
-      <meshBasicMaterial color="#f4fbfb" transparent opacity={0.3} depthWrite={false} />
-    </instancedMesh>
+    <instancedMesh ref={m} args={[foamGeo, foamMat, TRAIL]} frustumCulled={false} raycast={() => null} />
   );
 }
 
@@ -240,11 +259,11 @@ export function Bottles() {
     got.includes(i) ? null : (
       <group key={i} ref={(el) => void (refs.current[i] = el)} position={[at[0], SEA_Y, at[1]]}>
         <mesh geometry={bottleGeo} scale={1.25} raycast={() => null}>
-          <meshStandardMaterial vertexColors roughness={0.25} metalness={0.1} />
+          <meshStandardMaterial vertexColors roughness={0.08} envMapIntensity={2} />
         </mesh>
         <mesh position={[0, 8, 0]} raycast={() => null}>
           <cylinderGeometry args={[0.3, 0.9, 16, 12, 1, true]} />
-          <meshBasicMaterial color="#c9fff0" transparent opacity={0.3} depthWrite={false} blending={AdditiveBlending} />
+          <meshBasicMaterial color="#c9fff0" transparent opacity={0.16} depthWrite={false} blending={AdditiveBlending} />
         </mesh>
       </group>
     ),
