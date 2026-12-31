@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
+import type { Group, Object3D, Vector3 } from "three";
 import { useGraphics } from "@/lib/graphics";
 import { myPos, peerPositions } from "@/lib/multiplayer";
 import { CARS, TRAINS, another, riding, type CarKind, type TrainKind } from "@/lib/rides";
@@ -14,7 +14,7 @@ import { carModel, isBig, wheelGeometry } from "./carModels";
 import { Rider, WindowGlass, type Who } from "./Rider";
 import { Smoke } from "./Smoke";
 import { trainModel } from "./trainModels";
-import { vehicleMat, type V3 } from "./vehicleKit";
+import { shutMat, vehicleMat, type V3 } from "./vehicleKit";
 
 /** What `pick` returns now, kept up to date from inside the frame loop. */
 function useLive<T>(pick: () => T) {
@@ -46,7 +46,7 @@ export function Car({ kind, paint, motion, children }: { kind: CarKind; paint?: 
       <group ref={wheels}>
         {m.wheels.map((at, i) => (
           <group key={i} position={at}>
-            <mesh geometry={wheelGeometry(m.wheelR, at[0] < 0 ? -1 : 1, isBig(kind))} material={vehicleMat} castShadow raycast={() => null} />
+            <mesh geometry={wheelGeometry(m.wheelR, at[0] < 0 ? -1 : 1, isBig(kind))} material={shutMat} castShadow raycast={() => null} />
           </group>
         ))}
       </group>
@@ -72,15 +72,15 @@ const LOOKOUT: Partial<Record<TrainKind, V3>> = { ktx: [0, 2.4, 1.3], steam: [1.
 
 /** Engine and coaches. `poseTrain` puts each of them on the rails. */
 function TrainCars({ kind, paint, rider, cars, shadows = true }: { kind: TrainKind; paint?: string; rider?: Who; cars: RefObject<Group | null>; shadows?: boolean }) {
-  const m = trainModel(kind, paint);
   const light = useGraphics((s) => s.quality) !== "high";
+  const m = trainModel(kind, paint, light);
   // in light mode only the engine you sit in has an inside
   const near = (i: number) => !!rider && (i === 0 || !light);
   return (
     <group ref={cars}>
       {m.cars.map((c, i) => (
         <group key={i}>
-          <mesh geometry={near(i) ? c.body : c.far} material={vehicleMat} castShadow={shadows} raycast={() => null} />
+          <mesh geometry={near(i) ? c.body : c.far} material={near(i) || kind === "tour" || (kind === "steam" && i === 0) ? vehicleMat : shutMat} castShadow={shadows} raycast={() => null} />
           {near(i) && c.glass && <WindowGlass geo={c.glass} />}
           {i === 0 && m.funnel && <Smoke at={m.funnel} />}
           {i === 0 && rider && <Rider {...rider} at={m.seat} eye={LOOKOUT[kind]} />}
@@ -117,6 +117,10 @@ export function RideTrain({ paint, ...who }: Who & { paint?: string }) {
   return kind && <TrainCars kind={kind} paint={paint} rider={who} cars={cars} />;
 }
 
+/** Further away than this, traffic is a speck in the haze and is not drawn. */
+const SEEN = 120;
+const inSight = (o: Object3D, eye: Vector3) => Math.hypot(o.position.x - eye.x, o.position.z - eye.z) < SEEN;
+
 /** Cars on the promenade are a little smaller than the ones you ride, to fit beside walkers. */
 const ROAD_SCALE = 0.8;
 
@@ -129,7 +133,7 @@ export function VillageTraffic() {
     [],
   );
   useEffect(() => () => void movingSolids.delete("cars"), []);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     const people: Vec2[] = trip.current ? [] : [[myPos.x, myPos.z]];
     for (const p of peerPositions.values()) people.push([p.x, p.z]);
     stepCars(cars, people, Math.min(dt, 0.1));
@@ -141,6 +145,7 @@ export function VillageTraffic() {
       const [dx, dz] = [front.x - back.x, front.z - back.z];
       c.position.set((front.x + back.x) / 2, 0.015, (front.z + back.z) / 2);
       c.rotation.y = Math.atan2(dx, dz);
+      c.visible = inSight(c, camera.position);
       for (const k of [-0.3, 0, 0.3]) solids.push([c.position.x + dx * k, c.position.z + dz * k, 0.85]);
     });
     movingSolids.set("cars", solids);
@@ -151,7 +156,7 @@ export function VillageTraffic() {
         const m = carModel(c.kind);
         return (
           <group key={c.kind} scale={ROAD_SCALE}>
-            <mesh geometry={m.parked} material={vehicleMat} castShadow={shadows} raycast={() => null} />
+            <mesh geometry={m.parked} material={m.skin} castShadow={shadows} raycast={() => null} />
           </group>
         );
       })}
@@ -188,6 +193,7 @@ function LineTrain({ line, index }: { line: RailLine; index: number }) {
       if (Math.hypot(camera.position.x - x, camera.position.z - z) > 150) setKind((k) => another(TRAINS, k));
     }
     poseTrain(cars.current, line.from, line.to, t.s);
+    for (const c of cars.current.children) c.visible = inSight(c, camera.position);
     movingSolids.set(
       key,
       [0, 1, 2].flatMap((i) => [-1.1, 0, 1.1].map((k): [number, number, number] => [...at(t.s - i * CAR_GAP + k), 1])),

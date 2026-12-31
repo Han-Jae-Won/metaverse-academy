@@ -1,9 +1,10 @@
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, MeshBasicMaterial, MeshStandardMaterial, Shape, TorusGeometry } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, MeshBasicMaterial, MeshStandardMaterial, Shape, TorusGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { isWebGPUActive } from "@/lib/graphics";
+import { isWebGPUActive, useGraphics } from "@/lib/graphics";
 import { Kit } from "./kit";
+import type { Part } from "./bake";
 import { nightGlow, painted, ready } from "./materials";
-import type { Surface } from "./surface";
+import { SURFACE, surfaceOf, type Surface } from "./surface";
 
 /**
  * What cars, trains, ships and aircraft are made with: their materials, and `Shell`, a pressed-metal skin
@@ -31,12 +32,20 @@ const MADE_OF: Record<string, Surface> = { [GLASS]: "pane", [DARK]: "rubber", [T
 // ── materials ────────────────────────────────────────────────────────────
 const detail = painted("detail");
 
+/** Light mode leaves out the orange peel, grain and road dust, which cost the most and show the least. */
+const plain = () => useGraphics.getState().quality !== "high";
+const paints: MeshStandardMaterial[] = [];
+useGraphics.subscribe((now, was) => {
+  if (now.quality !== was.quality) for (const m of paints) m.needsUpdate = true;
+});
+
 /**
  * Lacquer, chrome, glass, rubber, cabin trim and lamps in one material, so a whole vehicle is one draw call.
- * `dusty` is how much road dirt gathers near the ground. `glass` makes the see-through one for windows, `lit` lights up solid windows at night.
+ * `dusty` is how much road dirt gathers near the ground. `glass` makes the see-through one for windows, `lit` lights up solid windows at night. `open` is for bodies you can look into: drawing the inside
+ * of everything nearly doubles the pixels to paint, so nothing else does.
  */
-function vehicle({ dusty = 0, glass = false, lit = false } = {}) {
-  const mat = new MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.35, side: glass ? undefined : DoubleSide, transparent: glass, depthWrite: !glass });
+function vehicle({ dusty = 0, glass = false, lit = false, open = false } = {}) {
+  const mat = new MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.35, side: open ? DoubleSide : FrontSide, transparent: glass, depthWrite: !glass });
   if (glass) Object.assign(mat, { opacity: 0.42, roughness: 0.05 });
   if (isWebGPUActive()) return mat;
   mat.onBeforeCompile = (shader) => {
@@ -50,9 +59,9 @@ function vehicle({ dusty = 0, glass = false, lit = false } = {}) {
         "#include <color_fragment>",
         `#include <color_fragment>
         int s = int(vSurf + 0.5);
-        vec4 d = texture2D(uDetail, vDUv * 0.8);
+        vec4 d = ${plain() ? "vec4(0.5)" : "texture2D(uDetail, vDUv * 0.8)"};
         float dirt = 0.0;
-        ${dusty ? `if (s != 17 && s != 18) {
+        ${dusty && !plain() ? `if (s != 17 && s != 18) {
           float cloud = texture2D(uDetail, (vObj.zy + vObj.x) * 0.45).r;
           dirt = ${dusty.toFixed(2)} * uReady * (1.0 - smoothstep(0.12, 1.0, vObj.y)) * smoothstep(0.3, 0.75, cloud);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.25, 0.18), dirt);
@@ -86,13 +95,20 @@ function vehicle({ dusty = 0, glass = false, lit = false } = {}) {
         #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `vehicle-${dusty}-${glass}-${lit}`;
+  mat.customProgramCacheKey = () => `vehicle-${dusty}-${glass}-${lit}-${plain()}`;
+  paints.push(mat);
   return mat;
 }
-/** For anything on roads and rails. */
-export const vehicleMat = vehicle({ dusty: 0.32 });
+/** For anything on roads and rails with an inside. */
+export const vehicleMat = vehicle({ dusty: 0.32, open: true });
+/** For the same with dark windows, as seen from outside. */
+export const shutMat = vehicle({ dusty: 0.32 });
 /** For ships and aircraft, which stay clean and have lights on behind their windows at night. */
 export const cleanMat = vehicle({ lit: true });
+/** Balloon cloth. It has a glow of its own, for the burner. */
+export const clothMat = Object.assign(vehicle(), { emissive: new Color("#a8481c"), emissiveIntensity: 0 });
+/** The same with an inside. */
+export const cabinMat = vehicle({ lit: true, open: true });
 /** Windows you can look through. */
 export const glassMat = vehicle({ glass: true });
 
@@ -114,11 +130,18 @@ export class Body extends Kit {
     return this.add(g.translate(0, 0, b - w / 2).rotateY(-Math.PI / 2), color, x, 0, 0, surf);
   }
   soft(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, r = 0.05, surf?: Surface) {
-    return this.add(new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < 0.45 ? 1 : 2, Math.min(r, w / 2, h / 2, d / 2)), color, x, y, z, surf);
+    if (this.coarse && Math.max(w, h, d) < 0.9) return this.add(new BoxGeometry(w, h, d), color, x, y, z, surf);
+    return this.add(new RoundedBoxGeometry(w, h, d, this.coarse || Math.max(w, h, d) < 0.45 ? 1 : 2, Math.min(r, w / 2, h / 2, d / 2)), color, x, y, z, surf);
+  }
+  pole(rTop: number, rBottom: number, h: number, color: string, x = 0, y = 0, z = 0, seg = 10) {
+    return super.pole(rTop, rBottom, h, color, x, y, z, this.sides(seg));
+  }
+  private sides(seg: number) {
+    return this.coarse ? Math.max(6, Math.round(seg * 0.65)) : seg;
   }
   /** Round bar lying across (axis x) or along (axis z). */
   bar(axis: "x" | "z", r: number, len: number, color: string, x = 0, y = 0, z = 0, r2 = r, seg = 18) {
-    const g = new CylinderGeometry(r2, r, len, seg);
+    const g = new CylinderGeometry(r2, r, len, this.sides(seg));
     return this.add(axis === "x" ? g.rotateZ(Math.PI / 2) : g.rotateX(Math.PI / 2), color, x, y, z);
   }
   /** Bar between two points. */
@@ -126,14 +149,27 @@ export class Body extends Kit {
     const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const len = Math.hypot(dx, dy, dz);
     // nobody sees the ends of a thin one
-    const g = new CylinderGeometry(r, r, len, seg, 1, r < 0.04);
+    const g = new CylinderGeometry(r, r, len, this.coarse ? Math.min(seg, r < 0.03 ? 3 : 5) : seg, 1, r < 0.04);
     g.rotateX(Math.atan2(Math.hypot(dx, dz), dy)).rotateY(Math.atan2(dx, dz));
     return this.add(g, color, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, surf);
   }
   /** Ring whose axis lies along x or z. */
   ring(axis: "x" | "z", R: number, r: number, color: string, x = 0, y = 0, z = 0, arc = Math.PI * 2, seg = 24) {
-    const g = new TorusGeometry(R, r, 6, seg, arc);
+    const g = new TorusGeometry(R, r, this.coarse ? 4 : 6, this.sides(seg), arc);
     return this.add(axis === "x" ? g.rotateY(Math.PI / 2) : g, color, x, y, z);
+  }
+  /** Leave out parts smaller than this, and cut the rest from fewer faces. For a distance, and for light mode. */
+  coarse = 0;
+  bake() {
+    const big = this.parts.filter(({ geo, surf }) => {
+      if (!this.coarse || surf === "lamp") return true;
+      geo.computeBoundingBox();
+      const { min, max } = geo.boundingBox!;
+      return Math.max(max.x - min.x, max.y - min.y, max.z - min.z) >= this.coarse;
+    });
+    const out = weld(big);
+    for (const p of this.parts) p.geo.dispose();
+    return out;
   }
   both(f: (e: 1 | -1) => void) {
     f(-1);
@@ -144,8 +180,76 @@ export class Body extends Kit {
 
 export type V3 = [number, number, number];
 
-/** Quads over a grid of points, smooth across the whole grid but split by colour. `color` null leaves a hole. */
-export function sheet(k: Kit, nu: number, nv: number, at: (i: number, j: number) => V3, color: (i: number, j: number) => string | null, surf?: Surface) {
+/**
+ * Like `bake`, but triangles go on sharing their corners, so the graphics card works out each one once
+ * instead of up to six times. A corner is split only where the texture is projected from another side.
+ */
+function weld(parts: Part[]): BufferGeometry {
+  const pos: number[] = [];
+  const normal: number[] = [];
+  const uv: number[] = [];
+  const color: number[] = [];
+  const kind: number[] = [];
+  const index: number[] = [];
+  const c = new Color();
+  for (const { geo, color: paint, surf } of parts) {
+    const p = geo.getAttribute("position");
+    const n = geo.getAttribute("normal");
+    const at = (k: number) => (geo.index ? geo.index.getX(k) : k);
+    c.set(paint);
+    const made = surf ?? surfaceOf(c);
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox!;
+    const [sx, sy, sz] = [max.x - min.x, max.y - min.y, max.z - min.z];
+    const long = sx >= sy && sx >= sz ? 0 : sy >= sz ? 1 : 2;
+    // parts of one colour should not all show the same knot
+    const shift = (sx * 3.7 + sy * 1.9 + sz * 2.3) % 1;
+    const seen = new Int32Array(p.count * 3).fill(-1);
+    const corners = geo.index ? geo.index.count : p.count;
+    for (let t = 0; t + 2 < corners; t += 3) {
+      const [i, j, k] = [at(t), at(t + 1), at(t + 2)];
+      const [ax, ay, az] = [p.getX(j) - p.getX(i), p.getY(j) - p.getY(i), p.getZ(j) - p.getZ(i)];
+      const [bx, by, bz] = [p.getX(k) - p.getX(i), p.getY(k) - p.getY(i), p.getZ(k) - p.getZ(i)];
+      const [nx, ny, nz] = [Math.abs(ay * bz - az * by), Math.abs(az * bx - ax * bz), Math.abs(ax * by - ay * bx)];
+      const axis = nx > ny && nx > nz ? 0 : ny > nz ? 1 : 2;
+      let [u, v] = axis === 0 ? [2, 1] : axis === 1 ? [0, 2] : [0, 1];
+      if (made === "wood" && u === long) [u, v] = [v, u];
+      for (const q of [i, j, k]) {
+        const key = q * 3 + axis;
+        if (seen[key] < 0) {
+          seen[key] = kind.length;
+          pos.push(p.getX(q), p.getY(q), p.getZ(q));
+          normal.push(n.getX(q), n.getY(q), n.getZ(q));
+          uv.push(p.getComponent(q, u) + shift, p.getComponent(q, v) + shift);
+          color.push(c.r, c.g, c.b);
+          kind.push(SURFACE[made]);
+        }
+        index.push(seen[key]);
+      }
+    }
+  }
+  const g = new BufferGeometry();
+  const put = (name: string, list: number[], size: number) => g.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
+  put("position", pos, 3);
+  put("normal", normal, 3);
+  put("uv", uv, 2);
+  put("color", color, 3);
+  put("aSurf", kind, 1);
+  g.setIndex(index);
+  return g;
+}
+
+/** Inside out: for pipes and wells you look into. Changes `g`. */
+export function turned<T extends BufferGeometry>(g: T): T {
+  const index = Array.from(g.index!.array);
+  g.setIndex(index.map((_, t) => index[t - (t % 3) + 2 - (t % 3)]));
+  const n = g.getAttribute("normal");
+  for (let t = 0; t < n.count; t++) n.setXYZ(t, -n.getX(t), -n.getY(t), -n.getZ(t));
+  return g;
+}
+
+/** Quads over a grid of points, smooth across the whole grid but split by colour. `color` null leaves a hole. `seen` is the side it shows. */
+export function sheet(k: Kit, nu: number, nv: number, at: (i: number, j: number) => V3, color: (i: number, j: number) => string | null, surf?: Surface, seen: "front" | "back" | "both" = "front") {
   const pos = new Float32Array(nu * nv * 3);
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) pos.set(at(i, j), (i * nv + j) * 3);
   const all: number[] = [];
@@ -178,7 +282,8 @@ export function sheet(k: Kit, nu: number, nv: number, at: (i: number, j: number)
     }
     if (!keep.length) continue;
     g.setIndex(keep);
-    k.add(g, c, 0, 0, 0, surf);
+    if (seen !== "front") k.add(turned(g.clone()), c, 0, 0, 0, surf);
+    if (seen !== "back") k.add(g, c, 0, 0, 0, surf);
   }
 }
 
@@ -378,7 +483,7 @@ export class Shell {
       for (const z of o.axles ?? []) {
         const w = val(o.W, z);
         // the dark well the wheel turns in
-        const well = new CylinderGeometry(r - 0.004, r - 0.004, 0.42, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2);
+        const well = turned(new CylinderGeometry(r - 0.004, r - 0.004, 0.42, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2));
         const p = well.getAttribute("position");
         for (let i = 0; i < p.count; i++) p.setY(i, Math.min(p.getY(i), val(o.shoulder, z) - y - 0.05));
         k.add(well.clone(), DARK, w - 0.24, y, z).add(well, DARK, 0.24 - w, y, z);

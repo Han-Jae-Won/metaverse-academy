@@ -80,7 +80,17 @@ function hull(k: Body, o: Hull) {
   sheet(k, NZ + 1, 9, (i, j) => {
     const [x, , z] = side(along(i), deckY(along(i)));
     return [x * 0.985 * (j / 4 - 1), deckY(along(i)), z];
-  }, () => o.deck ?? TEAK, "wood");
+  }, () => o.deck ?? TEAK, "wood", "back");
+  // the inside of the bulwark, from the deck up
+  const board = o.planked ? shade(o.paint) : o.stripe;
+  for (const e of [1, -1]) sheet(k, NZ + 1, 2, (i, j) => {
+    const [x, y, z] = side(along(i), (e > 0) === (j > 0) ? rail(along(i)) : deckY(along(i)));
+    return [x * e * 0.985, y, z];
+  }, () => board, o.planked ? "wood" : undefined, "back");
+  sheet(k, 2, 2, (i, j) => {
+    const [x, y, z] = side(-len, j ? rail(-len) : deckY(-len));
+    return [(i ? 1 : -1) * x, y, z + 0.015];
+  }, () => board, o.planked ? "wood" : undefined, "back");
   // varnished cap along the rail
   k.both((e) => {
     for (let i = 0; i < NZ; i += 2) {
@@ -156,7 +166,7 @@ function sail(k: Body, a: V3, b: V3, c: V3, d: V3, belly: V3, color: string, str
     const [u, v] = [i / N, j / N];
     const full = Math.sin(u * Math.PI) ** 0.8 * Math.sin(Math.min(1, v * 1.1) * Math.PI) ** 0.8;
     return [0, 1, 2].map((t) => (a[t] * (1 - u) + b[t] * u) * (1 - v) + (d[t] * (1 - u) + c[t] * u) * v + belly[t] * (full || 0)) as V3;
-  }, (i) => (stripe && i % 4 > 1 ? stripe : color), "plaster");
+  }, (i) => (stripe && i % 4 > 1 ? stripe : color), "plaster", "both");
 }
 
 type Spec = Omit<ShipModel, "body"> & { paint: string; build: (k: Body, paint: string) => void };
@@ -247,7 +257,7 @@ const SPECS: Record<ShipKind, Spec> = {
         const [x, , zz] = h.on(z, h.rail(z));
         const s = j / 4 - 1;
         return [x * s, h.rail(z) + 0.1 * (1 - s * s) * (1 - i / 14), zz];
-      }, (_i, j) => (j === 3 || j === 4 ? "#8c5a30" : "#6f4323"), "wood");
+      }, (_i, j) => (j === 3 || j === 4 ? "#8c5a30" : "#6f4323"), "wood", "back");
       k.rod([0, 0.71, 0.5], [0, 0.735, 3.3], 0.018, CHROME, 6);
       k.box(1.95, 0.24, 0.05, "#6f4323", 0, 0.52, 0.45);
       // curved windscreen in a chrome frame
@@ -302,7 +312,7 @@ const SPECS: Record<ShipKind, Spec> = {
       sail(k, [0, 1.46, 0.42], [0, 1.5, -1.9], [0, 4.85, 0.3], [0, 4.92, 0.42], [0.42, 0, 0], CANVAS);
       sail(k, [0, 1.0, 3.75], [0.3, 1.05, 0.75], [0, 4.4, 0.92], [0, 4.45, 0.98], [0.45, 0, 0], WHITE);
       for (let i = 1; i < 5; i++) k.rod([0.2, 1.46 + i * 0.66, 0.36], [0.2, 1.5 + i * 0.64, 0.4 - (2.2 * (5 - i)) / 5], 0.008, ROPE, 3);
-      sheet(k, 5, 2, (i, j) => [Math.sin(i * 1.4) * 0.05, 5.02 - j * 0.2 * (1 - i / 6), 0.45 - i * 0.12], () => p, "plaster");
+      sheet(k, 5, 2, (i, j) => [Math.sin(i * 1.4) * 0.05, 5.02 - j * 0.2 * (1 - i / 6), 0.45 - i * 0.12], () => p, "plaster", "both");
       h.guard(-3.2, 3.3, 0.24);
       anchor(k, h.on(3.0, 0.7));
       navLights(k, 0.35, 0.98, 2.9);
@@ -362,7 +372,7 @@ const SPECS: Record<ShipKind, Spec> = {
       k.rod([0, 4.7, 1.2], [0, 2.05, 4.9], 0.01, ROPE, 3, "plaster").rod([0, 5.0, -0.75], [0, 4.6, 1.2], 0.01, ROPE, 3, "plaster").rod([0, 4.95, -0.75], [0, 1.95, -3.5], 0.01, ROPE, 3, "plaster");
       // crow's nest and the black flag
       k.pole(0.3, 0.22, 0.32, OAK, 0, 3.72, -0.95, 12);
-      sheet(k, 9, 5, (i, j) => [Math.sin(i * 0.9) * 0.07 * (i / 8), 5.12 - j * 0.11, -0.8 - i * 0.1], () => "#1b1b1d", "plaster");
+      sheet(k, 9, 5, (i, j) => [Math.sin(i * 0.9) * 0.07 * (i / 8), 5.12 - j * 0.11, -0.8 - i * 0.1], () => "#1b1b1d", "plaster", "both");
       k.both((e) => k.add(new SphereGeometry(0.075, 10, 8).scale(0.4, 1, 1), WHITE, e * 0.03, 4.93, -1.18, "plaster").rod([e * 0.045, 4.76, -1.32], [e * 0.045, 4.84, -1.04], 0.016, WHITE, 4, "plaster"));
       // barrels and a hatch
       k.both((e) => k.pole(0.13, 0.13, 0.32, SPAR, e * 0.85, 0.78, 0.25, 12).pole(0.137, 0.137, 0.03, DARK, e * 0.85, 0.85, 0.25, 12).pole(0.137, 0.137, 0.03, DARK, e * 0.85, 1.0, 0.25, 12));
@@ -406,9 +416,10 @@ const SPECS: Record<ShipKind, Spec> = {
   },
 };
 
-export const shipModel = once((kind: ShipKind, paint?: string): ShipModel => {
+export const shipModel = once((kind: ShipKind, paint?: string, light = false): ShipModel => {
   const { build, paint: own, ...rest } = SPECS[kind];
   const k = new Body();
+  if (light) k.coarse = 0.05;
   build(k, paint || own);
   return { ...rest, body: k.bake() };
 });

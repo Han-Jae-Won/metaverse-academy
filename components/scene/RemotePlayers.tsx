@@ -22,7 +22,6 @@ import { Held } from "./BandStage";
 import { strike } from "@/lib/band";
 import { bandOf } from "@/lib/bandNotes";
 import { carModel } from "./carModels";
-import { vehicleMat } from "./vehicleKit";
 import { ChatBubble } from "./Player";
 
 const BUBBLE_MS = 6000;
@@ -126,7 +125,7 @@ function RemotePlayer({ id }: { id: string }) {
     <group ref={g} position={[0, -100, 0]} rotation-order="YXZ">
       {sailing && <SailBoat tone={peer.color} />}
       {surfing && <Board tone={peer.color} />}
-      {car && <mesh geometry={carModel(car, peer.look?.ride || undefined).parked} material={vehicleMat} castShadow raycast={() => null} />}
+      {car && <mesh geometry={carModel(car, peer.look?.ride || undefined).parked} material={carModel(car).skin} castShadow raycast={() => null} />}
       <group position={[0, 0, sailing ? -1.05 : 0]} visible={!car}>
       <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} swingRef={hand} idle="player" />
       {snorkeling && <SnorkelGear />}

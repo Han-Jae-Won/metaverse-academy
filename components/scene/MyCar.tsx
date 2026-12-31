@@ -21,7 +21,6 @@ import { SpotRing, furnitureMat } from "./Plaza";
 import { joystick, moveTarget, teleportRequest } from "./Player";
 import { Rider, type Who } from "./Rider";
 import { useTrip } from "./Trip";
-import { vehicleMat } from "./vehicleKit";
 
 /** South of this the road narrows to the footbridge. */
 const SOUTH_END = 66;
@@ -159,7 +158,7 @@ export function MyCarSpot() {
       {!driving && (
         <>
           <group ref={g}>
-            <mesh geometry={carModel(kind, paint).parked} material={vehicleMat} castShadow raycast={() => null} />
+            <mesh geometry={carModel(kind, paint).parked} material={carModel(kind).skin} castShadow raycast={() => null} />
           </group>
           <SpotRing at={beside(home)} near={near} />
           <NearLabel at={[myCar.x, myCar.z]} y={3.4} within={34}>
