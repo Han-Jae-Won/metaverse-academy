@@ -69,6 +69,7 @@ export const PLACES = {
   ship: { bed: "boat", gain: 0.75, spots: [...GULLS, { clip: "s-whistle", gain: 0.22 }], every: [11, 24] },
   surf: { bed: "surf", gain: 0.7 },
   snorkel: { bed: "surf", gain: 0.45, spots: [{ clip: "s-bubbles", gain: 0.35 }], every: [4, 9] },
+  submarine: { bed: "surf", gain: 0.2, spots: [{ clip: "s-bubbles", gain: 0.5 }], every: [3, 6] },
   train: { bed: "train", gain: 0.8 },
   plane: { bed: "plane", gain: 0.6 },
   heli: { bed: "heli", gain: 0.55 },
@@ -138,13 +139,14 @@ export function heardNow(s: { x: number; z: number; kind: Hall["kind"]; ride: Tr
   if (s.ride) return { id: s.ride, near: 1, side: 0 };
   if (s.panel === "surf" || s.panel === "swim") return { id: "surf", near: 1, side: 0 };
   if (s.panel === "snorkel") return { id: "snorkel", near: 1, side: 0 };
+  if (s.panel === "submarine") return { id: "submarine", near: 1, side: 0 };
   if (s.sailing) return { id: "boat", near: 1, side: 0 };
   if (s.fire) return { id: "campfire", near: 1, side: 0 };
   return placeAt(s.x, s.z, s.kind, prev);
 }
 
 /** Windows that are part of the place outside. Every other window is for listening, recording or thinking, so it is quiet. */
-const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, landmark: 0.4, dino: 0.55 };
+const OUTDOORS: Record<string, number> = { fishing: 0.7, golf: 0.7, surf: 0.8, swim: 0.8, snorkel: 0.65, submarine: 0.7, landmark: 0.4, dino: 0.55 };
 
 /** How much of the place may be heard, 0 to 1: it makes way for anything you listen to on purpose. */
 export function roomFor(s: { hidden: boolean; speaking: boolean; studying: boolean; panel: string | null; notes: boolean; fireworks: boolean }) {

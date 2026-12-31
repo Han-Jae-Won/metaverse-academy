@@ -9,13 +9,14 @@ import { peerPositions, usePeers } from "@/lib/multiplayer";
 import type { Emote } from "@/lib/store";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { GOLF_STATUS } from "@/lib/leisure";
-import { SAIL_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
+import { DIVE_STATUS, SAIL_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
 import { bounce, onTrampoline } from "@/lib/park";
 import { Avatar } from "./Avatar";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { SEA_Y } from "./Islands";
 import { Board } from "./Surf";
 import { SnorkelGear } from "./Snorkel";
+import { Submarine } from "./DeepSea";
 import { Pet } from "./Pet";
 import { Held } from "./BandStage";
 import { strike } from "@/lib/band";
@@ -63,7 +64,8 @@ function RemotePlayer({ id }: { id: string }) {
   const surfing = peer?.status === SURF_STATUS;
   const snorkeling = peer?.status === SNORKEL_STATUS;
   const swimming = peer?.status === SWIM_STATUS;
-  const inSea = sailing || surfing || snorkeling || swimming;
+  const diving = peer?.status === DIVE_STATUS;
+  const inSea = sailing || surfing || snorkeling || swimming || diving;
   useFrame(({ camera, clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const target = peerPositions.get(id);
@@ -86,7 +88,7 @@ function RemotePlayer({ id }: { id: string }) {
     hand.current = strike(id);
     air.current = onTrampoline(c.x, c.z) ? air.current + dt : 0;
     const sway = rock(clock.elapsedTime + c.x);
-    g.current.position.set(c.x, sailing ? DECK_Y + sway.y : surfing || snorkeling || swimming ? SEA_Y + 0.15 + sway.y : air.current ? bounce(air.current).y : 0, c.z);
+    g.current.position.set(c.x, sailing ? DECK_Y + sway.y : diving ? SEA_Y + 0.35 + sway.y : surfing || snorkeling || swimming ? SEA_Y + 0.15 + sway.y : air.current ? bounce(air.current).y : 0, c.z);
     g.current.rotation.z = sailing || surfing ? sway.roll : 0;
     // hidden while riding over the sea, and when on another island
     const seen = (inSea || onLand(c.x, c.z)) && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 170;
@@ -122,7 +124,8 @@ function RemotePlayer({ id }: { id: string }) {
     <group ref={g} position={[0, -100, 0]} rotation-order="YXZ">
       {sailing && <SailBoat tone={peer.color} />}
       {surfing && <Board tone={peer.color} />}
-      <group position={[0, 0, sailing ? -1.05 : 0]}>
+      {diving && <Submarine tone={peer.color} />}
+      <group position={[0, diving ? -0.36 : 0, sailing ? -1.05 : diving ? -0.05 : 0]} scale={diving ? 0.92 : 1}>
       <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} swingRef={hand} idle="player" />
       {snorkeling && <SnorkelGear />}
       {playing && emote === "band" && <Held kind={playing} />}

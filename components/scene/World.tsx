@@ -55,6 +55,7 @@ import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
 import { SnorkelScene } from "./Snorkel";
 import { SwimScene } from "./Swim";
+import { DeepSea, SubmarineDock } from "./DeepSea";
 import { BeachActivities, BeachShells, OceanDebris, WhaleSpots } from "./SeaActivities";
 import { CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY } from "@/lib/sea";
 import { BandStage } from "./BandStage";
@@ -77,9 +78,13 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
     nightGlow.value = lampsOn ? 1 : 0;
   }, [lampsOn]);
   const tone = useStore((s) => s.bodyColor);
+  // the dive is drawn far from every island, so nothing of the world above needs drawing meanwhile
+  const diving = useStore((s) => s.panel === "submarine");
   return (
     <>
       <ZoneTracker />
+      <DeepSea lampsOn={lampsOn} />
+      <group visible={!diving}>
       <Sea />
       <SeaLife />
       <Waves />
@@ -105,6 +110,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
         <Home hall={hall} lampsOn={lampsOn} />
         <Bridge />
         <SeaSports tone={tone} />
+        <SubmarineDock tone={tone} />
         <BeachActivities />
         <BeachShells />
       </WhenNear>
@@ -115,6 +121,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <WhenNear zone="dino">
         <DinoIsland lampsOn={lampsOn} />
       </WhenNear>
+      </group>
     </>
   );
 }
