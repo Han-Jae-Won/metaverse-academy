@@ -21,6 +21,7 @@ import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday
 import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { festivalSpots } from "@/components/scene/festivalSpots";
+import { myCar, useDrive } from "@/lib/drive";
 import { festivalOn } from "@/lib/festival";
 import { foundToday, useFestival } from "@/lib/festivalNotes";
 import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, GEYSERS, LAGOON_POS, LAGOON_RADIUS, NEST_POS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
@@ -198,6 +199,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
         if (!pickedShells.includes(i)) g.fillText("🐚", X(sx), Z(sz));
       });
       g.font = "12px sans-serif";
+      if (home && !useDrive.getState().driving) g.fillText("🚗", X(myCar.x), Z(myCar.z));
       if (!sea.sailing) {
         const b = sea.moored?.boat ?? BERTH;
         g.fillText("⛵", X(b.x), Z(b.z));
@@ -390,7 +392,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
               const s = (SIZE / 2 / EXTENT) * mapUp(myPos.x, myPos.z);
               const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
               const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
-              if (onLand(x, z) && !useSea.getState().sailing) moveTarget.current = [x, z];
+              if (onLand(x, z) && !useSea.getState().sailing && !useDrive.getState().driving) moveTarget.current = [x, z];
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"
           />

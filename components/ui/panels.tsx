@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { BUILDINGS, CAMPFIRE_POS } from "@/components/scene/layout";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
+import { getOut, startDriving } from "@/components/scene/MyCar";
 import { teleportRequest } from "@/components/scene/Player";
 import type { AiRoom } from "@/lib/aiLessons";
 import { AI_STATUS } from "@/lib/aiNotes";
@@ -253,6 +254,8 @@ const PANELS: Record<string, PanelEntry> = {
   "golf:": { open: () => <GolfPanel />, label: (hole) => `⛳ ${hole}번 홀에서`, action: "치기", status: GOLF_STATUS },
 
   // travel
+  drive: { act: startDriving, label: "🚗 내 차", action: "운전하기" },
+  "drive-stop": { act: getOut, label: "🚗 차에서", action: "내리기" },
   travel: { open: () => <TravelPanel key="travel" via="travel" /> },
   station: { open: () => <TravelPanel key="station" via="station" />, label: "🚆 기차역에서", action: "떠나기" },
   airport: { open: () => <TravelPanel key="airport" via="airport" />, label: "✈️ 공항에서", action: "떠나기" },

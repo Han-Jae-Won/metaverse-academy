@@ -1,5 +1,6 @@
 "use client";
 
+import { useDrive } from "@/lib/drive";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTrip } from "@/components/scene/Trip";
@@ -54,7 +55,8 @@ export function StoryReturn() {
   const busy = useStore((s) => !!s.panel || s.nearby === `villager:${back}`);
   const travelling = useTrip((s) => !!s.active);
   const sailing = useSea((s) => s.sailing);
-  if (!back || hidden === back || busy || travelling || sailing) return null;
+  const driving = useDrive((s) => s.driving);
+  if (!back || hidden === back || busy || travelling || sailing || driving) return null;
   return (
     <div className="glass-dark fixed left-1/2 top-[7.75rem] z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center whitespace-nowrap rounded-full pl-2 pr-1 text-sm font-semibold short:top-16">
       <button onClick={goStory} className="min-h-11 truncate px-4 hover:brightness-125">

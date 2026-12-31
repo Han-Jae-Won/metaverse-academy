@@ -1,4 +1,5 @@
 import { PROMENADE_R } from "@/lib/world/map";
+import { PARKING_LOT } from "@/lib/drive";
 import { BAND_POS } from "@/lib/bandNotes";
 
 /** Where everything in the outer village stands. Angles are degrees from +x (east) toward +z (south). */
@@ -93,6 +94,9 @@ export const FUN_ENTRY: [number, number] = [FUN_POS[0], FUN_POS[1] + 3.1];
 /** Kept free for the bench, the kite and the view of them from the south. */
 export const FUN_LOT: [number, number, number, number] = [-20.6, -11.6, -5.2, 3];
 
+/** Kept free for the parking place and the view of it from the south. */
+const PARKING_VIEW: [number, number, number, number] = [PARKING_LOT[0] - 3, PARKING_LOT[1] + 3, PARKING_LOT[2] - 1.5, PARKING_LOT[3] + 9];
+
 /** Solid things, as [x, z, radius]. */
 export const SOLIDS: [number, number, number][] = [
   ...HOUSES.map((h): [number, number, number] => [...h.pos, Math.max(h.w, h.d) / 2 + 0.3]),
@@ -130,6 +134,7 @@ export function clearOfVillage(x: number, z: number, gap: number) {
     !inBox(x, z, LAB_LOT, 0) &&
     !inBox(x, z, FESTIVAL_LOT, 0) &&
     !inBox(x, z, FUN_LOT, 0) &&
+    !inBox(x, z, PARKING_VIEW, 0) &&
     // open view from the flower field to the beach
     !(z < -57 && x > -7 && x < 27)
   );

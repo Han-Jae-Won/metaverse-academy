@@ -10,6 +10,7 @@ import type { Emote } from "@/lib/store";
 import { FISHING_STATUS } from "@/lib/fishing";
 import { GOLF_STATUS } from "@/lib/leisure";
 import { DIVE_STATUS, SAIL_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
+import { carOfStatus } from "@/lib/drive";
 import { bounce, onTrampoline } from "@/lib/park";
 import { Avatar } from "./Avatar";
 import { DECK_Y, SailBoat, rock } from "./Boat";
@@ -21,6 +22,8 @@ import { Pet } from "./Pet";
 import { Held } from "./BandStage";
 import { strike } from "@/lib/band";
 import { bandOf } from "@/lib/bandNotes";
+import { carModel } from "./carModels";
+import { vehicleMat } from "./vehicleKit";
 import { ChatBubble } from "./Player";
 
 const BUBBLE_MS = 6000;
@@ -61,6 +64,7 @@ function RemotePlayer({ id }: { id: string }) {
   }, [peer, now]);
 
   const sailing = peer?.status === SAIL_STATUS;
+  const car = carOfStatus(peer?.status);
   const surfing = peer?.status === SURF_STATUS;
   const snorkeling = peer?.status === SNORKEL_STATUS;
   const swimming = peer?.status === SWIM_STATUS;
@@ -120,12 +124,13 @@ function RemotePlayer({ id }: { id: string }) {
 
   return (
     <>
-    {peer.look?.pet && !inSea && <Pet kind={peer.look.pet} follow={g} />}
+    {peer.look?.pet && !inSea && !car && <Pet kind={peer.look.pet} follow={g} />}
     <group ref={g} position={[0, -100, 0]} rotation-order="YXZ">
       {sailing && <SailBoat tone={peer.color} />}
       {surfing && <Board tone={peer.color} />}
       {diving && <Submarine tone={peer.color} />}
-      <group position={[0, diving ? -0.36 : 0, sailing ? -1.05 : diving ? -0.05 : 0]} scale={diving ? 0.92 : 1}>
+      {car && <mesh geometry={carModel(car, peer.look?.ride || undefined).parked} material={vehicleMat} castShadow raycast={() => null} />}
+      <group position={[0, diving ? -0.36 : 0, sailing ? -1.05 : diving ? -0.05 : 0]} scale={diving ? 0.92 : 1} visible={!car}>
       <Avatar color={peer.color} hat={peer.hat} look={peer.look} emote={emote} speedRef={speed} swingRef={hand} idle="player" />
       {snorkeling && <SnorkelGear />}
       {playing && emote === "band" && <Held kind={playing} />}

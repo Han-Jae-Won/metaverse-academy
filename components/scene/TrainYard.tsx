@@ -6,7 +6,8 @@ import type { Group, PerspectiveCamera } from "three";
 import type { TrainKind } from "@/lib/rides";
 import { CAR_GAP } from "@/lib/traffic";
 import { PLATFORM_HALF, STATION_S, TRACK_R, stepTrain, type Signal, type TrainState } from "@/lib/trainPlay";
-import { glowMat, trainModel, vehicleMat } from "./vehicleModels";
+import { trainModel } from "./trainModels";
+import { glassMat, vehicleMat } from "./vehicleKit";
 
 type Props = { train: RefObject<TrainState>; kind: TrainKind; signal: Signal | null; onRest: () => void };
 
@@ -64,7 +65,7 @@ function Train({ train, kind, onRest }: Props) {
       {model.cars.map((c, i) => (
         <group key={`${kind}${i}`}>
           <mesh geometry={c.body} material={vehicleMat} castShadow />
-          <mesh geometry={c.glow} material={glowMat} />
+          {c.glass && <mesh geometry={c.glass} material={glassMat} />}
         </group>
       ))}
     </group>

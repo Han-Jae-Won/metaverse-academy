@@ -1,5 +1,6 @@
 "use client";
 
+import { driveStatus, useDrive } from "@/lib/drive";
 import { useEffect } from "react";
 import { panelStatus } from "@/components/ui/panels";
 import { useBand } from "@/lib/band";
@@ -15,7 +16,7 @@ export function useCampusConnection(hallId: HallId | null, ready: boolean) {
   useEffect(() => {
     if (!ready || !hallId) return;
     const s = useStore.getState();
-    const myStatus = () => panelStatus(useStore.getState().panel) ?? (useSea.getState().sailing ? SAIL_STATUS : null) ?? currentFocusStatus(useStudy.getState());
+    const myStatus = () => panelStatus(useStore.getState().panel) ?? (useSea.getState().sailing ? SAIL_STATUS : null) ?? (useDrive.getState().driving ? driveStatus() : null) ?? currentFocusStatus(useStudy.getState());
     const status = myStatus();
     connect({ name: s.name, color: s.bodyColor, hat: s.hat, look: s.look, status }, hallId);
     joinLobby(hallId);
