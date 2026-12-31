@@ -8,6 +8,7 @@ import { seedOf, type SeedId } from "@/lib/labScience";
 import { reducedMotion } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { LAB_ENTRY, LAB_POS } from "./villagePlan";
 
@@ -160,7 +161,7 @@ export function ScienceLab({ lampsOn = false }: { lampsOn?: boolean }) {
           ))}
         </group>
       </group>
-      {lampsOn && <pointLight position={[x + 1, 3, z + 3.4]} color="#e6f3ff" intensity={13} distance={12} decay={2} />}
+      {lampsOn && <LampLight position={[x + 1, 3, z + 3.4]} color="#e6f3ff" intensity={13} distance={12} />}
       <PlaceLabel position={[x, 7.3, z]} scale={20}>
         <span>🧪</span> 과학 실험실
       </PlaceLabel>

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, Object3D, type InstancedMesh } from "three";
+import { Color, Object3D, Shape, ShapeGeometry, type InstancedMesh } from "three";
 import { offshore } from "@/lib/world/map";
 import { SURF_SPOT } from "@/lib/sea";
 import { reducedMotion } from "@/lib/motion";
@@ -64,6 +64,13 @@ function cellsAround(cx: number, cz: number): Cell[] {
   return out.sort((a, b) => a.d - b.d).slice(0, MAX_CELLS);
 }
 
+/** Outline of a fish lying flat, nose toward +z: all you can see of one through the water. */
+const shadeGeo = (() => {
+  const rim = [[0, 0.56], [0.09, 0.36], [0.12, 0.08], [0.06, -0.28], [0.02, -0.42], [0.09, -0.62], [0, -0.55], [-0.09, -0.62], [-0.02, -0.42], [-0.06, -0.28], [-0.12, 0.08], [-0.09, 0.36]];
+  const s = new Shape();
+  rim.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+  return new ShapeGeometry(s).rotateX(-Math.PI / 2);
+})();
 const o = new Object3D();
 o.rotation.order = "YXZ";
 const tone = new Color();
@@ -175,7 +182,7 @@ export function SeaLife() {
       <instancedMesh ref={fish} args={[fishGeo, undefined, MAX_CELLS]} frustumCulled={false} raycast={() => null}>
         <meshStandardMaterial vertexColors roughness={0.28} />
       </instancedMesh>
-      <instancedMesh ref={shoals} args={[fishGeo, undefined, MAX_CELLS * SCHOOL]} frustumCulled={false} raycast={() => null}>
+      <instancedMesh ref={shoals} args={[shadeGeo, undefined, MAX_CELLS * SCHOOL]} frustumCulled={false} raycast={() => null}>
         <meshBasicMaterial color="#0c2a33" transparent opacity={0.5} depthWrite={false} />
       </instancedMesh>
       <instancedMesh ref={dolphins} args={[dolphinGeo, undefined, MAX_CELLS * POD]} frustumCulled={false} raycast={() => null}>

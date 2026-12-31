@@ -35,6 +35,7 @@ import { moveTarget } from "./Player";
 import { siteOf } from "./shapeKit";
 import { Trees, type Tree, type TreeKind } from "./Trees";
 import { isFlight, trip } from "./Trip";
+import { InSlices } from "./warmUp";
 import { water } from "./water";
 
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
@@ -63,7 +64,8 @@ export function ZoneTracker() {
 export function WhenNear({ zone, children }: { zone: ZoneId; children: ReactNode }) {
   // Name signs (drei Html) mounted before the canvas is wired to the page are set up twice and leak a React root
   const wired = useThree((s) => !!s.events.connected);
-  return useZone((s) => s.near.includes(zone)) && wired ? <>{children}</> : null;
+  const near = useZone((s) => s.near.includes(zone));
+  return <InSlices on={near && wired}>{children}</InSlices>;
 }
 
 /** A place name that shows once you come close, so the sky is not full of signs. */
@@ -464,7 +466,11 @@ function Continent({ zone }: { zone: Zone }) {
 
 export function Continents() {
   const near = useZone((s) => s.near);
-  return ZONES.filter((z) => z.id !== "village" && z.id !== "park" && z.id !== "dino" && near.includes(z.id)).map((z) => <Continent key={z.id} zone={z} />);
+  return ZONES.filter((z) => z.id !== "village" && z.id !== "park" && z.id !== "dino").map((z) => (
+    <InSlices key={z.id} on={near.includes(z.id)}>
+      <Continent zone={z} />
+    </InSlices>
+  ));
 }
 
 // ── clouds passed while flying ───────────────────────────────────────────

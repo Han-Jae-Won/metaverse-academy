@@ -7,6 +7,7 @@ import { floating } from "@/lib/band";
 import { BAND_POS, KEY_COLORS, type InstrumentId } from "@/lib/bandNotes";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { BAND_ENTRY } from "./villagePlan";
 
@@ -65,7 +66,7 @@ export function BandStage({ lampsOn = false }: { lampsOn?: boolean }) {
     <>
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       <mesh geometry={lit} material={glow} raycast={() => null} />
-      {lampsOn && <pointLight position={[x, 3.2, z + 1.6]} color="#ffd9a0" intensity={16} distance={12} decay={2} />}
+      {lampsOn && <LampLight position={[x, 3.2, z + 1.6]} color="#ffd9a0" intensity={16} distance={12} />}
       {!playing && (
         <PlaceLabel position={[x, 4.7, z - 2]} scale={20}>
           <span>🎵</span> 합주 무대

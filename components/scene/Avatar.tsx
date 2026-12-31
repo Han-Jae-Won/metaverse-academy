@@ -1,8 +1,8 @@
 "use client";
 
-import { forwardRef, useRef } from "react";
+import { forwardRef, useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BoxGeometry, CapsuleGeometry, CylinderGeometry, DoubleSide, LatheGeometry, MeshStandardMaterial, Quaternion, Shape, SphereGeometry, Vector2, Vector3, type Group } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, Color, CylinderGeometry, DoubleSide, LatheGeometry, Matrix4, MeshStandardMaterial, Quaternion, Shape, Skeleton, Sphere, SphereGeometry, Vector2, Vector3, type Bone, type Group, type SkinnedMesh } from "three";
 import { bake, type Part } from "./bake";
 import type { HatId, Look } from "@/lib/shop";
 import type { Emote } from "@/lib/store";
@@ -68,7 +68,91 @@ const person = (() => {
     ]),
   };
 })();
-const personMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+const HAIR = "#3a2a22";
+/** Default haircut, shown whenever no hat covers the head. Sits in the head's own frame. */
+const hairGeo = bake([
+  { geo: new SphereGeometry(0.415, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.53), color: HAIR, at: [0, 2.0, -0.035], rot: [-0.42, 0, 0] },
+  { geo: new SphereGeometry(0.25, 14, 10).scale(1, 0.42, 0.62), color: HAIR, at: [0.1, 2.26, 0.2], rot: [0.5, 0, -0.35] },
+]);
+
+/** The joints a body part can hang from, in the order the skeleton lists them. */
+const JOINT = { body: 0, armL: 1, armR: 2, head: 3, legL: 4, kneeL: 5, legR: 6, kneeR: 7 } as const;
+
+/**
+ * The whole body as one mesh that bends at the joints, so a person costs one draw instead of thirteen.
+ * Every part is given in the frame of its joint. The shirts differ only in the colour attribute.
+ */
+const figure = (withHair: boolean) => {
+  const parts: [keyof typeof JOINT, BufferGeometry, boolean?][] = [
+    ["body", person.torso, true],
+    ["armL", person.sleeve, true],
+    ["armR", person.sleeve, true],
+    ["armL", person.hand],
+    ["armR", person.hand],
+    ["head", person.head],
+    ["legL", person.thigh],
+    ["legR", person.thigh],
+    ["kneeL", person.shin],
+    ["kneeR", person.shin],
+  ];
+  if (withHair) parts.push(["head", hairGeo]);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const joint: number[] = [];
+  const shirt: boolean[] = [];
+  for (const [name, geo, dyed = false] of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const c = g.getAttribute("color");
+    const n = g.getAttribute("position").count;
+    pos.push(...(g.getAttribute("position").array as Float32Array));
+    nor.push(...(g.getAttribute("normal").array as Float32Array));
+    for (let k = 0; k < n; k++) {
+      if (dyed || !c) col.push(1, 1, 1);
+      else col.push(c.getX(k), c.getY(k), c.getZ(k));
+      joint.push(JOINT[name], 0, 0, 0);
+      shirt.push(dyed);
+    }
+  }
+  const n = shirt.length;
+  const weight = new Float32Array(n * 4);
+  for (let k = 0; k < n; k++) weight[k * 4] = 1;
+  return {
+    position: new BufferAttribute(new Float32Array(pos), 3),
+    normal: new BufferAttribute(new Float32Array(nor), 3),
+    skinIndex: new BufferAttribute(new Uint8Array(joint), 4),
+    skinWeight: new BufferAttribute(weight, 4),
+    col,
+    shirt,
+  };
+};
+const figures = new Map<boolean, ReturnType<typeof figure>>();
+const dressed = new Map<string, BufferGeometry>();
+function bodyGeo(color: string, hair: boolean) {
+  const key = `${color}${hair}`;
+  const hit = dressed.get(key);
+  if (hit) return hit;
+  let f = figures.get(hair);
+  if (!f) figures.set(hair, (f = figure(hair)));
+  const c = new Color(color);
+  const col = new Float32Array(f.col);
+  f.shirt.forEach((on, k) => on && c.toArray(col, k * 3));
+  const g = new BufferGeometry();
+  g.setAttribute("position", f.position);
+  g.setAttribute("normal", f.normal);
+  g.setAttribute("skinIndex", f.skinIndex);
+  g.setAttribute("skinWeight", f.skinWeight);
+  g.setAttribute("color", new BufferAttribute(col, 3));
+  dressed.set(key, g);
+  return g;
+}
+const NO_TURN = new Matrix4();
+const at = new Vector3();
+const FAR_OFF = 35 * 35;
+/** Room for any pose, round the hips. */
+const REACH = new Sphere(new Vector3(0, 1.3, 0), 2.4);
+
+const personMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
 
 /** A student with natural proportions. The parent controls position/rotation. */
 export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, look, emote, speedRef, swingRef, idle }, ref) {
@@ -90,8 +174,26 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
   const idling = useRef<IdleState | null>(null);
   const club = useRef<Group>(null);
   const pose = useRef({ ...REST });
+  const head = useRef<Group>(null);
+  const skin = useRef<SkinnedMesh>(null);
+  useLayoutEffect(() => {
+    const m = skin.current;
+    if (!m) return;
+    const joints = [body, armL, armR, head, legL, kneeL, legR, kneeR].map((r) => r.current!);
+    const skeleton = new Skeleton(joints as unknown as Bone[], joints.map(() => NO_TURN));
+    m.boundingSphere = REACH.clone();
+    m.bind(skeleton, NO_TURN);
+    return () => skeleton.dispose();
+  }, []);
 
-  useFrame((_, dt) => {
+  const late = useRef(0);
+  useFrame(({ camera }, raw) => {
+    // far away the limbs move at a third of the rate
+    late.current += raw;
+    const m = skin.current;
+    if (m && camera.position.distanceToSquared(at.setFromMatrixPosition(m.matrixWorld)) > FAR_OFF && late.current < 0.05) return;
+    const dt = late.current;
+    late.current = 0;
     const speed = speedRef?.current ?? 0;
     t.current += dt * (4 + speed * 8);
     if (emote !== lastEmote.current) {
@@ -279,27 +381,13 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
 
   return (
     <group ref={ref}>
+      <skinnedMesh ref={skin} geometry={bodyGeo(color, hat === "none")} material={personMat} castShadow receiveShadow dispose={null} />
       <group ref={body}>
-        <mesh geometry={person.torso} castShadow receiveShadow>
-          <meshStandardMaterial color={color} roughness={0.86} />
-        </mesh>
         {/* arms pivot at shoulders */}
-        <group ref={armL} position={[-0.325, 1.44, 0]}>
-          <mesh geometry={person.sleeve} castShadow>
-            <meshStandardMaterial color={color} roughness={0.86} />
-          </mesh>
-          <mesh geometry={person.hand} material={personMat} />
-        </group>
-        <group ref={armR} position={[0.325, 1.44, 0]}>
-          <mesh geometry={person.sleeve} castShadow>
-            <meshStandardMaterial color={color} roughness={0.86} />
-          </mesh>
-          <mesh geometry={person.hand} material={personMat} />
-        </group>
+        <group ref={armL} position={[-0.325, 1.44, 0]} />
+        <group ref={armR} position={[0.325, 1.44, 0]} />
         {/* head, hair, hats and glasses are drawn big and shrunk to a natural size about the neck */}
-        <group position={[0, NECK * (1 - HEAD), 0]} scale={HEAD}>
-          <mesh geometry={person.head} material={personMat} castShadow />
-          {hat === "none" && <Hair />}
+        <group ref={head} position={[0, NECK * (1 - HEAD), 0]} scale={HEAD}>
           <Hat hat={hat} />
           {onFace && <Accessory kind={look?.acc} flap={flap} balloon={balloon} />}
         </group>
@@ -336,16 +424,10 @@ export const Avatar = forwardRef<Group, Props>(function Avatar({ color, hat, loo
       </group>
       {/* legs pivot at hips, and bend at the knee */}
       <group ref={legL} position={[-0.13, HIP, 0]}>
-        <mesh geometry={person.thigh} material={personMat} castShadow />
-        <group ref={kneeL} position={[0, -KNEE, 0]}>
-          <mesh geometry={person.shin} material={personMat} castShadow />
-        </group>
+        <group ref={kneeL} position={[0, -KNEE, 0]} />
       </group>
       <group ref={legR} position={[0.13, HIP, 0]}>
-        <mesh geometry={person.thigh} material={personMat} castShadow />
-        <group ref={kneeR} position={[0, -KNEE, 0]}>
-          <mesh geometry={person.shin} material={personMat} castShadow />
-        </group>
+        <group ref={kneeR} position={[0, -KNEE, 0]} />
       </group>
     </group>
   );
@@ -401,20 +483,8 @@ function Club() {
   );
 }
 
-/** Default haircut, shown whenever no hat covers the head. */
 function Hair() {
-  return (
-    <group position={[0, 1.95, 0]}>
-      <mesh position={[0, 0.05, -0.035]} rotation={[-0.42, 0, 0]} castShadow>
-        <sphereGeometry args={[0.415, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.53]} />
-        <meshStandardMaterial color="#3a2a22" roughness={0.75} side={DoubleSide} />
-      </mesh>
-      <mesh position={[0.1, 0.31, 0.2]} rotation={[0.5, 0, -0.35]} scale={[1, 0.42, 0.62]}>
-        <sphereGeometry args={[0.25, 14, 10]} />
-        <meshStandardMaterial color="#3a2a22" roughness={0.75} />
-      </mesh>
-    </group>
-  );
+  return <mesh geometry={hairGeo} material={personMat} castShadow />;
 }
 
 function Hat({ hat }: { hat: HatId }) {

@@ -19,15 +19,14 @@ import {
   TubeGeometry,
   Vector3,
   type InstancedMesh,
-  type PointLight,
 } from "three";
 import type { Hall } from "@/lib/halls";
 import { useGraphics } from "@/lib/graphics";
-import { myPos } from "@/lib/multiplayer";
 import type { ZoneId } from "@/lib/world/map";
 import { useZone } from "@/lib/zone";
 import { Kit } from "./kit";
 import { lampsOf, type Lamp, type LampKind } from "./lampPlan";
+import { LightPool, type Lit } from "./lights";
 import { seeThrough } from "./materials";
 
 const IRON = "#2f3c46";
@@ -37,11 +36,14 @@ const noHit = () => null;
 
 type Point = [number, number, number];
 
+/** Set while the simple shapes for lamps further away are made. */
+let far = false;
+
 /** Six-sided lantern: brass base, tapered glass between iron ribs, a flared roof and a finial. `y` is the bottom of the glass. */
 function lantern(k: Kit, g: Kit, x: number, y: number, s = 1) {
   k.pole(0.15 * s, 0.09 * s, 0.09 * s, BRASS, x, y - 0.09 * s, 0, 6);
   g.pole(0.21 * s, 0.13 * s, 0.44 * s, GLASS, x, y, 0, 6);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !far; i++) {
     const a = (i / 6) * Math.PI * 2;
     const rib = new CylinderGeometry(0.012 * s, 0.012 * s, 0.45 * s, 4, 1, true).rotateX(0.18).translate(0, 0.22 * s, 0.175 * s).rotateY(a);
     k.add(rib, IRON, x, y, 0);
@@ -49,13 +51,14 @@ function lantern(k: Kit, g: Kit, x: number, y: number, s = 1) {
   k.pole(0.25 * s, 0.25 * s, 0.035 * s, BRASS, x, y + 0.44 * s, 0, 6);
   k.pole(0.09 * s, 0.27 * s, 0.17 * s, IRON, x, y + 0.475 * s, 0, 6);
   k.pole(0.03 * s, 0.09 * s, 0.1 * s, IRON, x, y + 0.645 * s, 0, 6);
-  k.add(new SphereGeometry(0.045 * s, 8, 6), BRASS, x, y + 0.78 * s, 0);
+  if (!far) k.add(new SphereGeometry(0.045 * s, 8, 6), BRASS, x, y + 0.78 * s, 0);
 }
 
-const tube = (k: Kit, pts: Point[], r: number, color: string, n = 14) => k.add(new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), n, r, 6), color);
+const tube = (k: Kit, pts: Point[], r: number, color: string, n = 14) => k.add(new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), far ? 5 : n, r, far ? 3 : 6), color);
 
 /** Stepped iron foot and a slim tapered column with brass rings. */
 function column(k: Kit, h: number, s = 1) {
+  if (far) return void k.pole(0.05 * s, 0.13 * s, h, IRON, 0, 0, 0, 5);
   k.pole(0.24 * s, 0.28 * s, 0.12, IRON, 0, 0, 0, 8);
   k.pole(0.15 * s, 0.21 * s, 0.4, IRON, 0, 0.12, 0, 8);
   k.pole(0.165 * s, 0.165 * s, 0.05, BRASS, 0, 0.52, 0, 12);
@@ -66,6 +69,7 @@ function column(k: Kit, h: number, s = 1) {
 
 type Model = { iron: BufferGeometry; glass: BufferGeometry; bulbs: Point[] };
 
+
 const MODELS: Record<LampKind, () => Model> = {
   // a crowned lantern with two more on scrolled arms
   grand: () => {
@@ -74,7 +78,7 @@ const MODELS: Record<LampKind, () => Model> = {
     lantern(k, g, 0, 3.86, 1.25);
     for (const e of [-1, 1]) {
       tube(k, [[0, 2.75, 0], [e * 0.4, 2.62, 0], [e * 0.78, 2.8, 0], [e * 0.82, 3.08, 0]], 0.035, IRON);
-      k.add(new TorusGeometry(0.14, 0.022, 5, 14), BRASS, e * 0.3, 2.84, 0);
+      k.add(new TorusGeometry(0.14, 0.022, far ? 3 : 5, far ? 6 : 14), BRASS, e * 0.3, 2.84, 0);
       lantern(k, g, e * 0.82, 3.16);
     }
     return { iron: k.bake(), glass: g.bake(), bulbs: [[0, 4.14, 0], [-0.82, 3.38, 0], [0.82, 3.38, 0]] };
@@ -87,7 +91,7 @@ const MODELS: Record<LampKind, () => Model> = {
     k.add(new SphereGeometry(0.07, 10, 8), BRASS, 0, 4.04, 0);
     for (const e of [-1, 1]) {
       tube(k, [[0, 3.0, 0], [e * 0.22, 3.6, 0], [e * 0.62, 3.86, 0], [e * 0.95, 3.68, 0], [e * 0.98, 3.52, 0]], 0.03, IRON, 16);
-      k.add(new TorusGeometry(0.13, 0.02, 5, 14), BRASS, e * 0.26, 3.32, 0);
+      k.add(new TorusGeometry(0.13, 0.02, far ? 3 : 5, far ? 6 : 14), BRASS, e * 0.26, 3.32, 0);
       lantern(k, g, e * 0.98, 2.72);
     }
     return { iron: k.bake(), glass: g.bake(), bulbs: [[-0.98, 2.94, 0], [0.98, 2.94, 0]] };
@@ -97,15 +101,22 @@ const MODELS: Record<LampKind, () => Model> = {
     const [k, g] = [new Kit(), new Kit()];
     column(k, 3.1, 0.9);
     tube(k, [[0, 3.05, 0], [0.04, 3.5, 0], [0.32, 3.84, 0], [0.66, 3.76, 0], [0.78, 3.46, 0]], 0.034, IRON, 18);
-    k.add(new TorusGeometry(0.15, 0.022, 5, 16), BRASS, 0.2, 3.3, 0);
+    k.add(new TorusGeometry(0.15, 0.022, far ? 3 : 5, far ? 6 : 16), BRASS, 0.2, 3.3, 0);
     lantern(k, g, 0.78, 2.62, 1.05);
     return { iron: k.bake(), glass: g.bake(), bulbs: [[0.78, 2.86, 0]] };
   },
 };
-const built = new Map<LampKind, Model>();
+const built = new Map<LampKind, Model & { lite: BufferGeometry }>();
 function model(kind: LampKind) {
   let m = built.get(kind);
-  if (!m) built.set(kind, (m = MODELS[kind]()));
+  if (!m) {
+    const full = MODELS[kind]();
+    far = true;
+    const lite = MODELS[kind]();
+    far = false;
+    lite.glass.dispose();
+    built.set(kind, (m = { ...full, lite: lite.iron }));
+  }
   return m;
 }
 
@@ -160,28 +171,53 @@ function Glow({ lamps, mats }: { lamps: Lamp[]; mats: Mats }) {
   );
 }
 
+/** Lamps closer than this show their scrolls and rings. */
+const FINE = 26;
+/** Beyond this a lamp is thinner than a pixel. */
+const SEEN = 130;
+
 function Posts({ kind, lamps, mats }: { kind: LampKind; lamps: Lamp[]; mats: Mats }) {
-  const iron = useRef<InstancedMesh>(null);
+  const fine = useRef<InstancedMesh>(null);
+  const lite = useRef<InstancedMesh>(null);
   const glass = useRef<InstancedMesh>(null);
   const shadows = useGraphics((s) => s.quality) === "high";
   const m = model(kind);
-  useLayoutEffect(() => {
+  const places = useMemo(() => {
     const o = new Object3D();
-    for (const mesh of [iron.current, glass.current]) {
-      if (!mesh) continue;
-      lamps.forEach((l, i) => {
-        o.position.set(l.x, 0, l.z);
-        o.rotation.set(0, l.yaw, 0);
-        o.updateMatrix();
-        mesh.setMatrixAt(i, o.matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
-    }
+    return lamps.map((l) => {
+      o.position.set(l.x, 0, l.z);
+      o.rotation.set(0, l.yaw, 0);
+      o.updateMatrix();
+      return o.matrix.clone();
+    });
   }, [lamps]);
+  const sorted = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => void (sorted.current = null), [lamps, shadows]);
+  useFrame(({ camera }) => {
+    const [a, b, g] = [fine.current, lite.current, glass.current];
+    const { x, z } = camera.position;
+    // sort again only after a few steps
+    if (!a || !b || !g || (sorted.current && Math.hypot(sorted.current[0] - x, sorted.current[1] - z) < 3)) return;
+    sorted.current = [x, z];
+    let [na, nb, ng] = [0, 0, 0];
+    lamps.forEach((l, i) => {
+      const d = Math.hypot(l.x - x, l.z - z);
+      if (d > SEEN) return;
+      if (d < FINE) a.setMatrixAt(na++, places[i]);
+      else b.setMatrixAt(nb++, places[i]);
+      g.setMatrixAt(ng++, places[i]);
+    });
+    for (const [mesh, n] of [[a, na], [b, nb], [g, ng]] as const) {
+      mesh.count = n;
+      mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (n) mesh.computeBoundingSphere();
+    }
+  });
   return (
     <>
-      <instancedMesh ref={iron} args={[m.iron, ironMat, lamps.length]} castShadow={shadows} raycast={noHit} />
+      <instancedMesh ref={fine} args={[m.iron, ironMat, lamps.length]} castShadow={shadows} raycast={noHit} />
+      <instancedMesh ref={lite} args={[m.lite, ironMat, lamps.length]} castShadow={shadows} raycast={noHit} />
       <instancedMesh ref={glass} args={[m.glass, mats.glass, lamps.length]} raycast={noHit} />
     </>
   );
@@ -201,56 +237,21 @@ function Island({ lamps, lampsOn, mats }: { lamps: Lamp[]; lampsOn: boolean; mat
   );
 }
 
-const REACH = 17;
-const POWER = 30;
-
-/**
- * A few real lights that always sit on the lamps closest to the walker, so faces and walls are lit wherever you go
- * while the number of lights (what phones pay for) stays fixed. A lamp fades as it drops out of the closest few.
- */
-function NearestLights({ lamps, count }: { lamps: Lamp[]; count: number }) {
-  const lights = useRef<(PointLight | null)[]>([]);
-  const best = useRef<{ l: Lamp; d: number }[]>([]);
-  useFrame(() => {
-    const top = best.current;
-    top.length = 0;
-    for (const l of lamps) {
-      const d = Math.hypot(l.x - myPos.x, l.z - myPos.z);
-      if (d > 40 || (top.length > count && d >= top[count].d)) continue;
-      let i = top.length;
-      while (i > 0 && top[i - 1].d > d) i--;
-      top.splice(i, 0, { l, d });
-      if (top.length > count + 1) top.pop();
-    }
-    const edge = top.length > count ? top[count].d : 40;
-    for (let i = 0; i < count; i++) {
-      const light = lights.current[i];
-      if (!light) continue;
-      const t = top[i];
-      light.intensity = t ? POWER * Math.min(1, (edge - t.d) / 5) : 0;
-      if (t) light.position.set(...place(t.l, t.l.kind === "crook" ? [0.78, 2.5, 0] : [0, 3.3, 0]));
-    }
-  });
-  return Array.from({ length: count }, (_, i) => (
-    <pointLight
-      key={i}
-      ref={(el) => {
-        lights.current[i] = el;
-      }}
-      color="#ffcf8a"
-      intensity={0}
-      distance={REACH}
-      decay={1.7}
-    />
-  ));
-}
-
 /** Street lamps of every island close enough to be drawn. */
 export function StreetLamps({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
   const near = useZone((s) => s.near);
   const high = useGraphics((s) => s.quality) === "high";
   const islands = useMemo(() => near.map((zone): [ZoneId, Lamp[]] => [zone, lampsOf(zone, hall)]), [near, hall]);
-  const all = useMemo(() => islands.flatMap(([, l]) => l), [islands]);
+  const lit = useMemo(
+    () =>
+      islands.flatMap(([, list]) =>
+        list.map((l): Lit => {
+          const [x, y, z] = place(l, l.kind === "crook" ? [0.78, 2.5, 0] : [0, 3.3, 0]);
+          return { x, y, z, color: "#ffcf8a", power: 30, reach: 17 };
+        }),
+      ),
+    [islands],
+  );
   const mats = useMemo<Mats>(() => {
     const add = { transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false } as const;
     return {
@@ -265,7 +266,7 @@ export function StreetLamps({ hall, lampsOn }: { hall: Hall; lampsOn: boolean })
       {islands.map(([zone, lamps]) => (
         <Island key={zone} lamps={lamps} lampsOn={lampsOn} mats={mats} />
       ))}
-      {lampsOn && <NearestLights key={high ? "high" : "low"} lamps={all} count={high ? 6 : 4} />}
+      <LightPool lamps={lit} count={lampsOn ? (high ? 5 : 3) : 0} />
     </>
   );
 }

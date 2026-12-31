@@ -90,8 +90,10 @@ function Coast({ rank }: { rank: number }) {
   const m = useRef<Mesh>(null);
   const spray = useRef<InstancedMesh>(null);
   const geo = useMemo(emptyCoast, []);
+  const frame = useRef(rank);
   useFrame(({ clock, camera }) => {
-    if (!m.current) return;
+    // the two coasts take turns: slow water looks the same at half the rate
+    if (!m.current || frame.current++ % 2) return;
     const { x: cx, z: cz } = camera.position;
     const zone = [...ZONES].sort((a, b) => reach(a, cx, cz) - reach(b, cx, cz))[rank];
     const on = Math.abs(reach(zone, cx, cz)) < 95;

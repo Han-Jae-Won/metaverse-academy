@@ -2,8 +2,9 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing } from "./Plaza";
-import { InstancedMesh, Object3D, type Group, type PointLight } from "three";
+import { InstancedMesh, Object3D, type Group } from "three";
 import { CAMPFIRE_POS } from "./layout";
 import { useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
@@ -20,7 +21,6 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
   const isFire = useStudy((s) => s.mode === "campfire");
   const flame = useRef<Group>(null);
   const sparks = useRef<InstancedMesh>(null);
-  const light = useRef<PointLight>(null);
 
   const sparkSeeds = useMemo(
     () =>
@@ -42,10 +42,6 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
         1 + Math.cos(t * 13) * 0.08,
       );
       flame.current.rotation.y = t * 1.4;
-    }
-    if (light.current) {
-      const base = lampsOn || isFire ? 9 : 4.5;
-      light.current.intensity = base + Math.sin(t * 14) * 1.1 + Math.cos(t * 23) * 0.6;
     }
     if (sparks.current) {
       for (let i = 0; i < SPARKS; i++) {
@@ -117,7 +113,7 @@ export function Campfire({ lampsOn = false }: { lampsOn?: boolean }) {
         </instancedMesh>
 
         {/* Warm flickering firelight */}
-        <pointLight ref={light} position={[0, 1.1, 0]} color="#fb923c" intensity={6} distance={15} decay={2} />
+        <LampLight position={[0, 1.1, 0]} color="#fb923c" intensity={9} distance={15} flicker />
 
         {/* 3 Sitting logs around the campfire */}
         {[-0.6, Math.PI * 0.4, Math.PI * 1.15].map((a, i) => (

@@ -40,17 +40,15 @@ body {
   box-shadow: 0 6px 18px rgb(12 20 18 / 0.22);
 }
 
-/* Surfaces that float over the 3D view */
+/* Surfaces that float over the 3D view. No backdrop-filter here: the view moves, so the browser would blur it again every frame. */
 .glass {
-  background: rgb(255 255 255 / 0.86);
-  backdrop-filter: blur(16px) saturate(1.3);
+  background: rgb(255 255 255 / 0.97);
   border: 1px solid rgb(255 255 255 / 0.7);
   box-shadow: 0 8px 28px rgb(12 26 22 / 0.16);
   color: #16211f;
 }
 .glass-dark {
-  background: rgb(18 28 26 / 0.86);
-  backdrop-filter: blur(16px);
+  background: rgb(18 28 26 / 0.94);
   border: 1px solid rgb(255 255 255 / 0.14);
   box-shadow: 0 10px 30px rgb(8 16 14 / 0.3);
   color: #fff;

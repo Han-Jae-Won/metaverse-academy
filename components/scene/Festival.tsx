@@ -36,6 +36,7 @@ import { boughMat } from "./foliage";
 import { Kit } from "./kit";
 import { leafy, type Blob } from "./Trees";
 import { seeded } from "./layout";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { FESTIVAL_ENTRY, FESTIVAL_POS, HOUSES, faceIn } from "./villagePlan";
 
@@ -373,7 +374,7 @@ export function FestivalGround({ free, lampsOn = false }: { free: (x: number, z:
       <mesh geometry={solid} material={furnitureMat} castShadow receiveShadow raycast={() => null} />
       {crown && <mesh geometry={crown} material={boughMat} castShadow receiveShadow raycast={() => null} />}
       <mesh geometry={lit} material={glow} raycast={() => null} />
-      {f && lampsOn && <pointLight position={[x - 0.5, 3, z + 2.2]} color={f.id === "halloween" ? "#ffa04d" : "#ffd9a0"} intensity={18} distance={13} decay={2} />}
+      {f && lampsOn && <LampLight position={[x - 0.5, 3, z + 2.2]} color={f.id === "halloween" ? "#ffa04d" : "#ffd9a0"} intensity={18} distance={13} />}
       <PlaceLabel position={[x + (f ? 0.3 : 2.2), f ? 6.2 : 3.9, z]} scale={20}>
         <span>{f?.emoji ?? "🎪"}</span> {f?.name ?? "축제 마당"}
       </PlaceLabel>

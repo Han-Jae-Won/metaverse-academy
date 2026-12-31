@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type Group, type InstancedMesh } from "three";
 import { useDino } from "@/lib/dinoPlay";
@@ -33,9 +33,11 @@ import { clearOfLamps, lampsOf } from "./lampPlan";
 import { seeded } from "./layout";
 import { ground, painted, windTime } from "./materials";
 import { Undergrowth, boulder, natureMat, type Plant } from "./nature";
+import { LampLight } from "./lights";
 import { SpotRing, furnitureMat } from "./Plaza";
 import { puffGeo, puffMat, putPuff } from "./puffs";
-import { buildModel } from "./shapeKit";
+import { modelLater } from "./modelLater";
+import { Ready } from "./warmUp";
 import { Trees, type Tree } from "./Trees";
 import { glowMat } from "./vehicleModels";
 import { water } from "./water";
@@ -72,9 +74,23 @@ if (!isWebGPUActive())
 const smokeMat = puffMat("#8b8580", { glow: 0.05 });
 const SMOKE = 26;
 
+/** The mountain is the heaviest model on the island, so a worker builds it. */
 function Volcano() {
-  const { body, lava } = useMemo(() => {
-    const body = buildModel(VOLCANO);
+  const [body, setBody] = useState<BufferGeometry | null>(null);
+  useFrame(() => {
+    if (!body) setBody(modelLater(VOLCANO, false));
+  });
+  return (
+    body && (
+      <Ready>
+        <Mountain body={body} />
+      </Ready>
+    )
+  );
+}
+
+function Mountain({ body }: { body: BufferGeometry }) {
+  const lava = useMemo(() => {
     const k = new Kit().frame(VOLCANO_POS);
     // melt in the crater, and a stream that has found a way down the side
     k.add(new CircleGeometry(4.6, 28).rotateX(-Math.PI / 2), "#fff", 0, RIM_Y + 0.35, 0);
@@ -110,8 +126,8 @@ function Volcano() {
     g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     k.add(g, "#fff");
-    return { body, lava: k.bake() };
-  }, []);
+    return k.bake();
+  }, [body]);
 
   const plenty = useGraphics((s) => s.quality) === "high";
   const smoke = useRef<InstancedMesh>(null);
@@ -131,7 +147,7 @@ function Volcano() {
     <group>
       <mesh geometry={body} material={natureMat} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} castShadow receiveShadow raycast={none} />
       <mesh geometry={lava} material={lavaMat} raycast={none} />
-      <pointLight position={[VOLCANO_POS[0], RIM_Y + 2.5, VOLCANO_POS[1]]} color="#ff7a2e" intensity={60} distance={20} decay={2} />
+      <LampLight position={[VOLCANO_POS[0], RIM_Y + 2.5, VOLCANO_POS[1]]} color="#ff7a2e" intensity={60} distance={20} />
       <instancedMesh ref={smoke} key={String(plenty)} args={[puffGeo, smokeMat, plenty ? SMOKE : SMOKE / 2]} position={[VOLCANO_POS[0], 0, VOLCANO_POS[1]]} frustumCulled={false} raycast={none} />
       <NearLabel at={VOLCANO_POS} y={14.4} within={56}>
         🌋 백악기 화산 분화구

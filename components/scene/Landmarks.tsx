@@ -13,7 +13,8 @@ import { spatial } from "@/lib/wasmSpatial";
 import { SHAPES } from "@/lib/world/shapes";
 import { builtMat, ground } from "./materials";
 import { PlaceLabel } from "./Plaza";
-import { buildModel, modelTop, siteOf, type SiteGround } from "./shapeKit";
+import { modelLater } from "./modelLater";
+import { modelTop, siteOf, type SiteGround } from "./shapeKit";
 
 /** Draw distance for models, rings, and name tags. */
 const SHOW_MODEL = 125;
@@ -91,14 +92,14 @@ export function Landmarks() {
       if (wantLabel) activeLabels.push(i);
     }
 
-    // building a model takes a few milliseconds, so the nearest come first and a frame stops after a few
-    const until = performance.now() + 6;
+    // a worker builds the models, nearest first; handing one to the graphics card takes a moment too, so one a frame
     for (const [i, , want] of todo.sort((a, b) => a[1] - b[1])) {
-      const mesh = modelRefs.current[i]!;
       const level = built.current[i] ? want : 1;
-      mesh.geometry = buildModel(SHAPES[LANDMARKS[i].id], level === 1);
+      const geo = modelLater(SHAPES[LANDMARKS[i].id], level === 1);
+      if (!geo) continue;
+      modelRefs.current[i]!.geometry = geo;
       built.current[i] = level;
-      if (performance.now() > until) break;
+      break;
     }
 
     const key = activeLabels.join(",");

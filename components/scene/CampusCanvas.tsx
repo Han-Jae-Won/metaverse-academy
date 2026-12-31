@@ -2,13 +2,16 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree, type GLProps } from "@react-three/fiber";
-import { Environment, PerformanceMonitor, Sky, Stars } from "@react-three/drei";
+import { Environment, Sky, Stars } from "@react-three/drei";
 import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, Vector3, WebGLRenderer, type DirectionalLight, type Group } from "three";
 import type { Hall } from "@/lib/halls";
-import { useGraphics } from "@/lib/graphics";
+import { LEVELS, useGraphics } from "@/lib/graphics";
+import { newPace, rateOf, stepPace, WINDOW } from "@/lib/pace";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
 import { SkyDome } from "./SkyDome";
 import { Wind } from "./Grass";
+import { Thrift } from "./Thrift";
+import { Ready } from "./warmUp";
 import { World } from "./World";
 import { Player } from "./Player";
 import { RemotePlayers } from "./RemotePlayers";
@@ -19,7 +22,7 @@ const Effects = lazy(() => import("./Effects"));
 export default function CampusCanvas({ hall }: { hall: Hall }) {
   const t = hall.theme;
   const quality = useGraphics((s) => s.quality);
-  const lean = useGraphics((s) => s.lean);
+  const level = useGraphics((s) => s.level);
   const engine = useGraphics((s) => s.engine);
   const webgpuSupported = useGraphics((s) => s.webgpuSupported);
   const probeGpu = useGraphics((s) => s.probeGpu);
@@ -88,7 +91,7 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
     <Canvas
       key={wantWebGPU ? "webgpu" : "webgl2"}
       shadows={{ type: PCFSoftShadowMap }}
-      dpr={high ? [1, 1.75] : lean ? 1 : [1, 1.25]}
+      dpr={Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, high ? 1.5 : 1.25) * LEVELS[quality][level].scale}
       gl={glProp}
       camera={{ fov: 50, near: 0.1, far: 300, position: [0, 9, 25] }}
     >
@@ -113,19 +116,20 @@ export default function CampusCanvas({ hall }: { hall: Hall }) {
       <hemisphereLight args={[palette.hemiSky, palette.hemiGround, wantWebGPU ? palette.hemiIntensity * 1.45 : palette.hemiIntensity]} />
       <Sun sun={sunPos} color={palette.sunColor} intensity={palette.sunIntensity} high={high} />
       <Wind />
-      <World hall={hall} lampsOn={palette.lampsOn} />
+      <Ready>
+        <World hall={hall} lampsOn={palette.lampsOn} />
+      </Ready>
       <Player />
       <RemotePlayers />
       <PhotoBooth />
       <PerfProbe />
+      <Thrift />
       {high && !wantWebGPU && (
         <Suspense fallback={null}>
-          <Effects />
+          <Effects shade={LEVELS.high[level]?.shade ?? false} />
         </Suspense>
       )}
-      {/* If high quality cannot keep up on this device, drop to the light mode once. */}
-      {high && <PerformanceMonitor flipflops={1} onDecline={() => useGraphics.getState().setQuality("low", true)} />}
-      {!high && <PerformanceMonitor key="light" flipflops={1} bounds={() => [27, 60]} onDecline={() => useGraphics.setState({ lean: true })} />}
+      <Pacer key={quality} />
     </Canvas>
   );
 }
@@ -139,6 +143,37 @@ function NightStars({ count }: { count: number }) {
       <Stars radius={160} depth={50} count={count} factor={3.2} saturation={0.2} fade speed={0.4} />
     </group>
   );
+}
+
+/** Watches how smoothly the picture moves and makes it lighter, or fuller again, to suit the device. */
+function Pacer() {
+  const s = useRef({ pace: newPace(useGraphics.getState().level), gaps: [] as number[], last: 0, wait: 0, spot: [0, 0] });
+  useFrame(({ camera }) => {
+    const c = s.current;
+    const now = performance.now();
+    const gap = now - c.last;
+    c.last = now;
+    const { x, z } = camera.position;
+    const jump = Math.hypot(x - c.spot[0], z - c.spot[1]) > 25;
+    c.spot = [x, z];
+    // coming in, landing on another island or back from another tab: things are still loading
+    if (gap > 1000 || jump) {
+      c.wait = now + 5000;
+      c.gaps = [];
+    }
+    if (now < c.wait) return;
+    c.gaps.push(gap);
+    if (c.gaps.reduce((a, b) => a + b, 0) < WINDOW * 1000) return;
+    const { quality, level, setLevel } = useGraphics.getState();
+    const last = LEVELS[quality].length - 1;
+    c.pace = stepPace(c.pace, rateOf(c.gaps), quality === "high" ? 48 : 40, quality === "high" ? last + 1 : last);
+    c.gaps = [];
+    if (c.pace.level !== level) {
+      setLevel(c.pace.level);
+      c.wait = now + 1500;
+    }
+  });
+  return null;
 }
 
 /** Collects FPS & draw call telemetry once per second when the performance badge is enabled. */
@@ -167,6 +202,7 @@ function Sun({ sun, color, intensity, high }: { sun: [number, number, number]; c
   const dir = useRef(new Vector3(...sun).normalize());
   const fwd = useRef(new Vector3());
   const focus = useRef(new Vector3());
+  const frame = useRef(0);
   useEffect(() => {
     dir.current.set(...sun).normalize();
   }, [sun]);
@@ -184,6 +220,9 @@ function Sun({ sun, color, intensity, high }: { sun: [number, number, number]; c
     l.target.position.copy(focus.current);
     l.position.copy(focus.current).addScaledVector(dir.current, 60);
     l.target.updateMatrixWorld();
+    // the whole scene is drawn again for the shadows, so do that every other frame
+    l.shadow.autoUpdate = false;
+    if (frame.current++ % 2 === 0) l.shadow.needsUpdate = true;
   });
   const size = high ? 42 : 34;
   return (

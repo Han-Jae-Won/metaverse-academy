@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { CylinderGeometry, MeshStandardMaterial, SphereGeometry, type Group } from "three";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { PIZZA_ENTRY, PIZZA_POS } from "./villagePlan";
 
@@ -122,7 +123,7 @@ export function PizzaShop({ lampsOn = false }: { lampsOn?: boolean }) {
         <mesh geometry={signGeo} material={furnitureMat} castShadow raycast={() => null} />
       </group>
       <mesh position={[x + 1.2, 4, z + 1.85]} material={furnitureMat} geometry={useMemo(() => new Kit().pole(0.07, 0.07, 1.5, "#5e524e", 0, -0.75, 0, 8).bake(), [])} raycast={() => null} />
-      {lampsOn && <pointLight position={[x, 3, z + 3.4]} color="#ffd9a0" intensity={14} distance={12} decay={2} />}
+      {lampsOn && <LampLight position={[x, 3, z + 3.4]} color="#ffd9a0" intensity={14} distance={12} />}
       <PlaceLabel position={[x, 7.1, z]} scale={20}>
         <span>🍕</span> 피자 가게
       </PlaceLabel>

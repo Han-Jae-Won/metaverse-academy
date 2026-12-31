@@ -104,7 +104,7 @@ export function Joystick() {
       aria-label="이동 조이스틱"
     >
       <div
-        className={`pointer-events-none absolute h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border shadow-lg backdrop-blur ${run ? "border-accent bg-accent/35" : "border-white/60 bg-white/25"}`}
+        className={`pointer-events-none absolute h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border shadow-lg ${run ? "border-accent bg-accent/35" : "border-white/60 bg-white/25"}`}
         style={{ left: centre[0], top: centre[1] }}
       >
         {held && !knowsRun && (

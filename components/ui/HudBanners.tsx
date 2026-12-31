@@ -176,7 +176,7 @@ export function PerfBadge() {
   const backend = useGraphics((s) => s.activeBackend);
   if (!show) return null;
   return (
-    <div className="pointer-events-none fixed bottom-24 right-3 z-30 rounded-xl bg-slate-900/80 px-3 py-1.5 font-mono text-[11px] font-bold text-emerald-300 shadow-lg backdrop-blur sm:bottom-36">
+    <div className="pointer-events-none fixed bottom-24 right-3 z-30 rounded-xl bg-slate-900/80 px-3 py-1.5 font-mono text-[11px] font-bold text-emerald-300 shadow-lg sm:bottom-36">
       {backend.toUpperCase()} · {spatial.backend.toUpperCase()} · {fps} FPS · {drawCalls} draws
     </div>
   );
