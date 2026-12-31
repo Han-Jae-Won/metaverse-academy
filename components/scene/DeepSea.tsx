@@ -479,7 +479,8 @@ function Water({ lean }: { lean: boolean }) {
     specks.setAttribute("position", new Float32BufferAttribute(Array.from({ length: MOTES * 3 }, () => (rnd() - 0.5) * SPAN), 3));
     return {
       dome: domeGeo(),
-      domeMat: new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false, toneMapped: false }),
+      // leaves its depth behind, so that the sky of the world above, which is drawn later and stands further off, stays hidden
+      domeMat: new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, toneMapped: false }),
       top: new PlaneGeometry(150, 150).rotateX(Math.PI / 2),
       topMat: ceilingMat(),
       shafts: shaftsGeo(),

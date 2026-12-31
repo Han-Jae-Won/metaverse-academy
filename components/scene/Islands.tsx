@@ -47,6 +47,8 @@ const SIGHT = 190;
 export function ZoneTracker() {
   const last = useRef("");
   useFrame(({ camera }) => {
+    // the dive is drawn far away, but you come back up at the same jetty: keep the island, so that it is there at once
+    if (useStore.getState().panel === "submarine") return;
     const { x, z } = camera.position;
     const near = ZONES.filter((k) => Math.hypot(x - k.pos[0], z - k.pos[1]) - k.r < SIGHT).map((k) => k.id);
     const here = trip.current ? useZone.getState().here : zoneAt(x, z).id;
