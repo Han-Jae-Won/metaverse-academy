@@ -54,7 +54,7 @@ export const CHASE: Record<TripMode, [back: number, up: number, aim: number, sid
   balloon: [19, 7, 4.5, 0],
   ship: [16, 6.2, 1.8, 6.5],
   train: [15, 6, 1.5, 9.5],
-  car: [12, 6.5, 1.5, 0],
+  car: [8.4, 3.4, 1.3, 2.6],
 };
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -232,17 +232,17 @@ export function TripVehicle({ color, hat, look }: { color: string; hat: HatId; l
 
       {/* 🚆 train: its cars find their own place on the track */}
       <group ref={train}>
-        <RideTrain color={color} paint={paint} />
+        <RideTrain color={color} hat={hat} look={look} paint={paint} />
       </group>
 
       {/* 🚗 car */}
       <group ref={car}>
-        <RideCar color={color} paint={paint} />
+        <RideCar color={color} hat={hat} look={look} paint={paint} />
       </group>
 
       {/* 🚢 ship */}
       <group ref={ship}>
-        <RideShip color={color} paint={paint} />
+        <RideShip color={color} hat={hat} look={look} paint={paint} />
       </group>
     </group>
   );

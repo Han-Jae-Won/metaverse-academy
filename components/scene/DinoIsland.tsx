@@ -37,7 +37,7 @@ import { SpotRing, furnitureMat } from "./Plaza";
 import { puffGeo, puffMat, putPuff } from "./puffs";
 import { buildModel } from "./shapeKit";
 import { Trees, type Tree } from "./Trees";
-import { glowMat } from "./vehicleModels";
+import { glowMat } from "./vehicleKit";
 import { water } from "./water";
 
 const SANDSTONE = "#c29b6b";

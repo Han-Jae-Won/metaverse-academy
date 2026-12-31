@@ -22,6 +22,7 @@ import { CountryLinks, TripStrip } from "./TripStrip";
 import { TrainPlayCard, TrainPlay } from "./TrainPlayCard";
 import { Button, Modal } from "./Modal";
 import { PICKED, PickedMark } from "./Picked";
+import { driveFromParking } from "@/components/scene/MyCar";
 import { RidePicker } from "./RidePicker";
 import { PhraseList } from "./Listen";
 
@@ -85,6 +86,15 @@ export function TravelPanel({ via }: { via: "travel" | "station" | "airport" }) 
       </section>
       {(craft === null || craft === "plane" || craft === "ship") && (
         <RidePicker trains={craft === null} ships={craft === "ship"} />
+      )}
+      {here === "village" && !query && (
+        <button
+          onClick={() => leave(driveFromParking)}
+          className="mb-3 flex min-h-12 w-full items-center justify-between rounded-2xl bg-sky-100/90 px-4 py-3 text-left font-bold text-sky-950 hover:bg-sky-200/90"
+        >
+          <span>🚗 마을에서 직접 운전하기</span>
+          <span className="text-sm font-medium text-sky-900">고른 자동차로 마을 한 바퀴</span>
+        </button>
       )}
       {here !== "village" && (
         <button

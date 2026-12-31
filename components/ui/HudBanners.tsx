@@ -11,6 +11,7 @@ import { today, useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
 import { spatial } from "@/lib/wasmSpatial";
 import { RIDES } from "@/lib/world/map";
+import { RideButtons } from "./DriveBar";
 
 /** Banner while riding, with a way to skip the trip, and the fade when boarding and arriving. */
 export function TripBanner() {
@@ -20,9 +21,13 @@ export function TripBanner() {
     <>
       {cut > 0 && <div key={cut} className="trip-cut" aria-hidden />}
       {active && (
-        <div className="fixed left-1/2 top-[7.75rem] z-30 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full py-1.5 pl-5 pr-1.5 text-sm font-semibold glass-dark sm:top-20">
-          {active.ride ?? `${RIDES[active.mode].emoji} ${RIDES[active.mode].name}`} · {active.name} 가는 중
-          <button onClick={skipTrip} className="min-h-9 rounded-full bg-white/20 px-3.5 text-[13px] hover:bg-white/30">
+        <div className="fixed left-1/2 top-[7.75rem] z-30 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-4 pr-1.5 text-sm font-semibold glass-dark sm:top-20 sm:pl-5 short:top-16">
+          <span className="mr-1 truncate">
+            {active.ride ?? `${RIDES[active.mode].emoji} ${RIDES[active.mode].name}`}
+            <span className="max-sm:hidden"> · {active.name} 가는 중</span>
+          </span>
+          <RideButtons horn={active.mode === "car" || active.mode === "train" || active.mode === "ship"} />
+          <button onClick={skipTrip} className="min-h-10 rounded-full bg-white/20 px-3.5 text-[13px] hover:bg-white/30 pointer-coarse:min-h-11">
             바로 도착
           </button>
         </div>

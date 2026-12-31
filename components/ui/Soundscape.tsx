@@ -12,6 +12,7 @@ import { hear, placeNow, quiet } from "@/lib/soundscape";
 import { isSpeaking } from "@/lib/speech";
 import { useStore } from "@/lib/store";
 import { useStudy } from "@/lib/study";
+import { useDrive } from "@/lib/drive";
 import { paletteFor, useTimeOfDay } from "@/lib/timeOfDay";
 import { zoneAt } from "@/lib/world/map";
 
@@ -23,7 +24,7 @@ export function Soundscape({ kind }: { kind: Hall["kind"] }) {
       const { mode } = useStudy.getState();
       const fire = mode === "campfire";
       const heard = heardNow(
-        { x: myPos.x, z: myPos.z, kind, ride: useTrip.getState().active?.mode ?? null, sailing: useSea.getState().sailing, panel, fire },
+        { x: myPos.x, z: myPos.z, kind, ride: useTrip.getState().active?.mode ?? (useDrive.getState().driving ? "car" : null), sailing: useSea.getState().sailing, panel, fire },
         placeNow(),
       );
       const room = roomFor({
