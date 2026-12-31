@@ -121,7 +121,7 @@ function interior(c: Body, o: { floor: number; z: number; w: number; dash: numbe
       const [x, sz] = [e * w * 0.47, z - r * (o.gap ?? 0.85)];
       c.soft(w * 0.78, 0.15, 0.46, SEAT, x, floor + 0.17, sz, 0.05);
       c.soft(w * 0.76, 0.56, 0.13, SEAT, x, floor + 0.5, sz - 0.27, 0.05);
-      c.soft(w * 0.4, 0.15, 0.09, SEAT, x, floor + 0.86, sz - 0.3, 0.04);
+      c.soft(w * 0.26, 0.12, 0.08, SEAT, x, floor + 0.82, sz - 0.3, 0.04);
     });
   const top = o.belt ?? floor + 0.62;
   c.soft(w * 2 - 0.04, 0.2, 0.3, "#33302e", 0, top - 0.1, dash, 0.07, "cabin");
@@ -535,7 +535,7 @@ const SPECS: Record<CarKind, Spec> = {
       k.both((e) => k.rod([e * 0.3, 0.36, 2.33], [e * 0.3, 0.72, 2.36], 0.025, DARK)).rod([-0.5, 0.7, 2.35], [0.5, 0.7, 2.35], 0.025, DARK);
     },
   },
-  sports: { axles: [1.36, -1.3], r: 0.34, track: 0.76, seat: [0.34, 0.17, -0.24], half: 2.2, paint: "#b3161b", build: roadster },
+  sports: { axles: [1.36, -1.3], r: 0.34, track: 0.76, seat: [0.34, 0.36, -0.2], half: 2.2, paint: "#b3161b", build: roadster },
   bus: { axles: [1.5, -1.7], r: 0.42, track: 0.8, seat: [0.45, 0.76, 1.98], half: 3, paint: "#1f5aa6", truck: true, build: bus },
   fire: { axles: [1.95, -1.4], r: 0.45, track: 0.79, seat: [0.45, 0.88, 1.98], half: 2.95, paint: "#a81712", truck: true, build: fire },
   camper: { axles: [1.6, -1.35], r: 0.38, track: 0.77, seat: [0.37, 0.4, 0.72], half: 2.6, paint: "#2f7d74", build: camper },

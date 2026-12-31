@@ -73,12 +73,15 @@ const LOOKOUT: Partial<Record<TrainKind, V3>> = { ktx: [0, 2.4, 1.3], steam: [1.
 /** Engine and coaches. `poseTrain` puts each of them on the rails. */
 function TrainCars({ kind, paint, rider, cars, shadows = true }: { kind: TrainKind; paint?: string; rider?: Who; cars: RefObject<Group | null>; shadows?: boolean }) {
   const m = trainModel(kind, paint);
+  const light = useGraphics((s) => s.quality) !== "high";
+  // in light mode only the engine you sit in has an inside
+  const near = (i: number) => !!rider && (i === 0 || !light);
   return (
     <group ref={cars}>
       {m.cars.map((c, i) => (
         <group key={i}>
-          <mesh geometry={rider ? c.body : c.far} material={vehicleMat} castShadow={shadows} raycast={() => null} />
-          {rider && c.glass && <WindowGlass geo={c.glass} />}
+          <mesh geometry={near(i) ? c.body : c.far} material={vehicleMat} castShadow={shadows} raycast={() => null} />
+          {near(i) && c.glass && <WindowGlass geo={c.glass} />}
           {i === 0 && m.funnel && <Smoke at={m.funnel} />}
           {i === 0 && rider && <Rider {...rider} at={m.seat} eye={LOOKOUT[kind]} />}
         </group>

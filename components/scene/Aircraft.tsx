@@ -307,7 +307,7 @@ const bag = once((paint: string) => {
       for (let i = 0; i < 10; i++) {
         const out = (i + r) % 2 ? 0.985 : 1.015;
         const at = -0.9 + i * 0.2;
-        k.add(new CylinderGeometry(0.036, 0.036, 0.21, 5).rotateX(Math.PI / 2).rotateY(along ? 0 : Math.PI / 2), cane[(i * 3 + r) % 5 ? 0 : 1], along ? x * out : at, y, along ? at : z * out, "wood");
+        k.add(new CylinderGeometry(0.036, 0.036, 0.21, 5, 1, true).rotateX(Math.PI / 2).rotateY(along ? 0 : Math.PI / 2), cane[(i * 3 + r) % 5 ? 0 : 1], along ? x * out : at, y, along ? at : z * out, "wood");
       }
     });
   }

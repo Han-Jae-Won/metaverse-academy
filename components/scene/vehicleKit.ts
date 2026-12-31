@@ -125,7 +125,8 @@ export class Body extends Kit {
   rod(a: V3, b: V3, r: number, color: string, seg = 6, surf?: Surface) {
     const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const len = Math.hypot(dx, dy, dz);
-    const g = new CylinderGeometry(r, r, len, seg);
+    // nobody sees the ends of a thin one
+    const g = new CylinderGeometry(r, r, len, seg, 1, r < 0.04);
     g.rotateX(Math.atan2(Math.hypot(dx, dz), dy)).rotateY(Math.atan2(dx, dz));
     return this.add(g, color, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, surf);
   }
