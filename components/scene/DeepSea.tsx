@@ -25,6 +25,7 @@ import {
   type Points,
 } from "three";
 import { DIVE_ANIMALS, DIVE_PLACES, DIVE_R, SNAP_REACH, WRECK, animalAt, floorAt, nearestAnimal, solidAt, stepSub, type DiveAnimal, type DiveId } from "@/lib/dive";
+import { Ready } from "./warmUp";
 import { useGraphics } from "@/lib/graphics";
 import { reducedMotion } from "@/lib/motion";
 import { DIVE_SPOT, SUB_BERTH, SUB_ENTRY } from "@/lib/sea";
@@ -719,20 +720,22 @@ function Dive({ night }: { night: boolean }) {
   return (
     <group position={[DIVE_SPOT[0], 0, DIVE_SPOT[1]]}>
       <hemisphereLight args={["#c5f1f4", "#4d6a5f", night ? 2.6 : 1.5]} />
-      <DiveWater lean={lean} />
-      {/* the ground and the water behind it come last, so what stands in front is painted once */}
-      <mesh geometry={sea.floor} material={sea.bed} renderOrder={0.5} raycast={() => null} />
-      {sea.plants.map((p) => (
-        <Growth key={p.kind} plant={p} lean={lean} high={high} />
-      ))}
-      <mesh geometry={sea.wreck} material={sea.wood} position={[WRECK.at[0], wreckY - 0.35, WRECK.at[1]]} rotation={[0.05, WRECK.yaw, -0.2, "YXZ"]} raycast={() => null} />
-      {DIVE_ANIMALS.map((a) => (
-        <School key={a.id} animal={a} />
-      ))}
-      <Passing />
-      <Bubbles />
-      <Beams />
-      <Target />
+      <Ready>
+        <DiveWater lean={lean} />
+        {/* the ground and the water behind it come last, so what stands in front is painted once */}
+        <mesh geometry={sea.floor} material={sea.bed} renderOrder={0.5} raycast={() => null} />
+        {sea.plants.map((p) => (
+          <Growth key={p.kind} plant={p} lean={lean} high={high} />
+        ))}
+        <mesh geometry={sea.wreck} material={sea.wood} position={[WRECK.at[0], wreckY - 0.35, WRECK.at[1]]} rotation={[0.05, WRECK.yaw, -0.2, "YXZ"]} raycast={() => null} />
+        {DIVE_ANIMALS.map((a) => (
+          <School key={a.id} animal={a} />
+        ))}
+        <Passing />
+        <Bubbles />
+        <Beams />
+        <Target />
+      </Ready>
     </group>
   );
 }
