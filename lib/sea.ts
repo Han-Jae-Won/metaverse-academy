@@ -17,6 +17,10 @@ export const BERTH: Boat = { x: 4.4, z: -88, yaw: Math.PI, v: 0 };
 export const SURF_ENTRY: Vec2 = [-5.2, -69.5];
 /** Open water with nothing behind it, where the surfing wave runs. */
 export const SURF_SPOT: Vec2 = [20, -160];
+/** Halfway along the jetty, where the submarine lies alongside, and the place far from every island where the dive is drawn. */
+export const SUB_ENTRY: Vec2 = [0, -77.5];
+export const SUB_BERTH: Vec2 = [-3.9, -77.5];
+export const DIVE_SPOT: Vec2 = [0, -2000];
 /** Coral reef snorkeling stand on the north-east beach, and the calm lagoon out at sea. */
 export const SNORKEL_ENTRY: Vec2 = [31.5, -60.5];
 export const SNORKEL_SPOT: Vec2 = [105, -165];

@@ -34,12 +34,13 @@ import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
 import { soundState, walk } from "@/lib/soundscape";
 import { pushOut } from "@/lib/traffic";
-import { BOARD, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SURF_SPOT, SWIM_ENTRY, SWIM_SPOT, landing, stepBoat } from "@/lib/sea";
-import { boat, surf, useSea } from "@/lib/seaPlay";
+import { BOARD, CLEANUP_ENTRY, SNORKEL_ENTRY, SUB_ENTRY, SURF_ENTRY, SURF_SPOT, SWIM_ENTRY, SWIM_SPOT, landing, stepBoat } from "@/lib/sea";
+import { boat, sub, surf, useSea } from "@/lib/seaPlay";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { Board, surfer } from "./Surf";
 import { SnorkelGear, snorkelPose } from "./Snorkel";
 import { swimPose } from "./Swim";
+import { Submarine, clearView, diveView, subPose } from "./DeepSea";
 import { Held } from "./BandStage";
 import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
@@ -103,6 +104,7 @@ export function Player() {
   const club = useRef(0);
   const air = useRef<{ t: number; n: number } | null>(null);
   const surfing = useRef(false);
+  const diving = useRef(false);
   const surfLook = useRef(3);
   const snapView = useRef(false);
   const parkTurn = useRef(0);
@@ -152,6 +154,7 @@ export function Player() {
           sea: useSea,
           boat,
           surf,
+          sub,
           sound: soundState,
           pos,
           gl,
@@ -331,6 +334,42 @@ export function Player() {
       st.setNearby(null);
       return;
     }
+    // In the submarine: from behind, or out of its window. Friends see you afloat off the jetty.
+    if (st.panel === "submarine") {
+      const p = subPose();
+      const start = !diving.current;
+      surfing.current = diving.current = true;
+      moveTarget.current = null;
+      speed.current = 0;
+      group.current?.position.set(p.x, p.y, p.z);
+      group.current?.rotation.set(p.pitch, p.yaw, p.roll);
+      const id = usePeers.getState().myId;
+      Object.assign(myPos, { x: SUB_ENTRY[0] - 9 - (id.charCodeAt(0) % 4) * 5, z: SUB_ENTRY[1] - 9 - (id.charCodeAt(1) % 4) * 5, h: Math.PI, m: 0 });
+      const fx = Math.sin(p.yaw);
+      const fz = Math.cos(p.yaw);
+      if (diveView.inside) {
+        camera.position.set(p.x + fx * 1.2, p.y + 0.35, p.z + fz * 1.2);
+        // on a phone the card covers the lower half, so look a little down to lift the view
+        camera.lookAt(p.x + fx * 11, p.y - (tall ? 2.6 : 0.8) - p.pitch * 10, p.z + fz * 11);
+        camOffset.current.set(-fx * 9, 3, -fz * 9);
+      } else {
+        const back = tall ? 12.5 : 10.4;
+        if (start) camOffset.current.set(-fx * back, 3.2, -fz * back);
+        // the boat to the side where no card lies: right, or left on a phone held sideways
+        const swing = diveView.aside ? (tall ? 0.7 : gl.domElement.clientHeight < 500 ? 0.8 : -0.8) : 0;
+        const [c, s] = [Math.cos(swing) * back, Math.sin(swing) * back];
+        camOffset.current.lerp(tmpV.set(-fx * c - fz * s, (tall ? 3.6 : 3.1) + p.pitch * 4, -fz * c + fx * s), Math.min(1, dt * (diveView.aside ? 1.2 : 2.4)));
+        const x = p.x + camOffset.current.x;
+        const z = p.z + camOffset.current.z;
+        camera.position.set(x, clearView(x, p.y + camOffset.current.y, z), z);
+        const ahead = diveView.aside ? 3.6 : 5;
+        camera.lookAt(p.x + fx * ahead, p.y - (tall ? 2.6 : 1.7), p.z + fz * ahead);
+      }
+      if (group.current) group.current.visible = !diveView.inside;
+      st.setNearby(null);
+      return;
+    }
+    diving.current = false;
     if (surfing.current) {
       surfing.current = false;
       camTarget.current.set(pos.current[0], 0, pos.current[1]);
@@ -655,6 +694,7 @@ export function Player() {
     const moored = useSea.getState().moored;
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";
     if (!near && moored && Math.hypot(moored.spot[0] - pos.current[0], moored.spot[1] - pos.current[1]) < 2.6) near = "boat";
+    if (!near && Math.hypot(SUB_ENTRY[0] - pos.current[0], SUB_ENTRY[1] - pos.current[1]) < 1.9) near = "submarine";
     if (!near && Math.hypot(SURF_ENTRY[0] - pos.current[0], SURF_ENTRY[1] - pos.current[1]) < 2.4) near = "surf";
     if (!near && Math.hypot(SNORKEL_ENTRY[0] - pos.current[0], SNORKEL_ENTRY[1] - pos.current[1]) < 2.4) near = "snorkel";
     if (!near && Math.hypot(SWIM_ENTRY[0] - pos.current[0], SWIM_ENTRY[1] - pos.current[1]) < 2.4) near = "swim";
@@ -712,7 +752,8 @@ export function Player() {
   const onBoard = useStore((s) => s.panel === "surf");
   const onSnorkel = useStore((s) => s.panel === "snorkel");
   const onSwim = useStore((s) => s.panel === "swim");
-  const inSea = sailing || onBoard || onSnorkel || onSwim;
+  const inSub = useStore((s) => s.panel === "submarine");
+  const inSea = sailing || onBoard || onSnorkel || onSwim || inSub;
   const onStage = useStore((s) => s.panel === "band");
   const owned = useStore((s) => s.owned);
   const held = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
@@ -723,7 +764,7 @@ export function Player() {
       : "sit"
     : onSnorkel || onSwim
       ? "swim"
-      : sailing
+      : sailing || inSub
         ? emote ?? "sit"
         : isFishing
           ? "fish"
@@ -740,7 +781,8 @@ export function Player() {
     <group ref={group} rotation-order="YXZ">
       {sailing && <SailBoat tone={color} />}
       {onBoard && <Board tone={color} />}
-      <group position={[0, 0, sailing ? -1.05 : 0]}>
+      {inSub && <Submarine tone={color} turning={() => sub.v} />}
+      <group position={[0, inSub ? -0.36 : 0, sailing ? -1.05 : inSub ? -0.05 : 0]} scale={inSub ? 0.92 : 1}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
       {onSnorkel && <SnorkelGear />}
       {onStage && <Held kind={held} />}
@@ -753,9 +795,11 @@ export function Player() {
               {myStatus}
             </div>
           )}
-          <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
-            {name || "학생"}
-          </div>
+          {!inSub && (
+            <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
+              {name || "학생"}
+            </div>
+          )}
         </div>
       </Html>
     </group>
