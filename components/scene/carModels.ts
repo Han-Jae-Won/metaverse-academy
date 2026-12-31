@@ -1,6 +1,6 @@
-import { CylinderGeometry, LatheGeometry, Vector2, type BufferGeometry } from "three";
+import { CylinderGeometry, LatheGeometry, Vector2, type BufferGeometry, type Material } from "three";
 import type { CarKind } from "@/lib/rides";
-import { AMBER, Body, CHROME, CREAM, DARK, GLASS, LAMP, SEAT, STEEL, Shell, TAIL, TYRE, WHITE, once, sheet, type V3 } from "./vehicleKit";
+import { AMBER, Body, CHROME, CREAM, DARK, GLASS, LAMP, SEAT, STEEL, Shell, TAIL, TYRE, WHITE, once, sheet, shutMat, turned, vehicleMat, type V3 } from "./vehicleKit";
 
 /** The eight cars. The front looks along +z and the wheels stand on y = 0. */
 export type CarModel = {
@@ -9,6 +9,8 @@ export type CarModel = {
   glass: BufferGeometry;
   /** For cars seen from afar: everything in one mesh, with dark windows and wheels on. */
   parked: BufferGeometry;
+  /** What `parked` is painted with. */
+  skin: Material;
   /** Middle of each wheel; the first two steer. */
   wheels: V3[];
   wheelR: number;
@@ -25,7 +27,7 @@ function wheel(k: Body, r: number, x: number, y: number, z: number, out: 1 | -1,
   const rim = r * (truck ? 0.62 : 0.68);
   const tyre = new LatheGeometry([[rim, -h * 0.86], [rim + 0.02, -h], [r - 0.05, -h], [r - 0.012, -h * 0.82], [r, -h * 0.55], [r, h * 0.55], [r - 0.012, h * 0.82], [r - 0.05, h], [rim + 0.02, h], [rim, h * 0.86]].map(([a, b]) => new Vector2(a, b)), far ? 16 : 26);
   k.add(tyre.rotateZ(Math.PI / 2), TYRE, x, y, z);
-  k.add(new CylinderGeometry(rim, rim, w * 0.9, 22, 1, true).rotateZ(Math.PI / 2), STEEL, x, y, z);
+  k.add(turned(new CylinderGeometry(rim, rim, w * 0.9, 22, 1, true).rotateZ(Math.PI / 2)), STEEL, x, y, z);
   // brake disc behind the spokes, then a dished face
   k.bar("x", rim * 0.8, 0.03, "#5d6266", x - out * h * 0.1, y, z, rim * 0.8, 18);
   k.bar("x", rim * 0.99, 0.02, DARK, x - out * h * 0.45, y, z, rim * 0.99, 18);
@@ -100,15 +102,15 @@ function glasshouse(k: Body, glass: Body, base: Ring, roof: Ring, posts: Post[],
     const what = seg(j);
     if (what === "post") return paint;
     return v === 0 || v === vs.length - 2 || what === "seal" ? DARK : null;
-  });
-  sheet(glass, round.length, vs.length, (j, v) => at(j, vs[v], -0.012), (j) => (seg(j) === "post" ? null : GLASS));
+  }, undefined, "back");
+  sheet(glass, round.length, vs.length, (j, v) => at(j, vs[v], -0.012), (j) => (seg(j) === "post" ? null : GLASS), undefined, "back");
   const rings = [1.012, 1, 0.96, 0.85, 0.65, 0.35, 0];
   const mid = (roof.front + roof.rear) / 2;
   sheet(k, round.length, rings.length, (j, r) => {
     const [e, i] = round[j];
     const s = rings[r];
     return [e * hi[i][0] * s, roof.y + (r === 0 ? -0.02 : crown * (1 - Math.min(1, s) ** 4) ** 0.8 + 0.012), mid + (hi[i][1] - mid) * s];
-  }, () => paint);
+  }, () => paint, undefined, "back");
 }
 
 // ── shared fittings ──────────────────────────────────────────────────────
@@ -253,7 +255,7 @@ function roadster(k: Body, glass: Body, inside: Body, paint: string) {
       const x = e * 0.17 + (j ? 0.07 : -0.07);
       const [, y] = shell.at(z, 3 - Math.abs(x) / 0.72);
       return [x, y + 0.006, z];
-    }, () => WHITE);
+    }, () => WHITE, undefined, "back");
     strip(0.86, 2.02);
     strip(-2.02, -0.95);
     // air scoop behind the door, round lamps, twin pipes
@@ -277,7 +279,7 @@ function roadster(k: Body, glass: Body, inside: Body, paint: string) {
     const f = i / 10 - 0.5;
     return [f * (1.5 - 0.26 * v), 0.76 + 0.36 * v, 0.95 - 0.44 * v - 1.05 * f * f * (1 - 0.15 * v) + lift];
   };
-  sheet(glass, 11, 5, (i, j) => pane(i, j / 4), () => GLASS);
+  sheet(glass, 11, 5, (i, j) => pane(i, j / 4), () => GLASS, undefined, "both");
   for (let i = 0; i <= 10; i++) top.push(pane(i, 1));
   for (let i = 0; i < 10; i++) k.rod(top[i], top[i + 1], 0.014, CHROME);
   k.rod(pane(0, -0.1), pane(0, 1), 0.016, CHROME).rod(pane(10, -0.1), pane(10, 1), 0.016, CHROME);
@@ -549,6 +551,7 @@ export const carModel = once((kind: CarKind, paint?: string): CarModel => {
   const wheels = spec.axles.flatMap((z) => [-1, 1].map((e): V3 => [e * spec.track, spec.r, z]));
   const draw = (far: boolean) => {
     const k = new Body();
+    if (far) k.coarse = 0.13;
     const g = far ? k : new Body();
     // seen through dark glass from afar, nobody misses the seats
     spec.build(k, g, far ? new Body() : k, paint ?? spec.paint);
@@ -569,6 +572,8 @@ export const carModel = once((kind: CarKind, paint?: string): CarModel => {
     get parked() {
       return (parked ??= draw(true)[0]);
     },
+    // nothing hides the inside of the open one
+    skin: kind === "sports" ? vehicleMat : shutMat,
     wheels,
     wheelR: spec.r,
     seat: spec.seat,

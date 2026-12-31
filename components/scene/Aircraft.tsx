@@ -3,18 +3,20 @@
 import { useRef, type Ref } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CylinderGeometry, DoubleSide, LatheGeometry, MeshBasicMaterial, SphereGeometry, Vector2, type BufferGeometry, type Group, type Mesh } from "three";
+import { useGraphics } from "@/lib/graphics";
 import { Eye, Rider, WindowGlass, type Who } from "./Rider";
-import { grained, nightGlow } from "./materials";
-import { AMBER, Body, CHROME, DARK, GLASS, LAMP, SEAT, STEEL, Shell, TYRE, WHITE, cleanMat, once, sheet, type V3 } from "./vehicleKit";
+import { nightGlow } from "./materials";
+import { AMBER, Body, CHROME, DARK, GLASS, LAMP, SEAT, STEEL, Shell, TYRE, WHITE, cabinMat, cleanMat, clothMat, once, sheet, type V3 } from "./vehicleKit";
 
 /** The aircraft you can ride: airliner, helicopter and hot-air balloon. All face +z. Trip.tsx moves them. */
 
-const cloth = grained({ roughness: 0.85, side: DoubleSide, emissive: "#a8481c", emissiveIntensity: 0 }, { grime: 0 });
 const blur = new MeshBasicMaterial({ color: "#8d99a5", transparent: true, opacity: 0.13, side: DoubleSide, depthWrite: false });
 const flameMat = new MeshBasicMaterial({ color: "#ffb347", transparent: true, opacity: 0.8, toneMapped: false });
 
 function Part({ geo, mat = cleanMat, shadow = true }: { geo: BufferGeometry; mat?: typeof cleanMat | MeshBasicMaterial; shadow?: boolean }) {
-  return <mesh geometry={geo} material={mat} castShadow={shadow} raycast={() => null} dispose={null} />;
+  // in light mode the shadow, far below, is not worth drawing everything twice
+  const high = useGraphics((s) => s.quality) === "high";
+  return <mesh geometry={geo} material={mat} castShadow={shadow && high} raycast={() => null} dispose={null} />;
 }
 
 type Section = { at: V3; chord: number; thick: number };
@@ -36,13 +38,15 @@ function foil(k: Body, list: Section[], color: string | ((along: number, back: n
       return up ? [at[0] + t * thick * chord, at[1], z] : [at[0], at[1] + t * thick * chord, z];
     },
     (i, j) => (typeof color === "string" ? color : color(i, (ring[j][0] + ring[j + 1][0]) / 2)),
+    undefined,
+    "both",
   );
   const tip = list[list.length - 1];
   sheet(k, 2, N + 1, (i, j) => {
     const c = shape[j][0];
     const t = (i ? 1 : -0.7) * h(c) * tip.thick * tip.chord;
     return up ? [tip.at[0] + t, tip.at[1], tip.at[2] - c * tip.chord] : [tip.at[0], tip.at[1] + t, tip.at[2] - c * tip.chord];
-  }, () => (typeof color === "string" ? color : color(list.length - 1, 0.5)));
+  }, () => (typeof color === "string" ? color : color(list.length - 1, 0.5)), undefined, "both");
 }
 
 // ── airliner ─────────────────────────────────────────────────────────────
@@ -197,7 +201,7 @@ const heli = once((paint: string) => {
   s.patch(glass, 0.95, 2.1, q0, 3, GLASS, -0.008, 14);
   s.patch(k, 0.92, 0.98, q0, 3, paint, 0.006, 12);
   // the frame down the middle of the bubble
-  sheet(k, 13, 3, (i, j) => { const [, y, z] = s.at(0.95 + (i / 12) * 1.15, 2.95, 0.008); return [(j - 1) * 0.03, y, z]; }, () => paint);
+  sheet(k, 13, 3, (i, j) => { const [, y, z] = s.at(0.95 + (i / 12) * 1.15, 2.95, 0.008); return [(j - 1) * 0.03, y, z]; }, () => paint, undefined, "both");
   for (const z of [-0.1, 0.9]) s.seam(z, 0.2, 1.4);
   k.both((e) => k.soft(0.03, 0.03, 0.16, CHROME, e * 1.02, 1.3, 0.08, 0.01));
   // engine housing with intakes and exhaust
@@ -237,7 +241,7 @@ const heli = once((paint: string) => {
       const w = (b / 4 - 0.5) * 0.24;
       const y = -0.035 * r + w * (0.28 - 0.04 * r) + (b % 4 ? 0.014 : 0);
       return [c * r - n * w, y, n * r + c * w];
-    }, (a) => (a === 5 ? AMBER : DARK), "rubber");
+    }, (a) => (a === 5 ? AMBER : DARK), "rubber", "both");
   }
   const tail = new Body().bar("x", 0.05, 0.16, STEEL);
   for (let i = 0; i < 4; i++) tail.add(new CylinderGeometry(0.05, 0.05, 0.8, 4).scale(0.3, 1, 1).translate(0, 0.42, 0).rotateX((i * Math.PI) / 2), i % 2 ? DARK : WHITE);
@@ -256,7 +260,7 @@ export function Helicopter({ ref, color, hat, look }: RiderProps) {
   const m = heli(look.ride ?? "#b3352b");
   return (
     <group ref={ref}>
-      <Part geo={m.body} />
+      <Part geo={m.body} mat={cabinMat} />
       <WindowGlass geo={m.glass} />
       <group ref={rotor} position={[0, 3.55, -0.1]}>
         <Part geo={m.rotor} />
@@ -293,7 +297,7 @@ const bag = once((paint: string) => {
     const a = (g / GORES) * Math.PI * 2;
     for (let j = 1; j < BAG.length - 1; j++) k.rod([Math.sin(a) * (BAG[j][0] + 0.01), BAG[j][1], Math.cos(a) * (BAG[j][0] + 0.01)], [Math.sin(a) * (BAG[j + 1][0] + 0.01), BAG[j + 1][1], Math.cos(a) * (BAG[j + 1][0] + 0.01)], 0.012, "#cdbf9f", 3, "plaster");
   }
-  sheet(k, 25, 2, (i, j) => [Math.sin((i / 24) * Math.PI * 2) * (j ? 0.93 : 0.8), j ? 4.07 : 3.72, Math.cos((i / 24) * Math.PI * 2) * (j ? 0.93 : 0.8)], () => "#4a3f36", "plaster");
+  sheet(k, 25, 2, (i, j) => [Math.sin((i / 24) * Math.PI * 2) * (j ? 0.93 : 0.8), j ? 4.07 : 3.72, Math.cos((i / 24) * Math.PI * 2) * (j ? 0.93 : 0.8)], () => "#4a3f36", "plaster", "both");
   // wicker basket: rows of cane woven past uprights, a padded leather rim
   const cane = ["#a87a45", "#8f6435"];
   k.box(2.0, 0.1, 2.0, "#6b4a2a", 0, 0.05).box(0.12, 0.06, 2.2, "#5b3d22", 0.6, -0.02).box(0.12, 0.06, 2.2, "#5b3d22", -0.6, -0.02);
@@ -343,13 +347,13 @@ export function Balloon({ ref, color, hat, look }: RiderProps) {
     // the burner roars every few seconds
     const on = t % 3.2 < 1.5;
     // at night the cloth lights up with every burst
-    cloth.emissiveIntensity = nightGlow.value * (on ? 0.8 + Math.sin(t * 23) * 0.1 : 0.12);
+    clothMat.emissiveIntensity = nightGlow.value * (on ? 0.8 + Math.sin(t * 23) * 0.1 : 0.12);
     flame.current?.scale.set(1, on ? 1 + Math.sin(t * 31) * 0.18 : 0.25, 1);
   });
   return (
     <group ref={ref}>
       <group ref={sway}>
-        <Part geo={bag(look.ride ?? "#b3352b")} mat={cloth} />
+        <Part geo={bag(look.ride ?? "#b3352b")} mat={clothMat} />
         <group position={[0, 3.6, 0]}>
           <mesh ref={flame} material={flameMat} raycast={() => null}>
             <coneGeometry args={[0.16, 1.0, 12]} />

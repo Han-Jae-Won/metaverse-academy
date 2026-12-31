@@ -4,7 +4,7 @@ import type { Surface } from "./surface";
 
 /** Collects coloured parts in the local frame of whatever is being built, then bakes them into one mesh. */
 export class Kit {
-  private parts: Part[] = [];
+  protected parts: Part[] = [];
   private at: [number, number, number] = [0, 0, 0];
   private yaw = 0;
   /** Start building at a place on the ground, with the local front (+z) turned by `yaw`. */

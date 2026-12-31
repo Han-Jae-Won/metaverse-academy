@@ -80,7 +80,7 @@
   - 명소 모형은 `lib/world/shapes/*.ts`에 짧은 글로 적혀 있고 `shapeKit.ts`가 읽어 만들어요(명령 목록은 그 파일 맨 위). 글로 그리기 어려운 것은 `shapeFigures.ts`의 `FIGURES`. 벽돌·유리·바위·물 결은 `builtMat()`
   - 물은 모두 `water.ts`: 바다와 연못은 `water()`, 부서지는 파도는 `foamy()`, 물에 뜬 거품은 `lace()`. 연기·김·물보라는 `puffs.ts`
   - 바위(`boulder`), 고사리와 갈대(`Undergrowth`), 생울타리(`hedge`)는 `nature.tsx`. 바다 동물과 조개, 산호는 `seaModels.ts`
-  - 탈것은 `vehicleKit.ts`로 만들어요: 철판 껍데기 `Shell`(창·바퀴집·이음새)과 부품 `Body`, 도장·크롬·유리·고무·등을 한 번에 그리는 `vehicleMat`(길과 철길)·`cleanMat`(배와 비행기). 앞은 +z. 자동차와 기차는 가까이서 보는 모형과 가벼운 모형(`parked`, `far`)이 따로 있어요
+  - 탈것은 `vehicleKit.ts`로 만들어요: 철판 껍데기 `Shell`(창·바퀴집·이음새)과 부품 `Body`, 도장·크롬·유리·고무·등을 한 번에 그리는 `vehicleMat`(길과 철길)·`cleanMat`(배와 비행기). 앞은 +z. 자동차와 기차는 가까이서 보는 모형과 가벼운 모형(`parked`, `far`)이 따로 있어요. 닫힌 모형은 겉면만 그리니(`shutMat`, `cleanMat`) 앞뒤가 다 보이는 얇은 판은 `sheet`의 `seen`을 `"both"`로, 안이 보이는 것은 `vehicleMat`이나 `cabinMat`으로 해요. 가볍게 모드와 먼 모형은 `coarse`로 작은 부품을 빼요
   - 바다와 섬 땅은 다른 것보다 나중에 그려요(`renderOrder`). 가려진 화소를 계산하지 않아 폰에서 훨씬 빨라요
 - **끊기지 않게 하는 규칙**: 새 장소나 물건을 놓을 때 지켜 주세요
   - 장소 불빛은 `<pointLight>` 대신 `<LampLight>`(`lights.tsx`). 켜진 조명 수가 바뀌면 모든 재질을 다시 준비하느라 화면이 멈춰서, 정해진 수의 조명이 가까운 자리로 옮겨 다녀요

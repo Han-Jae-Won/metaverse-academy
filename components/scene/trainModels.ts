@@ -260,7 +260,7 @@ const container = (k: Body, z: number, len: number, color: string) => {
   k.both((e) =>
     sheet(k, n * 2 + 1, 2, (i, j) => [e * (0.93 + ((i >> 1) % 2 ? 0.03 : 0)), (e > 0 ? j : 1 - j) ? y1 : y0, z - len / 2 + (Math.ceil(i / 2) * len) / n + (i % 2 ? 0.012 : 0)], () => color, "lacquer"),
   );
-  k.box(1.88, 0.05, len, color, 0, y1).box(1.9, 0.06, len, color, 0, y0);
+  k.box(1.88, 0.05, len, color, 0, y1, z).box(1.9, 0.06, len, color, 0, y0, z);
   for (const s of [-1, 1]) {
     k.box(1.86, y1 - y0, 0.03, color, 0, (y0 + y1) / 2, z + (s * len) / 2);
     k.both((e) => {
@@ -426,9 +426,10 @@ const SPECS: Record<TrainKind, TrainSpec> = {
   tour: { paint: "#b83a30", seat: [0.5, 0.86, -1.48], funnel: [0, 2.9, 1.82], cars: [(k, _g, c, p) => steamer(k, c, { boiler: "#2b7488", cab: p, wheels: p, bands: BRASS }), open("#3f8a5b"), open("#c06a90")] },
 };
 
-const engine = once((kind: TrainKind, i: number, paint: string, far: boolean): [BufferGeometry, BufferGeometry | null] => {
+const engine = once((kind: TrainKind, i: number, paint: string, far: boolean, light = false): [BufferGeometry, BufferGeometry | null] => {
   const spec = SPECS[kind];
   const k = new Body();
+  k.coarse = far ? 0.13 : light ? 0.05 : 0;
   const g = far ? k : new Body();
   // open cabs and benches show from afar; seats behind dark glass do not
   spec.cars[i](k, g, far && kind !== "steam" && kind !== "tour" ? new Body() : k, paint);
@@ -437,16 +438,16 @@ const engine = once((kind: TrainKind, i: number, paint: string, far: boolean): [
   return out;
 });
 
-export const trainModel = once((kind: TrainKind, paint?: string): TrainModel => {
+export const trainModel = once((kind: TrainKind, paint?: string, light = false): TrainModel => {
   const spec = SPECS[kind];
   const tone = paint ?? spec.paint;
   // each version is built only when somebody looks at it
   const cars = spec.cars.map((_, i) => ({
     get body() {
-      return engine(kind, i, tone, false)[0];
+      return engine(kind, i, tone, false, light)[0];
     },
     get glass() {
-      return engine(kind, i, tone, false)[1];
+      return engine(kind, i, tone, false, light)[1];
     },
     get far() {
       return engine(kind, i, tone, true)[0];

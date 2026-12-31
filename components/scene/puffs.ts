@@ -1,4 +1,4 @@
-import { CircleGeometry, DoubleSide, MeshStandardMaterial, Object3D, type InstancedMesh } from "three";
+import { CircleGeometry, DoubleSide, MeshLambertMaterial, MeshStandardMaterial, Object3D, type InstancedMesh } from "three";
 import { isWebGPUActive } from "@/lib/graphics";
 import { painted, ready, windTime } from "./materials";
 
@@ -9,11 +9,12 @@ const cloudTex = painted("detail");
 
 /**
  * Material for an instanced `puffGeo`: ragged soft balls lit as if they were round. An instance's x scale is its
- * size and its y scale, as a share of that, how solid it is; `putPuff` sets both.
+ * size and its y scale, as a share of that, how solid it is; `putPuff` sets both. `cheap` ones are lit more simply, for phones.
  */
-export function puffMat(color: string, opts: { glow?: number; ragged?: number } = {}) {
-  const { glow = 0.12, ragged = 1 } = opts;
-  const mat = new MeshStandardMaterial({ color, roughness: 1, transparent: true, depthWrite: false, side: DoubleSide, emissive: color, emissiveIntensity: glow, opacity: 1 });
+export function puffMat(color: string, opts: { glow?: number; ragged?: number; cheap?: boolean } = {}) {
+  const { glow = 0.12, ragged = 1, cheap = false } = opts;
+  const look = { color, transparent: true, depthWrite: false, side: DoubleSide, emissive: color, emissiveIntensity: glow, opacity: 1 };
+  const mat = cheap ? new MeshLambertMaterial(look) : new MeshStandardMaterial({ roughness: 1, ...look });
   if (isWebGPUActive()) {
     mat.opacity = 0.25;
     return mat;
@@ -54,7 +55,7 @@ export function puffMat(color: string, opts: { glow?: number; ragged?: number } 
       )
       .replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vec3(vAt * 0.8, sqrt(max(0.05, 1.0 - far2 * 0.64))));\nvec3 nonPerturbedNormal = normal;");
   };
-  mat.customProgramCacheKey = () => `puff-${ragged}`;
+  mat.customProgramCacheKey = () => `puff-${ragged}-${cheap}`;
   return mat;
 }
 
