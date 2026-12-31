@@ -9,6 +9,7 @@ import { Kit } from "./kit";
 import { seeded } from "./layout";
 import { boughMat } from "./foliage";
 import { leafy, type Blob } from "./Trees";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { BOOK_ENTRY, BOOK_POS } from "./villagePlan";
 
@@ -123,7 +124,7 @@ export function ReadingTree({ lampsOn = false, leaves }: { lampsOn?: boolean; le
       <mesh geometry={lit} material={glow} raycast={() => null} />
       <FlyingBook r={4.4} y={5} speed={0.5} from={0} />
       <FlyingBook r={3.6} y={4.3} speed={0.42} from={2.6} />
-      {lampsOn && <pointLight position={[x, 3, z + 3.4]} color="#ffd9a0" intensity={14} distance={12} decay={2} />}
+      {lampsOn && <LampLight position={[x, 3, z + 3.4]} color="#ffd9a0" intensity={14} distance={12} />}
       <PlaceLabel position={[x, 10.4, z]} scale={20}>
         <span>📖</span> 그림책 나무
       </PlaceLabel>

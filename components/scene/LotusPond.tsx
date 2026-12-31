@@ -10,6 +10,7 @@ import { myPos } from "@/lib/multiplayer";
 import { useStore } from "@/lib/store";
 import { Kit } from "./kit";
 import { seeded } from "./layout";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 
 const STONE = ["#9a958c", "#aaa59b", "#8b877f"];
@@ -213,7 +214,7 @@ function FloatingLights({ lampsOn }: { lampsOn: boolean }) {
           <mesh geometry={light} material={glow} raycast={none} />
         </group>
       ))}
-      {lampsOn && <pointLight position={[0, 1.4, 1]} color="#ffcf87" intensity={10} distance={9} decay={2} />}
+      {lampsOn && <LampLight position={[0, 1.4, 1]} color="#ffcf87" intensity={10} distance={9} />}
     </group>
   );
 }

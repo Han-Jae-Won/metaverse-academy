@@ -29,7 +29,7 @@ export function Modal({ title, children, wide, locked }: { title: ReactNode; chi
     if (close) setPanel(null);
   };
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 pb-[var(--kb,0px)] pt-[var(--vt,0px)] backdrop-blur-[3px] sm:items-center sm:px-4">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/55 pb-[var(--kb,0px)] pt-[var(--vt,0px)] sm:items-center sm:px-4">
       <div
         role="dialog"
         aria-modal="true"

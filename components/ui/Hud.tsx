@@ -18,6 +18,7 @@ import { Joystick } from "./Joystick";
 import { Minimap } from "./Minimap";
 import { MonsterNotice } from "./MonsterStatus";
 import { panelOf, preloadPanels, promptFor, renderPanel } from "./panels";
+import { DriveBar } from "./DriveBar";
 import { SeaBar } from "./SeaBar";
 import { Soundscape } from "./Soundscape";
 import { StoryNotice, StoryReturn } from "./StoryLine";
@@ -51,6 +52,7 @@ export function Hud() {
 
       <TripBanner />
       <SeaBar />
+      <DriveBar />
       <MonsterNotice />
       <StoryNotice />
       <StoryReturn />

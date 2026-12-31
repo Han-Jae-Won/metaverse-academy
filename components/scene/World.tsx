@@ -55,8 +55,10 @@ import { Bottles, MooredBoat, SeaSports, Wake } from "./Boat";
 import { SurfScene } from "./Surf";
 import { SnorkelScene } from "./Snorkel";
 import { SwimScene } from "./Swim";
+import { DeepSea, SubmarineDock } from "./DeepSea";
 import { BeachActivities, BeachShells, OceanDebris, WhaleSpots } from "./SeaActivities";
 import { CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY } from "@/lib/sea";
+import { MyCarSpot } from "./MyCar";
 import { BandStage } from "./BandStage";
 import { Waves } from "./Waves";
 import { StreetLamps } from "./StreetLamps";
@@ -68,6 +70,7 @@ import { DinoIsland } from "./DinoIsland";
 import { Grass } from "./Grass";
 import { Village, villageLawn } from "./Village";
 import { clearOfVillage } from "./villagePlan";
+import { roadside } from "@/lib/drive";
 import type { Hall } from "@/lib/halls";
 import { POND, POND_ENTRY, STONE_RING } from "@/lib/mindGarden";
 
@@ -77,9 +80,13 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
     nightGlow.value = lampsOn ? 1 : 0;
   }, [lampsOn]);
   const tone = useStore((s) => s.bodyColor);
+  // the dive is drawn far from every island, so nothing of the world above needs drawing meanwhile
+  const diving = useStore((s) => s.panel === "submarine");
   return (
     <>
       <ZoneTracker />
+      <DeepSea lampsOn={lampsOn} />
+      <group visible={!diving}>
       <Sea />
       <SeaLife />
       <Waves />
@@ -105,6 +112,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
         <Home hall={hall} lampsOn={lampsOn} />
         <Bridge />
         <SeaSports tone={tone} />
+        <SubmarineDock tone={tone} />
         <BeachActivities />
         <BeachShells />
       </WhenNear>
@@ -115,6 +123,7 @@ export function World({ hall, lampsOn = false }: { hall: Hall; lampsOn?: boolean
       <WhenNear zone="dino">
         <DinoIsland lampsOn={lampsOn} />
       </WhenNear>
+      </group>
     </>
   );
 }
@@ -130,6 +139,11 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
     return kind ? list.map((t) => (t.kind === "broad" || t.kind === "blossom" || t.kind === "autumn" ? { ...t, kind } : t)) : list;
   }, [hall, free, festival]);
   const snowy = festival?.id === "snow";
+  useEffect(() => {
+    roadside.set("trees", trees.map((t) => [t.x, t.z, 0.35 * t.s]));
+    roadside.set("lamps", lampsOf("village", hall).map((l) => [l.x, l.z, 0.2]));
+    return () => roadside.clear();
+  }, [trees, hall]);
   const grass = useMemo(() => natural(hall.theme.ground, "#76793a", 0.93), [hall]);
   return (
     <>
@@ -140,7 +154,8 @@ function Home({ hall, lampsOn }: { hall: Hall; lampsOn: boolean }) {
       <Meadow accent={hall.accent} free={free} snowy={snowy} />
       <Walks snowy={snowy} />
       <Village hall={hall} lampsOn={lampsOn} />
-      <VillageTraffic lampsOn={lampsOn} />
+      <VillageTraffic />
+      <MyCarSpot />
       <Hubs zone="village" />
       <Fountain />
       {BUILDINGS.map((b) => (

@@ -22,7 +22,7 @@ import { useFireworks } from "@/lib/fireworks";
 import { reducedMotion } from "@/lib/motion";
 import { Pet } from "./Pet";
 import { nearestMonster } from "./Monsters";
-import { CHASE, endTrip, trip, tripPoint, TripVehicle, type Trip } from "./Trip";
+import { CHASE, endTrip, rideHome, rideToLandmark, trip, useTrip, tripPoint, TripVehicle, type Trip } from "./Trip";
 import { HUBS, zoneAt } from "@/lib/world/map";
 import { BUILDINGS, CAMPFIRE_POS, FISHING_ENTRY, FISHING_SEATS, GUESTBOOK_POS, INTERACT_DISTANCE, STUDY_ZONE_POS, doorPoint, resolveCollision } from "./layout";
 import { doorAhead, outside, touches, type Door } from "./doors";
@@ -33,13 +33,18 @@ import { TEE_RINGS, ballAt, clubAngle, golf, isGolf, nextHole, stance, useLeisur
 import { GOLF_ENTRY, bounce, onTrampoline } from "@/lib/park";
 import { tap } from "@/lib/ambient";
 import { soundState, walk } from "@/lib/soundscape";
+import { riding, useRides } from "@/lib/rides";
 import { pushOut } from "@/lib/traffic";
-import { BOARD, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SURF_SPOT, SWIM_ENTRY, SWIM_SPOT, landing, stepBoat } from "@/lib/sea";
-import { boat, surf, useSea } from "@/lib/seaPlay";
+import { BOARD, CLEANUP_ENTRY, SNORKEL_ENTRY, SUB_ENTRY, SURF_ENTRY, SURF_SPOT, SWIM_ENTRY, SWIM_SPOT, landing, stepBoat } from "@/lib/sea";
+import { boat, sub, surf, useSea } from "@/lib/seaPlay";
+import { myCar, useDrive } from "@/lib/drive";
+import { DrivenCar, besideMyCar, drive } from "./MyCar";
+import { lookOut } from "./Rider";
 import { DECK_Y, SailBoat, rock } from "./Boat";
 import { Board, surfer } from "./Surf";
 import { SnorkelGear, snorkelPose } from "./Snorkel";
 import { swimPose } from "./Swim";
+import { Submarine, clearView, diveView, subPose } from "./DeepSea";
 import { Held } from "./BandStage";
 import { heldInstrument, strike, useBand } from "@/lib/band";
 import { BAND_POS } from "@/lib/bandNotes";
@@ -103,6 +108,7 @@ export function Player() {
   const club = useRef(0);
   const air = useRef<{ t: number; n: number } | null>(null);
   const surfing = useRef(false);
+  const diving = useRef(false);
   const surfLook = useRef(3);
   const snapView = useRef(false);
   const parkTurn = useRef(0);
@@ -151,7 +157,12 @@ export function Player() {
           leisure: useLeisure,
           sea: useSea,
           boat,
+          car: myCar,
+          drive: useDrive,
+          // rides.to("eiffel"), rides.home(); rides.now.car = "bus" picks the vehicle
+          rides: { now: riding, choose: useRides, craft: useTrip, places: LANDMARKS, to: (id: string) => rideToLandmark(LANDMARKS.find((l) => l.id === id)!), home: rideHome },
           surf,
+          sub,
           sound: soundState,
           pos,
           gl,
@@ -215,6 +226,7 @@ export function Player() {
       snapView.current = far;
       teleportRequest.current = null;
       if (useSea.getState().sailing) useSea.setState({ sailing: false });
+      if (useDrive.getState().driving) useDrive.setState({ driving: false });
       moveTarget.current = null;
       const l = LANDMARKS.find((x) => {
         const [vx, vz] = viewPoint(x);
@@ -232,6 +244,7 @@ export function Player() {
     const t = trip.current;
     if (t) {
       if (useSea.getState().sailing) useSea.setState({ sailing: false });
+      if (useDrive.getState().driving) useDrive.setState({ driving: false });
       const u = t.dur ? (performance.now() - t.t0) / t.dur : 1;
       if (u >= 1) {
         endTrip();
@@ -261,6 +274,7 @@ export function Player() {
         camLook.current.lerp(tmpV.set(fx * ahead, aim, fz * ahead), Math.min(1, dt * 3));
         camera.position.copy(camTarget.current).add(camOffset.current);
         camera.lookAt(camTarget.current.x + camLook.current.x, camTarget.current.y + camLook.current.y, camTarget.current.z + camLook.current.z);
+        lookOut(camera);
         st.setNearby(null);
         return;
       }
@@ -331,6 +345,42 @@ export function Player() {
       st.setNearby(null);
       return;
     }
+    // In the submarine: from behind, or out of its window. Friends see you afloat off the jetty.
+    if (st.panel === "submarine") {
+      const p = subPose();
+      const start = !diving.current;
+      surfing.current = diving.current = true;
+      moveTarget.current = null;
+      speed.current = 0;
+      group.current?.position.set(p.x, p.y, p.z);
+      group.current?.rotation.set(p.pitch, p.yaw, p.roll);
+      const id = usePeers.getState().myId;
+      Object.assign(myPos, { x: SUB_ENTRY[0] - 9 - (id.charCodeAt(0) % 4) * 5, z: SUB_ENTRY[1] - 9 - (id.charCodeAt(1) % 4) * 5, h: Math.PI, m: 0 });
+      const fx = Math.sin(p.yaw);
+      const fz = Math.cos(p.yaw);
+      if (diveView.inside) {
+        camera.position.set(p.x + fx * 1.2, p.y + 0.35, p.z + fz * 1.2);
+        // on a phone the card covers the lower half, so look a little down to lift the view
+        camera.lookAt(p.x + fx * 11, p.y - (tall ? 2.6 : 0.8) - p.pitch * 10, p.z + fz * 11);
+        camOffset.current.set(-fx * 9, 3, -fz * 9);
+      } else {
+        const back = tall ? 12.5 : 10.4;
+        if (start) camOffset.current.set(-fx * back, 3.2, -fz * back);
+        // the boat to the side where no card lies: right, or left on a phone held sideways
+        const swing = diveView.aside ? (tall ? 0.7 : gl.domElement.clientHeight < 500 ? 0.8 : -0.8) : 0;
+        const [c, s] = [Math.cos(swing) * back, Math.sin(swing) * back];
+        camOffset.current.lerp(tmpV.set(-fx * c - fz * s, (tall ? 3.6 : 3.1) + p.pitch * 4, -fz * c + fx * s), Math.min(1, dt * (diveView.aside ? 1.2 : 2.4)));
+        const x = p.x + camOffset.current.x;
+        const z = p.z + camOffset.current.z;
+        camera.position.set(x, clearView(x, p.y + camOffset.current.y, z), z);
+        const ahead = diveView.aside ? 3.6 : 5;
+        camera.lookAt(p.x + fx * ahead, p.y - (tall ? 2.6 : 1.7), p.z + fz * ahead);
+      }
+      if (group.current) group.current.visible = !diveView.inside;
+      st.setNearby(null);
+      return;
+    }
+    diving.current = false;
     if (surfing.current) {
       surfing.current = false;
       camTarget.current.set(pos.current[0], 0, pos.current[1]);
@@ -366,6 +416,40 @@ export function Player() {
       camera.position.copy(camTarget.current).add(camOffset.current);
       camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
       st.setNearby(landing(boat.x, boat.z) ? "ashore" : null);
+      return;
+    }
+    // Driving: up is the accelerator, down the brake and then reverse, left and right steer.
+    if (useDrive.getState().driving) {
+      let turn = joystick.x;
+      let go = -joystick.y;
+      if (k.KeyW || k.ArrowUp) go = 1;
+      if (k.KeyS || k.ArrowDown) go = -1;
+      if (k.KeyA || k.ArrowLeft) turn = -1;
+      if (k.KeyD || k.ArrowRight) turn = 1;
+      // a thumb pushed almost sideways means a slow turn, not the brake
+      if (joystick.x && Math.abs(go) < Math.abs(turn)) go = Math.max(go, 0.4);
+      if (st.panel) turn = go = 0;
+      drive({ turn, go, fast: !!(k.ShiftLeft || k.ShiftRight || joystick.run) }, dt);
+      moveTarget.current = null;
+      steerYaw.current = null;
+      pos.current = [myCar.x, myCar.z];
+      heading.current = myCar.yaw;
+      speed.current = 0;
+      Object.assign(myPos, { x: myCar.x, z: myCar.z, h: myCar.yaw, m: 0 });
+      const { v, steer } = myCar;
+      // it leans out of a bend and trembles a little on the road
+      group.current?.position.set(myCar.x, 0.02 + Math.sin(clock.elapsedTime * 31) * 0.004 * Math.min(1, Math.abs(v) / 4), myCar.z);
+      group.current?.rotation.set(0, myCar.yaw, steer * v * 0.0035);
+      const fx = Math.sin(myCar.yaw);
+      const fz = Math.cos(myCar.yaw);
+      camTarget.current.lerp(tmpV.set(myCar.x, 0, myCar.z), Math.min(1, dt * 9));
+      const back = (tall ? 9.6 : 7.8) + Math.abs(v) * 0.12;
+      camOffset.current.lerp(tmpV.set(-fx * back, tall ? 4.6 : 3.5, -fz * back), Math.min(1, dt * 3.4));
+      camLook.current.lerp(tmpV.set(fx * 5, 1.2, fz * 5), Math.min(1, dt * 4));
+      camera.position.copy(camTarget.current).add(camOffset.current);
+      camera.lookAt(camTarget.current.x + camLook.current.x, camLook.current.y, camTarget.current.z + camLook.current.z);
+      lookOut(camera);
+      st.setNearby(Math.abs(v) < 0.6 ? "drive-stop" : null);
       return;
     }
     // Fishing: stand at a free place on the deck, facing the water; step back to the ring afterwards.
@@ -652,9 +736,12 @@ export function Player() {
     if (!near && dLab < 2.6) near = "lab";
     if (!near && Math.hypot(FESTIVAL_ENTRY[0] - pos.current[0], FESTIVAL_ENTRY[1] - pos.current[1]) < 2.4) near = "festival";
 
+    if (!near && besideMyCar(...pos.current)) near = "drive";
+
     const moored = useSea.getState().moored;
     if (!near && Math.hypot(BOARD[0] - pos.current[0], BOARD[1] - pos.current[1]) < 2.4) near = "boat";
     if (!near && moored && Math.hypot(moored.spot[0] - pos.current[0], moored.spot[1] - pos.current[1]) < 2.6) near = "boat";
+    if (!near && Math.hypot(SUB_ENTRY[0] - pos.current[0], SUB_ENTRY[1] - pos.current[1]) < 1.9) near = "submarine";
     if (!near && Math.hypot(SURF_ENTRY[0] - pos.current[0], SURF_ENTRY[1] - pos.current[1]) < 2.4) near = "surf";
     if (!near && Math.hypot(SNORKEL_ENTRY[0] - pos.current[0], SNORKEL_ENTRY[1] - pos.current[1]) < 2.4) near = "snorkel";
     if (!near && Math.hypot(SWIM_ENTRY[0] - pos.current[0], SWIM_ENTRY[1] - pos.current[1]) < 2.4) near = "swim";
@@ -712,7 +799,10 @@ export function Player() {
   const onBoard = useStore((s) => s.panel === "surf");
   const onSnorkel = useStore((s) => s.panel === "snorkel");
   const onSwim = useStore((s) => s.panel === "swim");
-  const inSea = sailing || onBoard || onSnorkel || onSwim;
+  const inSub = useStore((s) => s.panel === "submarine");
+  const inSea = sailing || onBoard || onSnorkel || onSwim || inSub;
+  const driving = useDrive((s) => s.driving);
+  const inside = useDrive((s) => s.driving && s.inside);
   const onStage = useStore((s) => s.panel === "band");
   const owned = useStore((s) => s.owned);
   const held = heldInstrument({ inst: useBand((s) => s.inst) }, owned);
@@ -723,7 +813,7 @@ export function Player() {
       : "sit"
     : onSnorkel || onSwim
       ? "swim"
-      : sailing
+      : sailing || inSub
         ? emote ?? "sit"
         : isFishing
           ? "fish"
@@ -736,26 +826,30 @@ export function Player() {
   return (
     <>
     <TripVehicle color={color} hat={hat} look={look} />
-    {look.pet && !inSea && <Pet kind={look.pet} follow={group} />}
+    {look.pet && !inSea && !driving && <Pet kind={look.pet} follow={group} />}
     <group ref={group} rotation-order="YXZ">
       {sailing && <SailBoat tone={color} />}
       {onBoard && <Board tone={color} />}
-      <group position={[0, 0, sailing ? -1.05 : 0]}>
+      {inSub && <Submarine tone={color} turning={() => sub.v} />}
+      {driving && <DrivenCar color={color} hat={hat} look={look} paint={look.ride || undefined} />}
+      <group position={[0, inSub ? -0.36 : 0, sailing ? -1.05 : inSub ? -0.05 : 0]} scale={inSub ? 0.92 : 1} visible={!driving}>
       <Avatar color={color} hat={hat} look={look} emote={activeEmote} speedRef={speed} swingRef={club} idle="player" />
       {onSnorkel && <SnorkelGear />}
       {onStage && <Held kind={held} />}
       </group>
       <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-        <div className="flex flex-col items-center gap-1">
+        <div className={`flex flex-col items-center gap-1 ${inside ? "hidden" : ""}`}>
           {myBubble && <ChatBubble text={myBubble.text} />}
           {myStatus && (
             <div className="whitespace-nowrap rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 shadow">
               {myStatus}
             </div>
           )}
-          <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
-            {name || "학생"}
-          </div>
+          {!inSub && (
+            <div className="whitespace-nowrap rounded-full bg-slate-900/70 px-3 py-1 text-sm font-semibold text-white">
+              {name || "학생"}
+            </div>
+          )}
         </div>
       </Html>
     </group>

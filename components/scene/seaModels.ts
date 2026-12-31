@@ -6,17 +6,17 @@ import { seeded } from "./layout";
 import { valueNoise } from "./noise";
 
 /** Animals and shells of the sea, all facing +z. Bodies are skins stretched over ribs, fins are blades that taper to a tip. */
-type V3 = [number, number, number];
-type Paint = string | ((x: number, y: number, z: number, side: number) => Color);
-const c = (hex: string) => new Color(hex);
-const mix = (a: Color, b: Color, k: number) => a.clone().lerp(b, Math.max(0, Math.min(1, k)));
-const step = (lo: number, hi: number, v: number) => {
+export type V3 = [number, number, number];
+export type Paint = string | ((x: number, y: number, z: number, side: number) => Color);
+export const c = (hex: string) => new Color(hex);
+export const mix = (a: Color, b: Color, k: number) => a.clone().lerp(b, Math.max(0, Math.min(1, k)));
+export const step = (lo: number, hi: number, v: number) => {
   const u = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
   return u * u * (3 - 2 * u);
 };
 
 /** Rows of points into a closed skin. */
-function skin(rows: V3[][], paint: Paint): BufferGeometry {
+export function skin(rows: V3[][], paint: Paint): BufferGeometry {
   const n = rows[0].length;
   const pos: number[] = [];
   const col: number[] = [];
@@ -51,7 +51,7 @@ function skin(rows: V3[][], paint: Paint): BufferGeometry {
 }
 
 /** A body along z. Each rib is [z, half width, height above the middle, depth below it, middle height]. */
-function body(ribs: [number, number, number, number, number?][], paint: Paint, n = 20, per = 5): BufferGeometry {
+export function body(ribs: [number, number, number, number, number?][], paint: Paint, n = 20, per = 5): BufferGeometry {
   const rows: V3[][] = [];
   const at = (i: number, k: number) => ribs[Math.max(0, Math.min(ribs.length - 1, i))][k] ?? 0;
   for (let i = 0; i + 1 < ribs.length; i++)
@@ -74,7 +74,7 @@ function body(ribs: [number, number, number, number, number?][], paint: Paint, n
 }
 
 /** A blade from `root` growing along `dir`, as wide as `chord` along z, swept back by `sweep` toward its tip. */
-function fin(root: V3, dir: V3, len: number, chord: number, tip: number, sweep: number, thick: number, paint: Paint, [K, N] = [9, 10]): BufferGeometry {
+export function fin(root: V3, dir: V3, len: number, chord: number, tip: number, sweep: number, thick: number, paint: Paint, [K, N] = [9, 10]): BufferGeometry {
   const d = new Vector3(...dir).normalize();
   const flat = new Vector3(0, 0, 1);
   const up = new Vector3().crossVectors(flat, d).normalize();
@@ -96,7 +96,7 @@ function fin(root: V3, dir: V3, len: number, chord: number, tip: number, sweep: 
 }
 
 /** A limb through points, tapering from r0 to r1. */
-function limb(pts: V3[], r0: number, r1: number, paint: Paint, n = 8): BufferGeometry {
+export function limb(pts: V3[], r0: number, r1: number, paint: Paint, n = 8): BufferGeometry {
   const rows = pts.map((p, i) => {
     const q = new Vector3(...pts[Math.min(pts.length - 1, i + 1)]).sub(new Vector3(...pts[Math.max(0, i - 1)])).normalize();
     const u = new Vector3(0, 1, 0).cross(q);
@@ -113,7 +113,7 @@ function limb(pts: V3[], r0: number, r1: number, paint: Paint, n = 8): BufferGeo
 }
 
 /** A ball, pushed in and out by `shape` and coloured by height or place. */
-function ball(at: V3, r: number, scale: V3, paint: Paint, shape?: (x: number, y: number, z: number) => number, seg = 16): BufferGeometry {
+export function ball(at: V3, r: number, scale: V3, paint: Paint, shape?: (x: number, y: number, z: number) => number, seg = 16): BufferGeometry {
   const s = new SphereGeometry(1, seg, Math.round(seg * 0.7));
   s.deleteAttribute("uv");
   s.deleteAttribute("normal");
@@ -132,13 +132,13 @@ function ball(at: V3, r: number, scale: V3, paint: Paint, shape?: (x: number, y:
   return g;
 }
 const dots = (x: number, y: number, z: number, r: number) => [-1, 1].map((e) => ball([e * x, y, z], r, [0.6, 1, 1], "#0c0f12", undefined, 6));
-const eyes = (x: number, y: number, z: number, r: number) => [-1, 1].flatMap((e) => [ball([e * x, y, z], r, [0.6, 1, 1], "#0c0f12", undefined, 10), ball([e * (x + r * 0.42), y + r * 0.35, z + r * 0.35], r * 0.24, [1, 1, 1], "#f4f6f6", undefined, 6)]);
-const join = (list: BufferGeometry[]) => {
+export const eyes = (x: number, y: number, z: number, r: number) => [-1, 1].flatMap((e) => [ball([e * x, y, z], r, [0.6, 1, 1], "#0c0f12", undefined, 10), ball([e * (x + r * 0.42), y + r * 0.35, z + r * 0.35], r * 0.24, [1, 1, 1], "#f4f6f6", undefined, 6)]);
+export const join = (list: BufferGeometry[]) => {
   const g = mergeGeometries(list)!;
   list.forEach((l) => l.dispose());
   return g;
 };
-const pair = (make: (e: number) => BufferGeometry) => [make(-1), make(1)];
+export const pair = (make: (e: number) => BufferGeometry) => [make(-1), make(1)];
 
 /** Blades of animals that come in shoals. */
 const LITE: [number, number] = [3, 4];

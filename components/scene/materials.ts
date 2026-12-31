@@ -133,8 +133,8 @@ export function weather<T extends MeshStandardMaterial>(mat: T, opts: WeatherOpt
         .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${SEE_THROUGH}`);
     }
   };
-  // make the program cache key unique per option set
-  mat.customProgramCacheKey = () => `weather-${scale}-${strength}-${tint}-${grime}-${detail}-${built}-${clear}`;
+  // the other options are uniforms, so materials that differ only in those share one program
+  mat.customProgramCacheKey = () => `weather-${detail}-${built}-${clear}`;
   return mat;
 }
 

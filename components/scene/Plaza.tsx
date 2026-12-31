@@ -271,7 +271,12 @@ function glowTexture() {
 export function SpotRing({ at, r = 1.25, near, color = "#fff6dd" }: { at: [number, number]; r?: number; near: boolean; color?: string }) {
   const g = useRef<Group>(null);
   const pin = useRef<Mesh>(null) as RefObject<Mesh>;
-  useFrame(({ clock }) => {
+  const root = useRef<Group>(null);
+  useFrame(({ clock, camera }) => {
+    if (!root.current) return;
+    // too small to make out from further away
+    root.current.visible = Math.hypot(camera.position.x - at[0], camera.position.z - at[1]) < RING_SEEN;
+    if (!root.current.visible) return;
     const t = clock.elapsedTime;
     g.current?.scale.setScalar(1 + Math.sin(t * 2.4) * 0.035);
     if (pin.current) {
@@ -281,7 +286,7 @@ export function SpotRing({ at, r = 1.25, near, color = "#fff6dd" }: { at: [numbe
   });
   const tone = near ? "#ffc53d" : color;
   return (
-    <group position={[at[0], 0.045, at[1]]}>
+    <group ref={root} position={[at[0], 0.045, at[1]]}>
       <group ref={g}>
         <mesh rotation={flat} raycast={() => null} renderOrder={1}>
           <planeGeometry args={[r * 2.3, r * 2.3]} />
@@ -296,17 +301,23 @@ export function SpotRing({ at, r = 1.25, near, color = "#fff6dd" }: { at: [numbe
     </group>
   );
 }
+const RING_SEEN = 55;
 const pinGeo = new ConeGeometry(0.16, 0.26, 4);
 
 const plateAt = new Vector3();
 const PLATE_NEAR = 8;
+/** Beyond this the letters are too small to read, and moving each plate costs the browser a repaint. */
+const PLATE_FAR = 3.1;
 /** Name plate floating over a place. One look for every building, landmark and corner. */
 export function PlaceLabel({ position, scale = 22, children }: { position: [number, number, number]; scale?: number; children: ReactNode }) {
   const spot = useRef<Group>(null);
   const plate = useRef<HTMLDivElement>(null);
   // a plate right in front of the camera would fill the screen
   useFrame(({ camera }) => {
-    if (spot.current && plate.current) plate.current.style.visibility = camera.position.distanceTo(spot.current.getWorldPosition(plateAt)) < PLATE_NEAR ? "hidden" : "";
+    if (!spot.current || !plate.current) return;
+    const d = camera.position.distanceTo(spot.current.getWorldPosition(plateAt));
+    const hide = d < PLATE_NEAR || d > scale * PLATE_FAR ? "none" : "";
+    if (plate.current.style.display !== hide) plate.current.style.display = hide;
   });
   return (
     <group ref={spot} position={position}>

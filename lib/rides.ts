@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** Cars, trains and ships you can ride. Models are in components/scene/vehicleModels.ts and shipModels.ts. */
+/** Cars, trains and ships you can ride. Models are in components/scene/carModels.ts, trainModels.ts and shipModels.ts. */
 export type CarKind = "sedan" | "taxi" | "bus" | "sports" | "police" | "fire" | "camper" | "truck";
 export type TrainKind = "regular" | "ktx" | "steam" | "metro" | "freight" | "tour";
 export type ShipKind = "ferry" | "cruise" | "speedboat" | "yacht" | "pirate" | "tug";

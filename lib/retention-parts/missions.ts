@@ -26,6 +26,7 @@ export type Counter =
   | "water"
   | "surf"
   | "snorkel"
+  | "dive"
   | "whale"
   | "swim"
   | "cleanup"
@@ -83,6 +84,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "golf2", counter: "golf", target: 2, text: "놀이섬에서 파크 골프 2홀 치기", emoji: "⛳" },
   { id: "surf2", counter: "surf", target: 2, text: "바닷가에서 서핑 2번 타기", emoji: "🏄" },
   { id: "snorkel2", counter: "snorkel", target: 2, text: "스노클링으로 산호초 생물 2마리 관찰하기", emoji: "🤿" },
+  { id: "dive2", counter: "dive", target: 2, text: "잠수함을 타고 바다 생물 사진 2장 찍기", emoji: "🌊" },
   { id: "whale1", counter: "whale", target: 1, text: "배를 타고 고래·돌고래 관찰하기", emoji: "🐋" },
   { id: "swim1", counter: "swim", target: 1, text: "바다 수영 부표 레이스 1번 완주하기", emoji: "🏊" },
   { id: "cleanup2", counter: "cleanup", target: 2, text: "해변 조개를 줍거나 바다 표류물 2개 건지기", emoji: "🐚" },

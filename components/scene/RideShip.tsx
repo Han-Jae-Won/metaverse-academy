@@ -2,74 +2,50 @@
 
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CircleGeometry, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Group } from "three";
+import { CircleGeometry, Object3D, type Group, type InstancedMesh } from "three";
+import { useGraphics } from "@/lib/graphics";
 import { riding } from "@/lib/rides";
 import { rock } from "./Boat";
-import { shipMat, shipModel } from "./shipModels";
+import { Rider, type Who } from "./Rider";
+import { shipModel } from "./shipModels";
+import { Smoke } from "./Smoke";
 import { trip } from "./Trip";
-import { glowMat } from "./vehicleModels";
+import { cleanMat } from "./vehicleKit";
+import { lace } from "./water";
 
-const smokeGeo = new SphereGeometry(1, 10, 8);
-const smokeMat = new MeshStandardMaterial({
-  color: "#f3f1ec",
-  roughness: 1,
-  transparent: true,
-  opacity: 0.58,
-  depthWrite: false,
-});
-const foamGeo = new CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-const foamMat = new MeshBasicMaterial({
-  color: "#f8fafc",
-  transparent: true,
-  opacity: 0.62,
-  depthWrite: false,
-});
-const PUFFS = 6;
-const WAKE = 10;
+const foamGeo = new CircleGeometry(1, 14).rotateX(-Math.PI / 2);
+const foamMat = lace(0.9);
+const o = new Object3D();
 
-function ShipSmoke({ at }: { at: [number, number, number] }) {
-  const g = useRef<Group>(null);
-  useFrame(({ clock }) =>
-    g.current?.children.forEach((p, i) => {
-      const u = (clock.elapsedTime * 0.5 + i / PUFFS) % 1;
-      p.position.set(Math.sin(i * 2.1) * 0.28 * u, u * 2.3, -u * u * 4.2);
-      p.scale.setScalar(u > 0.85 ? (1 - u) * 4.6 : 0.18 + u * 0.65);
-    }),
-  );
-  return (
-    <group ref={g} position={at}>
-      {Array.from({ length: PUFFS }, (_, i) => (
-        <mesh key={i} geometry={smokeGeo} material={smokeMat} raycast={() => null} />
-      ))}
-    </group>
-  );
-}
-
+/** White water: a V thrown aside by the bow, and the churned track behind the stern. */
 function ShipWake({ stern, beam }: { stern: number; beam: number }) {
-  const g = useRef<Group>(null);
-  useFrame(({ clock }) =>
-    g.current?.children.forEach((p, i) => {
-      const side = i % 2 === 0 ? 1 : -1;
-      const lane = Math.floor(i / 2) / (WAKE / 2);
-      const u = (clock.elapsedTime * 0.95 + lane) % 1;
-      p.position.set(side * (beam * 0.45 + u * beam * 1.35), 0.04, stern - u * 7.5);
-      const s = (0.35 + u * 0.85) * (1 - u * 0.45);
-      p.scale.set(s * 0.85, 1, s * 1.35);
-    }),
-  );
-  return (
-    <group ref={g}>
-      {Array.from({ length: WAKE }, (_, i) => (
-        <mesh key={i} geometry={foamGeo} material={foamMat} raycast={() => null} />
-      ))}
-    </group>
-  );
+  const n = useGraphics((s) => s.quality) === "high" ? 40 : 24;
+  const m = useRef<InstancedMesh>(null);
+  useFrame(({ clock }) => {
+    if (!m.current) return;
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      const u = (clock.elapsedTime * 0.5 + Math.floor(i / 2) / (n / 2)) % 1;
+      const bow = i % 4 < 2;
+      if (bow) o.position.set(side * (beam * 0.35 + u * beam * 2.1), 0, -stern * 0.8 - u * 9);
+      else o.position.set(side * beam * (0.25 + u * 0.45), 0, stern + 0.4 - u * 12);
+      o.position.y = 0.04 + i * 0.0008;
+      const s = (bow ? 0.3 + u * 0.9 : 0.6 + u * 1.3) * Math.min(1, (1 - u) * 2.5);
+      o.scale.set(s * (bow ? 0.6 : 1), 1, s * 1.5);
+      o.updateMatrix();
+      m.current.setMatrixAt(i, o.matrix);
+    }
+    m.current.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh key={n} ref={m} args={[foamGeo, foamMat, n]} frustumCulled={false} raycast={() => null} />;
 }
 
 /** The ship currently being ridden across the sea. */
-export function RideShip({ color, paint }: { color: string; paint?: string }) {
+export function RideShip({ paint, ...who }: Who & { paint?: string }) {
   const [kind, setKind] = useState(() => riding.ship);
   const hull = useRef<Group>(null);
+  // out on the water hardly anything catches its shadow
+  const shadows = useGraphics((s) => s.quality) === "high";
   useFrame(({ clock }) => {
     if (riding.ship !== kind) setKind(riding.ship);
     if (trip.current?.mode !== "ship" || !hull.current) return;
@@ -79,24 +55,14 @@ export function RideShip({ color, paint }: { color: string; paint?: string }) {
     hull.current.rotation.set(sway.pitch + sporty, 0, sway.roll);
   });
   if (!kind) return null;
-  const m = shipModel(kind, paint);
+  const m = shipModel(kind, paint, !shadows);
   return (
     <group>
       <ShipWake stern={m.stern} beam={m.beam} />
       <group ref={hull}>
-        <mesh geometry={m.body} material={shipMat} castShadow raycast={() => null} />
-        <mesh geometry={m.glow} material={glowMat} raycast={() => null} />
-        {m.funnel && <ShipSmoke at={m.funnel} />}
-        <group position={m.head}>
-          <mesh raycast={() => null}>
-            <sphereGeometry args={[0.35, 14, 10]} />
-            <meshStandardMaterial color="#f1d3b3" />
-          </mesh>
-          <mesh position={[0, -0.4, 0]} raycast={() => null}>
-            <sphereGeometry args={[0.4, 14, 10]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-        </group>
+        <mesh geometry={m.body} material={cleanMat} castShadow={shadows} raycast={() => null} />
+        {m.funnel && <Smoke at={m.funnel} />}
+        <Rider {...who} at={m.seat} scale={m.scale} sits={m.sits} eye={m.eye} tilt={-0.12} />
       </group>
     </group>
   );

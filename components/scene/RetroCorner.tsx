@@ -8,6 +8,7 @@ import { Kit } from "./kit";
 import { seeded } from "./layout";
 import { ground } from "./materials";
 import { boulder, natureMat } from "./nature";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { RETRO_ENTRY, RETRO_POS } from "./villagePlan";
 
@@ -169,7 +170,7 @@ export function RetroCorner({ lampsOn = false }: { lampsOn?: boolean }) {
           <mesh key={i} geometry={top} material={furnitureMat} raycast={() => null} />
         ))}
       </group>
-      {lampsOn && <pointLight position={[RETRO_POS[0] + 3, 3.4, RETRO_POS[1] + 3.6]} color="#ffd9a0" intensity={16} distance={14} decay={2} />}
+      {lampsOn && <LampLight position={[RETRO_POS[0] + 3, 3.4, RETRO_POS[1] + 3.6]} color="#ffd9a0" intensity={16} distance={14} />}
       <PlaceLabel position={[RETRO_POS[0], 6, RETRO_POS[1]]} scale={20}>
         <span>🪀</span> 추억의 놀이마당
       </PlaceLabel>

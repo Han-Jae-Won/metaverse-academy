@@ -16,11 +16,12 @@ import { CLUBHOUSE, GOLF_ENTRY, MAZE, PARK, PITCH, TRAMPOLINES } from "@/lib/par
 import { BRIDGE, HUBS, JETTY, PROMENADE_GAP, PROMENADE_R, RAIL_LINES, coastR, onLand, runwayEnds, villageLanes, zoneAt, zoneOf, type Vec2 } from "@/lib/world/map";
 import { BAND_POS } from "@/lib/bandNotes";
 import { BOOK_POS, CAROUSEL, FERRIS, FESTIVAL_POS, FUN_POS, HOUSES, LAB_POS, MY_HOUSE, PARASOLS, PIZZA_POS, RETRO_POS, STALLS, WINDMILL } from "@/components/scene/villagePlan";
-import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SURF_ENTRY, SWIM_ENTRY, bottlesOf, debrisOf, shellsOf, whalesOf } from "@/lib/sea";
+import { BERTH, CLEANUP_ENTRY, SNORKEL_ENTRY, SUB_BERTH, SURF_ENTRY, SWIM_ENTRY, bottlesOf, debrisOf, shellsOf, whalesOf } from "@/lib/sea";
 import { bottlesGotToday, debrisGotToday, shellsGotToday, useSea, whalesGotToday } from "@/lib/seaPlay";
 import { storyTarget, useStory } from "@/lib/story";
 import { treasureGotToday, treasureSpots, useAdventure } from "@/lib/adventure";
 import { festivalSpots } from "@/components/scene/festivalSpots";
+import { myCar, useDrive } from "@/lib/drive";
 import { festivalOn } from "@/lib/festival";
 import { foundToday, useFestival } from "@/lib/festivalNotes";
 import { DINOSAURS, DINO_CAMP_POS, DINO_LANES, FOSSIL_ENTRY, GEYSERS, LAGOON_POS, LAGOON_RADIUS, NEST_POS, VOLCANO_POS, VOLCANO_RADIUS } from "@/lib/dinosaurs";
@@ -198,12 +199,15 @@ export function Minimap({ children }: { children?: ReactNode }) {
         if (!pickedShells.includes(i)) g.fillText("🐚", X(sx), Z(sz));
       });
       g.font = "12px sans-serif";
+      if (home && !useDrive.getState().driving) g.fillText("🚗", X(myCar.x), Z(myCar.z));
       if (!sea.sailing) {
         const b = sea.moored?.boat ?? BERTH;
         g.fillText("⛵", X(b.x), Z(b.z));
       }
       g.fillText("🏄", X(SURF_ENTRY[0]), Z(SURF_ENTRY[1]));
       g.fillText("🤿", X(SNORKEL_ENTRY[0]), Z(SNORKEL_ENTRY[1]));
+      // no system has a submarine in its emoji, so draw one
+      dot(SUB_BERTH[0], SUB_BERTH[1], 4, "#f2b71c", "#0f172a");
       g.fillText("🏊", X(SWIM_ENTRY[0]), Z(SWIM_ENTRY[1]));
       // review monsters
       for (const [mx, mz] of monsterSpots.values()) dot(mx, mz, 4, "#a855f7", "#ffffff");
@@ -388,7 +392,7 @@ export function Minimap({ children }: { children?: ReactNode }) {
               const s = (SIZE / 2 / EXTENT) * mapUp(myPos.x, myPos.z);
               const x = myPos.x + (e.clientX - r.left - SIZE / 2) / s;
               const z = myPos.z + (e.clientY - r.top - SIZE / 2) / s;
-              if (onLand(x, z) && !useSea.getState().sailing) moveTarget.current = [x, z];
+              if (onLand(x, z) && !useSea.getState().sailing && !useDrive.getState().driving) moveTarget.current = [x, z];
             }}
             aria-label="미니맵: 누르면 그곳으로 이동"
           />

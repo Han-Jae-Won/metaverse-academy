@@ -607,10 +607,11 @@ const linesOf = (script: string) => script.split(/[\n;]/).map((l) => l.trim().sp
 const isShape = (t: string[]) => t[0] !== "T" && t[0] !== "ground";
 
 const cache = new Map<string, BufferGeometry>();
+const keyOf = (script: string, far: boolean) => `${far}${script}`;
 
 /** Build (once) the merged geometry for a shape script. `far` is a lighter one without the small parts. */
-export function buildModel(script: string, far = false): BufferGeometry {
-  const key = `${far}${script}`;
+export function buildModel(script: string, far = false, keep = true): BufferGeometry {
+  const key = keyOf(script, far);
   const hit = cache.get(key);
   if (hit) return hit;
   const out: Out = { list: [], far };
@@ -619,8 +620,16 @@ export function buildModel(script: string, far = false): BufferGeometry {
   merged.computeBoundingSphere();
   merged.computeBoundingBox();
   for (const p of out.list) p.dispose();
-  cache.set(key, merged);
+  if (keep) cache.set(key, merged);
   return merged;
+}
+
+/** The model if it has been built already. */
+export const builtModel = (script: string, far: boolean) => cache.get(keyOf(script, far)) ?? null;
+/** Take in a model that was built elsewhere (modelLater.ts). */
+export function keepModel(script: string, far: boolean, geo: BufferGeometry) {
+  const key = keyOf(script, far);
+  if (!cache.has(key)) cache.set(key, geo);
 }
 
 /** Height of the model's top, for placing its name tag. */

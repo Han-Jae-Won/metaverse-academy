@@ -127,20 +127,27 @@ function grain(): DataTexture {
   const spots = Array.from({ length: 170 }, (_, i) => [((i % 13) + 0.5 + (rnd() - 0.5) * 0.7) * (N / 13), (Math.floor(i / 13) + 0.5 + (rnd() - 0.5) * 0.7) * (N / 13)]);
   const folds = Array.from({ length: 40 }, () => [rnd() * N, rnd() * N]);
   const near = (list: number[][], x: number, y: number, k = 1) => {
-    let [a, b] = [1e9, 1e9];
-    for (const [u, v] of list) {
-      const d = Math.hypot(wrap(x - u), wrap(y - v) * k);
-      if (d < a) [a, b] = [d, a];
-      else if (d < b) b = d;
+    let a = 1e9;
+    let b = 1e9;
+    for (let n = 0; n < list.length; n++) {
+      const v = wrap(y - list[n][1]) * k;
+      if (v * v >= b) continue;
+      const u = wrap(x - list[n][0]);
+      const d = u * u + v * v;
+      if (d < a) {
+        b = a;
+        a = d;
+      } else if (d < b) b = d;
     }
-    return b - a;
+    return Math.sqrt(b) - Math.sqrt(a);
   };
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const i = (x + y * N) * 4;
       data[i] = hair[x + y * N] * 255;
-      data[i + 1] = Math.min(1, near(spots, x, y) / 5) * 255;
-      data[i + 2] = Math.min(1, near(folds, x, y, 1.7) / 5) * 190 + Math.min(1, near(spots, x, y) / 4) * 65;
+      const spot = near(spots, x, y);
+      data[i + 1] = Math.min(1, spot / 5) * 255;
+      data[i + 2] = Math.min(1, near(folds, x, y, 1.7) / 5) * 190 + Math.min(1, spot / 4) * 65;
       // overlapping rows
       const row = Math.floor(y / 16);
       const [u, v] = [((x + (row % 2) * 8) % 16) / 8 - 1, (y % 16) / 16];

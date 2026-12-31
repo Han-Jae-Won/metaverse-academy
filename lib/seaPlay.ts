@@ -14,6 +14,7 @@ import {
   type ReefModelKind,
   type SnorkelSwimmer,
 } from "./reef";
+import { DEEP_BOOK_BONUS, DIVE_ANIMALS, FIRST_DIVE_BONUS, PAID_DIVES, deepBookCount, newSub, type DiveAnimal, type DiveId, type Sub } from "./dive";
 import { useRetention } from "./retention";
 import {
   BERTH,
@@ -57,6 +58,7 @@ export const PAID_SWIMS = 5;
 export const SAIL_STATUS = "⛵ 항해 중";
 export const SURF_STATUS = "🏄 서핑 중";
 export const SNORKEL_STATUS = "🤿 스노클링 중";
+export const DIVE_STATUS = "🌊 잠수함 탐험 중";
 export const SWIM_STATUS = "🏊 바다 수영 중";
 export const CLEANUP_STATUS = "🐚 바다 도감 보는 중";
 
@@ -68,6 +70,8 @@ export type SeaFocus = "all" | "bottle" | "whale" | "debris";
 export type SeaCard = { badge: string; en: string; ko: string; sub?: string };
 
 export type SnorkelDiscovery = { creature: ReefCreature; first: boolean; coins: number };
+
+export type DeepDiscovery = { animal: DiveAnimal; first: boolean; coins: number };
 
 export type SwimPhase = "ready" | "race" | "done";
 export type SwimResult = {
@@ -90,6 +94,10 @@ type State = {
   reef: Record<string, number>;
   reefDone: boolean;
   paidSnorkels: { date: string; n: number };
+  /** Animals photographed from the submarine, and how often. */
+  deep: Record<string, number>;
+  deepDone: boolean;
+  paidDives: { date: string; n: number };
 
   bestSurf: number;
   paidRides: { date: string; n: number };
@@ -109,6 +117,7 @@ type State = {
   result: SurfResult | null;
 
   snorkelDiscovery: SnorkelDiscovery | null;
+  deepDiscovery: DeepDiscovery | null;
 
   swimPhase: SwimPhase;
   swimResult: SwimResult | null;
@@ -118,6 +127,7 @@ type State = {
   cleanDebris: (i: number) => void;
   pickShell: (i: number) => void;
   observeReef: (id: ReefModelKind) => void;
+  photographDeep: (id: DiveId) => void;
 };
 
 /** These change every frame, so they live outside the store. */
@@ -129,6 +139,7 @@ export const surf: { ride: Ride; swell: number; hold: boolean; /** Seconds since
   since: 9,
 };
 export const snorkeler: SnorkelSwimmer = newSnorkel();
+export const sub: Sub = newSub();
 export const swimmer: { race: SwimRace; steer: number; since: number } = { race: newSwim(), steer: 0, since: 9 };
 
 let cardTimer: ReturnType<typeof setTimeout> | undefined;
@@ -150,6 +161,9 @@ export const useSea = create<State>()(
       reef: {},
       reefDone: false,
       paidSnorkels: { date: "", n: 0 },
+      deep: {},
+      deepDone: false,
+      paidDives: { date: "", n: 0 },
 
       bestSurf: 0,
       paidRides: { date: "", n: 0 },
@@ -168,6 +182,7 @@ export const useSea = create<State>()(
       result: null,
 
       snorkelDiscovery: null,
+      deepDiscovery: null,
 
       swimPhase: "ready",
       swimResult: null,
@@ -289,6 +304,31 @@ export const useSea = create<State>()(
           setTimeout(() => useStore.getState().addCoins(REEF_BOOK_BONUS, "산호초 바다 생물 도감 10종 완성! 🤿"), 1600);
         }
       },
+
+      photographDeep: (id) => {
+        const animal = DIVE_ANIMALS.find((a) => a.id === id);
+        if (!animal) return;
+        const s = get();
+        const first = !s.deep[id];
+        const deep = { ...s.deep, [id]: (s.deep[id] ?? 0) + 1 };
+        const paid = paidDivesToday(s);
+        const base = paid < PAID_DIVES ? animal.coins : 0;
+        const coins = base + (first ? FIRST_DIVE_BONUS : 0);
+        const completeNow = !s.deepDone && deepBookCount(deep) === DIVE_ANIMALS.length;
+        set({
+          deep,
+          ...(completeNow ? { deepDone: true } : {}),
+          paidDives: { date: today(), n: paid + (base ? 1 : 0) },
+          deepDiscovery: { animal, first, coins },
+        });
+        tap(1320, 0.1);
+        tap(880, 0.12, 0.07);
+        if (first) tap(1175, 0.14, 0.2);
+        speakEn(`${animal.en}. ${animal.sentence.en}`);
+        if (coins) useStore.getState().addCoins(coins, first ? `${animal.emoji} 새 바다 생물 발견: ${animal.name}!` : `${animal.emoji} ${animal.name} 사진 찍기!`);
+        useRetention.getState().track("dive");
+        if (completeNow) setTimeout(() => useStore.getState().addCoins(DEEP_BOOK_BONUS, `잠수함 바다 도감 ${DIVE_ANIMALS.length}종 완성! 🏆`), 1600);
+      },
     }),
     {
       name: "metaverse-academy-sea-v1",
@@ -302,6 +342,9 @@ export const useSea = create<State>()(
         reef: s.reef,
         reefDone: s.reefDone,
         paidSnorkels: s.paidSnorkels,
+        deep: s.deep,
+        deepDone: s.deepDone,
+        paidDives: s.paidDives,
         bestSurf: s.bestSurf,
         paidRides: s.paidRides,
         bestSwim: s.bestSwim,
@@ -319,12 +362,19 @@ export const debrisGotToday = (s: Pick<State, "debris">) => (s.debris?.date === 
 export const shellsGotToday = (s: Pick<State, "shellsToday">) => (s.shellsToday?.date === today() ? s.shellsToday.got : NONE);
 export const paidRidesToday = (s: Pick<State, "paidRides">) => (s.paidRides.date === today() ? s.paidRides.n : 0);
 export const paidSnorkelsToday = (s: Pick<State, "paidSnorkels">) => (s.paidSnorkels?.date === today() ? s.paidSnorkels.n : 0);
+export const paidDivesToday = (s: Pick<State, "paidDives">) => (s.paidDives?.date === today() ? s.paidDives.n : 0);
 export const paidSwimsToday = (s: Pick<State, "paidSwims">) => (s.paidSwims?.date === today() ? s.paidSwims.n : 0);
 
 // ── snorkeling ───────────────────────────────────────────────────────────
 export function resetSnorkel() {
   Object.assign(snorkeler, newSnorkel());
   useSea.setState({ snorkelDiscovery: null });
+}
+
+// ── submarine ────────────────────────────────────────────────────────────
+export function resetSub() {
+  Object.assign(sub, newSub());
+  useSea.setState({ deepDiscovery: null });
 }
 
 // ── surfing ──────────────────────────────────────────────────────────────

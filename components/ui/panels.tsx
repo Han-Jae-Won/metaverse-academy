@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { BUILDINGS, CAMPFIRE_POS } from "@/components/scene/layout";
 import { boardBoat, goAshore } from "@/components/scene/Boat";
+import { getOut, startDriving } from "@/components/scene/MyCar";
 import { teleportRequest } from "@/components/scene/Player";
 import type { AiRoom } from "@/lib/aiLessons";
 import { AI_STATUS } from "@/lib/aiNotes";
@@ -27,7 +28,7 @@ import type { MathRoom } from "@/lib/mathGames";
 import { MATH_STATUS } from "@/lib/mathNotes";
 import { PIZZA_STATUS } from "@/lib/pizza";
 import { RETRO_STATUS } from "@/lib/retro";
-import { CLEANUP_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
+import { CLEANUP_STATUS, DIVE_STATUS, SNORKEL_STATUS, SURF_STATUS, SWIM_STATUS } from "@/lib/seaPlay";
 import { DINO_STATUS, FOSSIL_STATUS, NEST_STATUS, TRACK_STATUS } from "@/lib/dinoPlay";
 import { dinoOf } from "@/lib/dinosaurs";
 import { useStore } from "@/lib/store";
@@ -72,6 +73,8 @@ const GolfPanel = dynamic(() => import("./GolfPanel").then((m) => m.GolfPanel), 
 const SurfPanel = dynamic(() => import("./SurfPanel").then((m) => m.SurfPanel), { ssr: false });
 const SnorkelPanel = dynamic(() => import("./SnorkelPanel").then((m) => m.SnorkelPanel), { ssr: false });
 const ReefBookPanel = dynamic(() => import("./SnorkelPanel").then((m) => m.ReefBookPanel), { ssr: false });
+const DivePanel = dynamic(() => import("./DivePanel").then((m) => m.DivePanel), { ssr: false });
+const DeepBookPanel = dynamic(() => import("./DivePanel").then((m) => m.DeepBookPanel), { ssr: false });
 const SwimPanel = dynamic(() => import("./SwimPanel").then((m) => m.SwimPanel), { ssr: false });
 const SeaCleanPanel = dynamic(() => import("./SeaCleanPanel").then((m) => m.SeaCleanPanel), { ssr: false });
 const DinoPanel = dynamic(() => import("./DinoPanels").then((m) => m.DinoPanel), { ssr: false });
@@ -239,6 +242,7 @@ const PANELS: Record<string, PanelEntry> = {
   ashore: { act: goAshore, label: () => `🏝️ ${zoneOf(useZone.getState().here).name}에`, action: "내리기" },
   surf: { open: () => <SurfPanel />, label: "🏄 서핑", action: "하기", status: SURF_STATUS },
   snorkel: { open: () => <SnorkelPanel />, label: "🤿 산호초 스노클링", action: "하기", status: SNORKEL_STATUS },
+  submarine: { open: () => <DivePanel />, label: "🌊 잠수함", action: "타기", status: DIVE_STATUS },
   swim: { open: () => <SwimPanel />, label: "🏊 바다 수영 레이스", action: "하기", status: SWIM_STATUS },
   cleanup: { open: () => <SeaCleanPanel />, label: "🐚 바다 정화 · 조개 도감", action: "열기", status: CLEANUP_STATUS },
   "dino:": { open: (_p, _h, id) => <DinoPanel id={id} />, label: (id) => emojiName(dinoOf(id)), action: "관찰하기", status: DINO_STATUS },
@@ -250,6 +254,8 @@ const PANELS: Record<string, PanelEntry> = {
   "golf:": { open: () => <GolfPanel />, label: (hole) => `⛳ ${hole}번 홀에서`, action: "치기", status: GOLF_STATUS },
 
   // travel
+  drive: { act: startDriving, label: "🚗 내 차", action: "운전하기" },
+  "drive-stop": { act: getOut, label: "🚗 차에서", action: "내리기" },
   travel: { open: () => <TravelPanel key="travel" via="travel" /> },
   station: { open: () => <TravelPanel key="station" via="station" />, label: "🚆 기차역에서", action: "떠나기" },
   airport: { open: () => <TravelPanel key="airport" via="airport" />, label: "✈️ 공항에서", action: "떠나기" },
@@ -266,6 +272,7 @@ const PANELS: Record<string, PanelEntry> = {
   story: { open: () => <StoryBookPanel /> },
   fishbook: { open: () => <FishBookPanel /> },
   reefbook: { open: () => <ReefBookPanel /> },
+  deepbook: { open: () => <DeepBookPanel /> },
 };
 
 /** "landmark:eiffel" → ["landmark:", "eiffel"], "shop" → ["shop", ""] */

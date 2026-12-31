@@ -29,6 +29,7 @@ import { FISHING_ENTRY, FISHING_POS, FISHING_RADIUS as R, seeded } from "./layou
 import { fishGeo } from "./seaModels";
 import { ground } from "./materials";
 import { Undergrowth, boulder, natureMat, type Plant } from "./nature";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing } from "./Plaza";
 import { water } from "./water";
 
@@ -167,7 +168,7 @@ export function FishingPond({ lampsOn = false }: { lampsOn?: boolean }) {
         <instancedMesh ref={shadows} args={[shadowGeo, undefined, SHADOWS]} frustumCulled={false} raycast={() => null}>
           <meshBasicMaterial color="#12363f" transparent opacity={0.42} depthWrite={false} />
         </instancedMesh>
-        {lampsOn && <pointLight position={[0, 3, -R + 1]} color="#ffd9a0" intensity={14} distance={15} decay={2} />}
+        {lampsOn && <LampLight position={[0, 3, -R + 1]} color="#ffd9a0" intensity={14} distance={15} />}
         {!playing && (
           <PlaceLabel position={[0, 3.1, -R]} scale={18}>
             <span>🎣</span> 낚시터

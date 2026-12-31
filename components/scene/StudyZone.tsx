@@ -2,6 +2,7 @@
 
 import { BoxGeometry } from "three";
 import { bake } from "./bake";
+import { LampLight } from "./lights";
 import { PlaceLabel, SpotRing, furnitureMat } from "./Plaza";
 import { STUDY_SEATS, STUDY_ZONE_POS } from "./layout";
 import { useStore } from "@/lib/store";
@@ -111,7 +112,7 @@ export function StudyZone({ lampsOn = false }: { lampsOn?: boolean }) {
       ))}
 
       {/* Warm study light at night */}
-      {lampsOn && <pointLight position={[STUDY_ZONE_POS[0], 2.9, STUDY_ZONE_POS[1]]} color="#fde68a" intensity={6} distance={12} decay={2} />}
+      {lampsOn && <LampLight position={[STUDY_ZONE_POS[0], 2.9, STUDY_ZONE_POS[1]]} color="#fde68a" intensity={6} distance={12} />}
 
       {/* Label placed cleanly on the back arch so it never overlaps seated players */}
       <PlaceLabel position={[STUDY_ZONE_POS[0], 3.75, STUDY_ZONE_POS[1] - 2.55]} scale={14}>
